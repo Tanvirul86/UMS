@@ -23,7 +23,7 @@ public final class ParadeLayout {
         public boolean isInput() { return kind == Kind.INPUT; }
     }
 
-    /** One entry column: company / section key + label, and the rank group ("off", "jco", "or", "nce", "ncu"). */
+    /** One entry column: company / section key + label, and the rank group ("off", "jco", "or", "nce", "ncu", "civ"). */
     public record Column(String key, String unit, String unitLabel, String rank, String rankLabel) { }
 
     public record Group(String unitLabel, int span) { }
@@ -32,14 +32,15 @@ public final class ParadeLayout {
     /** The total columns: one per rank group, then the grand total. */
     public static final List<String[]> TOTALS = List.of(
             new String[]{"off", "অফিসার"}, new String[]{"jco", "জেসিও"}, new String[]{"or", "ওআর"},
-            new String[]{"nce", "এনসি(ই)"}, new String[]{"ncu", "এনসি(ইউ)"});
+            new String[]{"nce", "এনসি(ই)"}, new String[]{"ncu", "এনসি(ইউ)"},
+            new String[]{"civ", "অসামরিক"});
     public static final List<Group> GROUPS;
     public static final List<Row> ROWS;
 
     static {
         List<Column> c = new ArrayList<>();
         addUnit(c, "bhq", "বিএইচকিউ", "off", "jco", "or");
-        addUnit(c, "hq", "সদর কোম্পানী", "off", "jco", "or", "nce", "ncu");
+        addUnit(c, "hq", "সদর কোম্পানী", "off", "jco", "or", "nce", "ncu", "civ");
         addUnit(c, "op", "ওপি কোং", "off", "jco", "or");
         addUnit(c, "radio", "রেডিও কোং", "off", "jco", "or");
         addUnit(c, "eme", "ইএমই", "jco", "or");
@@ -112,7 +113,8 @@ public final class ParadeLayout {
             case "jco" -> "জেসিও";
             case "or" -> "ওআর";
             case "nce" -> "এনসি(ই)";
-            default -> "এনসি(ইউ)";
+            case "ncu" -> "এনসি(ইউ)";
+            default -> "অসামরিক";
         };
     }
 

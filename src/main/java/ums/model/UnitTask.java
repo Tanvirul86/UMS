@@ -6,8 +6,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * A task given to one member. Flow: OPEN -> IN_PROGRESS -> DONE by the assignee; the giver can cancel it while it
- * is not done.
+ * A task given to one member (officer, JCO or OR). Flow: OPEN -> IN_PROGRESS (start or a progress update) -> DONE by
+ * the assignee; the giver can edit or cancel it while it is not done. Every step is kept in UnitTaskUpdate.
  */
 @Entity
 @Table(name = "unit_task", indexes = {
@@ -21,6 +21,17 @@ public class UnitTask {
         private final String label;
 
         Status(String label) { this.label = label; }
+
+        public String getLabel() { return label; }
+    }
+
+    /** The assignee's rank group, worked out from the rank when the task is given. */
+    public enum Category {
+        OFFICER("Officer"), JCO("JCO"), OR("OR"), NC("NC"), OTHER("Other");
+
+        private final String label;
+
+        Category(String label) { this.label = label; }
 
         public String getLabel() { return label; }
     }
@@ -43,6 +54,18 @@ public class UnitTask {
 
     @Column(name = "assigned_name", length = 150)
     private String assignedName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assigned_category", length = 10)
+    private Category assignedCategory;
+
+    /** Percent done (0-100), set by the assignee's updates; 100 when done. */
+    @Column(name = "progress")
+    private Integer progress;
+
+    /** The assignee's latest progress note. */
+    @Column(name = "last_update", length = 500)
+    private String lastUpdate;
 
     @Column(name = "created_by", nullable = false)
     private Long createdBy;
@@ -81,6 +104,18 @@ public class UnitTask {
     public boolean isActive() {
         return status == Status.OPEN || status == Status.IN_PROGRESS;
     }
+
+    public int getProgressValue() {
+        if (status == Status.DONE) return 100;
+        return progress == null ? 0 : progress;
+    }
+
+    public Category getAssignedCategory() { return assignedCategory; }
+    public void setAssignedCategory(Category assignedCategory) { this.assignedCategory = assignedCategory; }
+    public Integer getProgress() { return progress; }
+    public void setProgress(Integer progress) { this.progress = progress; }
+    public String getLastUpdate() { return lastUpdate; }
+    public void setLastUpdate(String lastUpdate) { this.lastUpdate = lastUpdate; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

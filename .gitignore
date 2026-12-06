@@ -4,3 +4,8 @@ target
 desktop.ini
 Claude outputs/
 tools/
+
+# personal data files (kept local, never pushed)
+*.xlsx
+*.xls
+*.csv

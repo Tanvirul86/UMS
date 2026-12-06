@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Photo Gallery</title>
+</head>
+<body>
+<!-- Photo Gallery (GalleryController): grid in order (1 first); EDIT uploads, captions, orders, deletes. Photos live in the DB. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Photo Gallery <small class="text-muted ml-2">ফটো গ্যালারি</small></h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+				<div class="card-body">
+					<form th:if="${canEdit}" class="ums-gal-upload" th:action="@{/gallery/upload}" method="post" enctype="multipart/form-data">
+						<div class="form-row align-items-end">
+							<div class="form-group col-md-5 mb-2">
+								<label for="gal-files">Add photos</label>
+								<input id="gal-files" type="file" name="files" accept="image/jpeg,image/png" multiple required class="form-control-file"/>
+							</div>
+							<div class="form-group col-md-5 mb-2">
+								<label for="gal-caption">Caption (for all chosen photos)</label>
+								<input id="gal-caption" name="caption" maxlength="300" class="form-control" placeholder="e.g. শীতবস্ত্র বিতরণ, ডিসেম্বর ২০২৬"/>
+							</div>
+							<div class="form-group col-md-2 mb-2">
+								<button type="submit" class="btn btn-success btn-block">Upload</button>
+							</div>
+						</div>
+						<small class="text-muted">JPG or PNG, up to 15 MB each. Photos are made smaller when saved and added at the end; No. 1 shows first.</small>
+					</form>
+
+					<p class="text-muted" th:if="${#lists.isEmpty(photos)}">No photos yet.</p>
+
+					<div class="ums-gal-grid">
+						<figure class="ums-gal-item" th:each="p, st : ${photos}">
+							<a href="#" class="ums-gal-open" th:attr="data-index=${st.index}">
+								<img th:src="@{/gallery/{id}/img(id=${p.id},thumb=true)}" loading="lazy" th:alt="${p.caption != null} ? ${p.caption} : 'Photo ' + ${st.count}"/>
+								<span class="ums-gal-no" th:text="${st.count}">1</span>
+								<span class="ums-gal-off" th:if="${!p.onDashboard}" title="Not in the dashboard slideshow">hidden</span>
+							</a>
+							<figcaption th:text="${p.caption}" th:if="${p.caption != null}">Caption</figcaption>
+							<div class="ums-gal-tools" th:if="${canEdit}">
+								<form th:action="@{/gallery/{id}/move(id=${p.id})}" method="post" class="d-inline">
+									<input type="hidden" name="by" value="-1"/>
+									<button class="btn btn-xs btn-outline-secondary" th:disabled="${st.first}" title="Move earlier"><i class="fas fa-arrow-left"></i></button>
+								</form>
+								<form th:action="@{/gallery/{id}/move(id=${p.id})}" method="post" class="d-inline">
+									<input type="hidden" name="by" value="1"/>
+									<button class="btn btn-xs btn-outline-secondary" th:disabled="${st.last}" title="Move later"><i class="fas fa-arrow-right"></i></button>
+								</form>
+								<a class="btn btn-xs btn-outline-primary" data-toggle="collapse" th:href="|#gal-edit-${p.id}|" title="Edit"><i class="far fa-edit"></i></a>
+								<form th:action="@{/gallery/{id}/delete(id=${p.id})}" method="post" class="d-inline" onsubmit="return confirm('Delete this photo?');">
+									<button class="btn btn-xs btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+								</form>
+								<form class="collapse mt-2" th:id="|gal-edit-${p.id}|" th:action="@{/gallery/{id}/edit(id=${p.id})}" method="post">
+									<input name="caption" maxlength="300" class="form-control form-control-sm mb-1" th:value="${p.caption}" placeholder="Caption" aria-label="Caption"/>
+									<div class="d-flex align-items-center">
+										<label class="small mb-0 mr-1">No.</label>
+										<input type="number" name="position" min="1" class="form-control form-control-sm mr-2" style="width: 64px" th:value="${st.count}" aria-label="Position"/>
+										<label class="small mb-0 mr-2"><input type="checkbox" name="onDashboard" value="true" th:checked="${p.onDashboard}"/> Dashboard</label>
+										<button type="submit" class="btn btn-xs btn-success ml-auto">Save</button>
+									</div>
+								</form>
+							</div>
+						</figure>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- full-size viewer -->
+	<div class="ums-gal-viewer" id="gal-viewer" hidden>
+		<button type="button" class="ums-gal-x" aria-label="Close">&times;</button>
+		<button type="button" class="ums-gal-nav prev" aria-label="Previous">&#8249;</button>
+		<figure><img alt=""/><figcaption></figcaption></figure>
+		<button type="button" class="ums-gal-nav next" aria-label="Next">&#8250;</button>
+	</div>
+	<script th:inline="javascript">
+		(function () {
+			var items = /*[[${viewer}]]*/ [];
+			var base = /*[[@{/gallery/}]]*/ '/gallery/';
+			var v = document.getElementById('gal-viewer'), img = v.querySelector('img'), cap = v.querySelector('figcaption'), at = 0;
+			function show(i) {
+				at = (i + items.length) % items.length;
+				img.src = base + items[at].id + '/img';
+				cap.textContent = (at + 1) + ' / ' + items.length + (items[at].caption ? ' · ' + items[at].caption : '');
+				v.hidden = false;
+			}
+			document.querySelectorAll('.ums-gal-open').forEach(function (a) {
+				a.addEventListener('click', function (e) { e.preventDefault(); show(+a.getAttribute('data-index')); });
+			});
+			v.querySelector('.prev').onclick = function () { show(at - 1); };
+			v.querySelector('.next').onclick = function () { show(at + 1); };
+			v.querySelector('.ums-gal-x').onclick = function () { v.hidden = true; };
+			v.addEventListener('click', function (e) { if (e.target === v) v.hidden = true; });
+			document.addEventListener('keydown', function (e) {
+				if (v.hidden) return;
+				if (e.key === 'Escape') v.hidden = true;
+				if (e.key === 'ArrowLeft') show(at - 1);
+				if (e.key === 'ArrowRight') show(at + 1);
+			});
+		})();
+	</script>
+</div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title th:text="${o.id == null} ? 'Add Officer' : 'Edit Officer'">Officer</title>
+</head>
+<body>
+<!-- Add (posted in) or edit an officer of the nominal roll (OfficerRollController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary" style="max-width: 860px">
+			<div class="card-header"><h3 class="card-title" th:text="${o.id == null} ? 'Add Officer (posted in)' : 'Edit Officer'">Officer</h3></div>
+			<form th:action="${o.id == null} ? @{/officers/new} : @{/officers/{id}/edit(id=${o.id})}" method="post">
+				<div class="card-body">
+					<div class="form-row">
+						<div class="form-group col-md-4">
+							<label for="of-section">List</label>
+							<select id="of-section" name="section" class="form-control">
+								<option th:each="s : ${sections}" th:value="${s}" th:text="${titles[s]}" th:selected="${o.section == s}">নামীয় তালিকা</option>
+							</select>
+						</div>
+						<div class="form-group col-md-3">
+							<label for="of-ba">ব্যক্তিগত নম্বর (BA No)<span class="required">*</span></label>
+							<input id="of-ba" name="baNo" maxlength="20" class="form-control" required th:value="${o.baNo}" placeholder="BA-12345"/>
+						</div>
+						<div class="form-group col-md-3">
+							<label for="of-rank">পদবী (Rank)<span class="required">*</span></label>
+							<select id="of-rank" name="rankCode" class="form-control" required>
+								<option value=""></option>
+								<option th:each="r : ${ranks}" th:value="${r[0]}" th:text="${r[1]} + ' (' + ${r[2]} + ')'" th:selected="${o.rankCode == r[0]}">মেজর (Maj)</option>
+							</select>
+						</div>
+						<div class="form-group col-md-2">
+							<label for="of-pos">ক্রমিক</label>
+							<input id="of-pos" type="number" min="1" name="position" class="form-control" th:value="${position != null} ? ${position} : (${o.id != null} ? ${o.seq} : '')"
+								   placeholder="last" title="Place in the list (empty = at the end / where it is)"/>
+						</div>
+					</div>
+					<div class="form-row">
+						<div class="form-group col-md-6">
+							<label for="of-nbn">নাম (বাংলা)</label>
+							<input id="of-nbn" name="nameBn" maxlength="200" class="form-control" th:value="${o.nameBn}" placeholder="মোঃ ..., সিগস"/>
+						</div>
+						<div class="form-group col-md-6">
+							<label for="of-nen">Name (English)</label>
+							<input id="of-nen" name="nameEn" maxlength="200" class="form-control" th:value="${o.nameEn}" placeholder="Md ..., Sigs"/>
+						</div>
+					</div>
+					<div class="form-row">
+						<div class="form-group col-md-3">
+							<label for="of-join">ইউনিটে আগমনের তারিখ</label>
+							<input id="of-join" type="date" name="joinedOn" class="form-control" th:value="${o.joinedOn}"/>
+						</div>
+						<div class="form-group col-md-4">
+							<label for="of-mob">মোবাইল নম্বর</label>
+							<input id="of-mob" name="mobile" maxlength="100" class="form-control" th:value="${o.mobile}" placeholder="01769-000000 / 01700-000000"/>
+						</div>
+						<div class="form-group col-md-5">
+							<label for="of-course">কোর্স</label>
+							<input id="of-course" name="course" maxlength="100" class="form-control" th:value="${o.course}" placeholder="৮৫ বিএমএ লং কোর্স"/>
+						</div>
+					</div>
+					<div class="form-group">
+						<label for="of-appt">নিযুক্তি (Appointment)</label>
+						<textarea id="of-appt" name="appointment" rows="2" maxlength="300" class="form-control" th:text="${o.appointment}"></textarea>
+					</div>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/officers}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

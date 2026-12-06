@@ -59,6 +59,7 @@ public class DashboardServiceImpl implements DashboardService {
     @Autowired
     private UnitDutyService unitDutyService;
 
+
     @Value("${ums.manpower.auth:0}")
     private long manpowerAuth;
     @Value("${ums.manpower.held:0}")
@@ -92,14 +93,22 @@ public class DashboardServiceImpl implements DashboardService {
         stats.setPresentPercent(held == 0 ? 0 : present * 100.0 / held);
         stats.setFromParadeState(parade != null);
 
-        // ---- today's unit duty (set day by day on the Unit Duty page)
+        // ---- today's unit duty: set day by day on the Unit Duty page; when not set there, the duty detailed for
+        // today in the Daily Orders Part-1 (পাহারা এবং কর্তব্য)
+        // and when neither has it, the last duty set (carried forward until a new one is set)
         UnitDuty duty = unitDutyService.forDate(today).orElse(null);
         stats.setDutyPosted(duty != null);
-        stats.getDuties().add(new DashboardStats.Duty("Duty Officer", duty == null ? null : blankToNull(duty.getOfficer()), "i-user-check"));
-        stats.getDuties().add(new DashboardStats.Duty("Duty JCO", duty == null ? null : blankToNull(duty.getJco()), "i-shield"));
-        stats.getDuties().add(new DashboardStats.Duty("Duty NCO", duty == null ? null : blankToNull(duty.getNco()), "i-user"));
-        stats.getDuties().add(new DashboardStats.Duty("Duty Clk", duty == null ? null : blankToNull(duty.getClk()), "i-file"));
-        stats.getDuties().add(new DashboardStats.Duty("Duty Runner", duty == null ? null : blankToNull(duty.getRunner()), "i-arrow-right"));
+        Map<String, String> fromOrders = duty == null ? unitDutyService.fromOrders(today) : Map.of();
+        stats.setDutyFromOrders(duty == null && !fromOrders.isEmpty());
+        if (duty == null && fromOrders.isEmpty()) {
+            duty = unitDutyService.lastBefore(today).orElse(null);
+            if (duty != null) stats.setDutyCarriedFrom(duty.getDutyDate());
+        }
+        stats.getDuties().add(new DashboardStats.Duty("Duty Officer", duty == null ? fromOrders.get("officer") : blankToNull(duty.getOfficer()), "i-user-check"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty JCO", duty == null ? fromOrders.get("jco") : blankToNull(duty.getJco()), "i-shield"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty NCO", duty == null ? fromOrders.get("nco") : blankToNull(duty.getNco()), "i-user"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty Clk", duty == null ? fromOrders.get("clk") : blankToNull(duty.getClk()), "i-file"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty Runner", duty == null ? fromOrders.get("runner") : blankToNull(duty.getRunner()), "i-arrow-right"));
 
         // ---- upcoming important events (added on the Imp Events page)
         for (ImpEvent e : impEventService.nextEvents(today)) {

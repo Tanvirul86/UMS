@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+	<!-- rows of one section; start = numbers already used above -->
+	<th:block th:fragment="ofrows(grp, start)">
+	<tbody>
+	<tr th:each="o, st : ${grp.officers}" th:classappend="${saved != null and saved == o.id} ? 'ums-of-saved'">
+		<td th:text="${@officerRollService.num(start + st.count)} + '।'">১।</td>
+		<td th:text="${o.baBn}">বিএ-১২৩৪৫</td>
+		<td><span th:text="${o.rankBn}">লেঃ কর্নেল</span><br/><span class="ums-of-en" th:text="${o.rankEn}">Lt Col</span></td>
+		<td><span th:text="${o.nameBn}">নাম</span><br th:if="${o.nameBn != null and o.nameEn != null}"/><span class="ums-of-en" th:text="${o.nameEn}">Name</span></td>
+		<td th:text="${o.joinedBn}">০১-০১-২০২৬</td>
+		<td th:text="${o.mobileBn}">০১৭০০-০০০০০০</td>
+		<td th:text="${o.course}">৮০ বিএমএ লং কোর্স</td>
+		<td th:text="${o.appointment}">অধিনায়ক</td>
+		<td class="of-edit ums-no-print text-nowrap" th:if="${canEdit}">
+			<a class="btn btn-xs btn-outline-primary" th:href="@{/officers/{id}/edit(id=${o.id})}" title="Edit"><i class="far fa-edit"></i></a>
+			<form class="d-inline" th:action="@{/officers/{id}/move(id=${o.id})}" method="post"><input type="hidden" name="by" value="-1"/>
+				<button class="btn btn-xs btn-outline-secondary" th:disabled="${st.first}" title="Move up"><i class="fas fa-arrow-up"></i></button></form>
+			<form class="d-inline" th:action="@{/officers/{id}/move(id=${o.id})}" method="post"><input type="hidden" name="by" value="1"/>
+				<button class="btn btn-xs btn-outline-secondary" th:disabled="${st.last}" title="Move down"><i class="fas fa-arrow-down"></i></button></form>
+			<a class="btn btn-xs btn-outline-warning" data-toggle="collapse" th:href="|#of-out-${o.id}|" title="Posted out"><i class="fas fa-sign-out-alt"></i></a>
+			<form class="d-inline" th:action="@{/officers/{id}/delete(id=${o.id})}" method="post" onsubmit="return confirm('Delete this officer for good? Use Posted out to keep a record.');">
+				<button class="btn btn-xs btn-outline-danger" title="Delete (wrong entry)"><i class="fas fa-trash"></i></button></form>
+			<form class="collapse mt-1" th:id="|of-out-${o.id}|" th:action="@{/officers/{id}/out(id=${o.id})}" method="post">
+				<input type="date" name="on" class="form-control form-control-sm mb-1" th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}" aria-label="Posted out on"/>
+				<input name="note" maxlength="300" class="form-control form-control-sm mb-1" placeholder="Posted to / note" aria-label="Note"/>
+				<button class="btn btn-xs btn-warning">Post out</button>
+			</form>
+		</td>
+	</tr>
+	</tbody>
+	</th:block>
+</body>
+</html>

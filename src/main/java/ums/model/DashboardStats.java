@@ -81,9 +81,17 @@ public class DashboardStats {
 
     /** Whether today's duty has been set on the Unit Duty page. */
     private boolean dutyPosted;
+    /** Today's duty comes from the Daily Orders (not set on the Unit Duty page). */
+    private boolean dutyFromOrders;
+    /** Date of the earlier duty shown because none is set for today (null when today's is set). */
+    private java.time.LocalDate dutyCarriedFrom;
 
     public boolean isDutyPosted() { return dutyPosted; }
     public void setDutyPosted(boolean dutyPosted) { this.dutyPosted = dutyPosted; }
+    public boolean isDutyFromOrders() { return dutyFromOrders; }
+    public java.time.LocalDate getDutyCarriedFrom() { return dutyCarriedFrom; }
+    public void setDutyCarriedFrom(java.time.LocalDate dutyCarriedFrom) { this.dutyCarriedFrom = dutyCarriedFrom; }
+    public void setDutyFromOrders(boolean dutyFromOrders) { this.dutyFromOrders = dutyFromOrders; }
 
     public List<Upcoming> getUpcoming() { return upcoming; }
 

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Manpower State</title>
+</head>
+<body>
+<!-- Manpower State (ManpowerController): counts per coy and rank, then every member coy-wise; filters work on the page. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Manpower State
+						<small class="text-muted ml-2" th:text="${state.total} + ' members'">399 members</small>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<!-- state: coy x rank -->
+					<div class="table-responsive mb-3">
+						<table class="table table-sm table-bordered ums-no-pager ums-mp-state">
+							<thead>
+							<tr><th>Coy</th><th th:each="c : ${columns}" th:text="${c[1]}">Offr</th><th>Total</th></tr>
+							</thead>
+							<tbody>
+							<tr th:each="g : ${state.coys}">
+								<th><a href="#" class="ums-mp-coylink" th:attr="data-coy=${g.key}" th:text="${g.label}">BHQ</a></th>
+								<td th:each="c : ${columns}" th:text="${g.counts[c[0]] > 0} ? ${g.counts[c[0]]} : '-'">2</td>
+								<td class="font-weight-bold" th:text="${g.total}">44</td>
+							</tr>
+							</tbody>
+							<tfoot>
+							<tr><th>Total</th><th th:each="c : ${columns}" th:text="${state.totals[c[0]]}">20</th><th th:text="${state.total}">399</th></tr>
+							</tfoot>
+						</table>
+					</div>
+
+					<!-- filters -->
+					<div class="ums-mp-filters ums-no-print">
+						<div class="btn-group btn-group-sm flex-wrap mr-2 mb-2" role="group" aria-label="Rank">
+							<button type="button" class="btn btn-success" data-f="all">ALL</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="cat:OFFICER">Officer</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="cat:JCO">JCO</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="rank:Sgt">Sgt</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="rank:Cpl">Cpl</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="rank:Lcpl">Lcpl</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="rank:Snk">Snk</button>
+							<button type="button" class="btn btn-outline-secondary" data-f="cat:NC">NC</button>
+						</div>
+						<select id="mp-rank" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 130px" aria-label="Rank">
+							<option value="">Any rank</option>
+							<option th:each="r : ${state.ranks}" th:value="${r}" th:text="${r}">Capt</option>
+						</select>
+						<select id="mp-coy" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 150px" aria-label="Coy">
+							<option value="">All coys</option>
+							<option th:each="g : ${state.coys}" th:value="${g.key}" th:text="${g.label}">BHQ</option>
+						</select>
+						<input id="mp-q" type="search" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 220px"
+							   placeholder="Search name, army no, trade" aria-label="Search"/>
+						<span class="mb-2 d-inline-block"><b id="mp-count" th:text="${state.total}">399</b> shown</span>
+						<button type="button" class="btn btn-sm btn-outline-dark ml-2 mb-2" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+						<button type="button" class="btn btn-sm btn-outline-primary ml-2 mb-2" id="mp-edit-toggle" th:if="${canEdit}"><i class="far fa-edit"></i> Edit coy / trade</button>
+					</div>
+
+					<!-- members coy-wise -->
+					<div class="ums-mp-coy" th:each="g : ${state.coys}" th:attr="data-coy=${g.key}">
+						<h5 class="ums-mp-coyhead"><span th:text="${g.label}">BHQ</span> <small class="text-muted">(<span class="mp-n" th:text="${g.total}">44</span>)</small></h5>
+						<table class="table table-sm table-striped table-bordered ums-no-pager ums-mp-list">
+							<thead>
+							<tr><th style="width: 50px">Ser</th><th style="width: 120px">Army / BA No</th><th style="width: 80px">Rank</th>
+								<th style="width: 90px">Trade</th><th>Name</th><th style="width: 190px" th:if="${canEdit}" class="ums-no-print mp-edit">Coy / Trade</th></tr>
+							</thead>
+							<tbody>
+							<tr th:each="m : ${g.members}" th:attr="data-cat=${m.category.name()},data-rank=${m.rank},data-s=${m.search},data-id=${m.userId}"
+								th:classappend="${moved != null and moved == m.userId} ? 'ums-mp-moved'">
+								<td class="mp-ser"></td>
+								<td th:text="${m.armyNo}">1600000</td>
+								<td th:text="${m.rank}">Snk</td>
+								<td th:text="${m.trade}">OP</td>
+								<td th:text="${m.name}">MD RAHIM</td>
+								<td th:if="${canEdit}" class="ums-no-print mp-edit">
+									<form class="form-inline flex-nowrap" th:action="@{/manpower/{id}(id=${m.userId})}" method="post" autocomplete="off">
+										<select name="coy" class="form-control form-control-sm mr-1" style="width: 80px" aria-label="Coy"
+												title="Choosing a coy saves at once" onchange="this.form.submit()">
+											<option value=""></option>
+											<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[0]}" th:selected="${m.coy == c[0]}">BHQ</option>
+										</select>
+										<input name="trade" maxlength="30" class="form-control form-control-sm mr-1" style="width: 62px" th:value="${m.trade}" aria-label="Trade"/>
+										<button type="submit" class="btn btn-xs btn-outline-success" title="Save the trade">✓</button>
+									</form>
+								</td>
+							</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+	<script>
+		(function () {
+			var f = 'all', btns = document.querySelectorAll('[data-f]');
+			var rankSel = document.getElementById('mp-rank'), coySel = document.getElementById('mp-coy'), q = document.getElementById('mp-q');
+			function apply() {
+				var coy = coySel.value, rank = rankSel.value, text = q.value.trim().toLowerCase(), shown = 0;
+				document.querySelectorAll('.ums-mp-coy').forEach(function (box) {
+					var n = 0;
+					var okCoy = !coy || box.getAttribute('data-coy') === coy;
+					box.querySelectorAll('tbody tr').forEach(function (tr) {
+						var ok = okCoy;
+						if (ok && f !== 'all') {
+							var p = f.split(':');
+							ok = p[0] === 'cat' ? tr.getAttribute('data-cat') === p[1] : tr.getAttribute('data-rank') === p[1];
+						}
+						if (ok && rank) ok = tr.getAttribute('data-rank') === rank;
+						if (ok && text) ok = tr.getAttribute('data-s').indexOf(text) >= 0;
+						tr.hidden = !ok;
+						if (ok) tr.querySelector('.mp-ser').textContent = ++n;
+					});
+					box.querySelector('.mp-n').textContent = n;
+					box.hidden = n === 0;
+					shown += n;
+				});
+				document.getElementById('mp-count').textContent = shown;
+			}
+			btns.forEach(function (b) {
+				b.addEventListener('click', function () {
+					f = b.getAttribute('data-f');
+					btns.forEach(function (x) { x.className = 'btn ' + (x === b ? 'btn-success' : 'btn-outline-secondary'); });
+					rankSel.value = '';
+					apply();
+				});
+			});
+			rankSel.addEventListener('change', function () {
+				if (rankSel.value) { f = 'all'; btns.forEach(function (x) { x.className = 'btn ' + (x.getAttribute('data-f') === 'all' ? 'btn-success' : 'btn-outline-secondary'); }); }
+				apply();
+			});
+			coySel.addEventListener('change', apply);
+			q.addEventListener('input', apply);
+			document.querySelectorAll('.ums-mp-coylink').forEach(function (a) {
+				a.addEventListener('click', function (e) { e.preventDefault(); coySel.value = a.getAttribute('data-coy'); apply(); coySel.scrollIntoView({ behavior: 'smooth' }); });
+			});
+			var edit = document.getElementById('mp-edit-toggle');
+			if (edit) edit.addEventListener('click', function () {
+				var on = document.body.classList.toggle('mp-editing');
+				edit.innerHTML = on ? '<i class="fas fa-check"></i> Done editing' : '<i class="far fa-edit"></i> Edit coy / trade';
+				edit.className = 'btn btn-sm ml-2 mb-2 ' + (on ? 'btn-primary' : 'btn-outline-primary');
+			});
+			if (location.hash === '#edit' && edit) edit.click();
+			var moved = document.querySelector('.ums-mp-moved');
+			if (moved) setTimeout(function () { moved.scrollIntoView({ block: 'center' }); }, 50);
+			apply();
+		})();
+	</script>
+</div>
+</body>
+</html>

@@ -12,6 +12,48 @@
     <body>
         <div layout:fragment="content">
             <div class="col-md-12">
+                <!-- My Tasks: tasks given to this member (own profile only; UnitTaskService.assignedTo) -->
+                <div class="card" th:if="${myTasks != null}">
+                    <div class="card-header">
+                        <h3 class="card-title">My Tasks
+                            <span class="badge badge-warning ml-1" th:if="${#lists.size(myTasks.?[active]) > 0}" th:text="${#lists.size(myTasks.?[active])} + ' active'">2 active</span>
+                        </h3>
+                        <a class="float-right small" th:href="@{/task}">Open Task Management</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm table-striped ums-no-pager mb-0">
+                            <thead>
+                            <tr><th>Task</th><th>Given by</th><th>Due</th><th style="min-width: 110px">Progress</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="t, st : ${myTasks}" th:if="${t.active or st.index < 15}">
+                                <td>
+                                    <a th:href="@{/task/{id}(id=${t.id})}" th:text="${t.title}">Clean the store</a>
+                                    <div class="small text-primary" th:if="${t.active and t.lastUpdate != null}" th:text="${t.lastUpdate}">Update</div>
+                                </td>
+                                <td class="small" th:text="${t.createdByName}">Adjt</td>
+                                <td class="text-nowrap">
+                                    <span th:text="${t.dueDate != null} ? ${#temporals.format(t.dueDate, 'dd MMM yyyy')} : '—'">10 Dec 2026</span>
+                                    <span th:if="${t.overdue}" class="badge badge-danger">Overdue</span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 14px">
+                                        <div class="progress-bar" th:classappend="${t.status.name() == 'DONE'} ? 'bg-success'" role="progressbar"
+                                             th:style="'width:' + ${t.progressValue} + '%'" th:text="${t.progressValue} + '%'">40%</div>
+                                    </div>
+                                </td>
+                                <td th:switch="${t.status.name()}">
+                                    <span th:case="'OPEN'" class="badge badge-info">Open</span>
+                                    <span th:case="'IN_PROGRESS'" class="badge badge-primary">In Progress</span>
+                                    <span th:case="'DONE'" class="badge badge-success">Done</span>
+                                    <span th:case="*" class="badge badge-secondary">Cancelled</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(myTasks)}"><td colspan="5" class="text-muted">No tasks given to you.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
                 <!-- general form elements -->
                 <div class="card card-primary">
                     <div class="card-header">

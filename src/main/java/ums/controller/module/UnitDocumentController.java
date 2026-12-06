@@ -26,8 +26,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
- * Top-bar menus that open a PDF kept in the database (unit_document): TO&amp;E (/toe), Officers List
- * (/officers) and Sig Eqpt (/sig-eqpt, the state of signal equipment). /{doc} opens the PDF in the browser; /{doc}/manage shows what is stored and, with EDIT on that
+ * Top-bar menu that opens a PDF kept in the database (unit_document): TO&amp;E (/toe). Sig Eqpt and the Officers
+ * List are now kept as data (SigEqptController, OfficerRollController); their earlier PDFs stay readable at
+ * /sig-eqpt/pdf and /officers/pdf. /{doc} opens the PDF in the browser; /{doc}/manage shows what is stored and, with EDIT on that
  * menu, uploads a new PDF. The path is both the document code and the Access permission key.
  */
 @Controller
@@ -50,7 +51,7 @@ public class UnitDocumentController {
 
     /** The PDF itself (shown by the browser's PDF viewer); the manage page when none is uploaded yet. */
     @PreAuthorize("@userAuthorizationService.isAccess(#doc,'VIEW')")
-    @GetMapping("/{doc:toe|officers|sig-eqpt}")
+    @GetMapping({"/{doc:toe}", "/{doc:sig-eqpt|officers}/pdf"})
     public ResponseEntity<byte[]> open(@PathVariable("doc") String doc, @RequestParam(defaultValue = "false") boolean download) {
         UnitDocument file = documentService.get(doc).orElse(null);
         if (file == null) {
@@ -68,7 +69,7 @@ public class UnitDocumentController {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess(#doc,'VIEW')")
-    @GetMapping("/{doc:toe|officers|sig-eqpt}/manage")
+    @GetMapping("/{doc:toe}/manage")
     public String manage(@PathVariable("doc") String doc, Model model) {
         model.addAttribute("code", doc);
         model.addAttribute("title", TITLES.get(doc));
@@ -78,7 +79,7 @@ public class UnitDocumentController {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess(#doc,'EDIT')")
-    @PostMapping("/{doc:toe|officers|sig-eqpt}/manage")
+    @PostMapping("/{doc:toe}/manage")
     public String upload(@PathVariable("doc") String doc, @RequestParam(value = "file", required = false) MultipartFile file,
                          RedirectAttributes redirect) {
         AuthUser user = authUserService.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());

@@ -4,7 +4,7 @@
 	<title>Task Management</title>
 </head>
 <body>
-<!-- Task Management (UnitTaskController). Tabs: mine (assigned to me), given (by me, task ADD), all (task EDIT). -->
+<!-- Task Management (UnitTaskController). Tabs: mine (assigned to me), given (by me, task ADD), all (task EDIT); cat filters Officer / JCO / OR / NC. -->
 <div class="right_col" role="main" layout:fragment="content">
 	<section class="content">
 		<div class="container-fluid">
@@ -26,6 +26,13 @@
 						<li class="nav-item" th:if="${canGive}"><a class="nav-link" th:classappend="${tab == 'given'} ? 'active'" th:href="@{/task(tab='given')}">Given by Me</a></li>
 						<li class="nav-item" th:if="${canSeeAll}"><a class="nav-link" th:classappend="${tab == 'all'} ? 'active'" th:href="@{/task(tab='all')}">All Tasks</a></li>
 					</ul>
+					<div class="mb-2" th:if="${tab != 'mine'}">
+						<span class="small text-muted mr-1">Show:</span>
+						<a class="btn btn-sm mr-1" th:classappend="${cat == null} ? 'btn-success' : 'btn-outline-secondary'" th:href="@{/task(tab=${tab})}">All</a>
+						<a th:each="c : ${categories}" th:if="${c.name() != 'OTHER'}" class="btn btn-sm mr-1"
+						   th:classappend="${cat == c.name()} ? 'btn-success' : 'btn-outline-secondary'"
+						   th:href="@{/task(tab=${tab},cat=${c.name()})}" th:text="${c.label}">Officer</a>
+					</div>
 					<div class="table-responsive">
 					<table class="table table-sm table-striped ums-no-pager">
 						<thead>
@@ -34,6 +41,7 @@
 							<th th:if="${tab != 'mine'}">Assigned to</th>
 							<th th:if="${tab != 'given'}">Given by</th>
 							<th class="ums-col-center">Priority</th>
+							<th style="min-width: 110px">Progress</th>
 							<th>Due</th>
 							<th class="ums-col-center">Status</th>
 							<th class="ums-col-center">Action</th>
@@ -42,16 +50,26 @@
 						<tbody>
 						<tr th:each="t : ${rows}">
 							<td>
-								<strong th:text="${t.title}">Clean the store</strong>
+								<a th:href="@{/task/{id}(id=${t.id})}"><strong th:text="${t.title}">Clean the store</strong></a>
 								<div class="small text-muted" th:if="${t.details != null}" th:text="${t.details}">Details</div>
+								<div class="small text-primary" th:if="${t.active and t.lastUpdate != null}" th:text="'Update: ' + ${t.lastUpdate}">Update</div>
 								<div class="small text-success" th:if="${t.note != null}" th:text="'Note: ' + ${t.note}">Note</div>
 							</td>
-							<td class="small" th:if="${tab != 'mine'}" th:text="${t.assignedName}">Snk X (1625999)</td>
+							<td class="small" th:if="${tab != 'mine'}">
+								<span th:text="${t.assignedName}">Snk X (1625999)</span>
+								<span class="badge badge-light border" th:if="${t.assignedCategory != null}" th:text="${t.assignedCategory.label}">OR</span>
+							</td>
 							<td class="small" th:if="${tab != 'given'}" th:text="${t.createdByName}">Adjt</td>
 							<td class="ums-col-center" th:switch="${t.priority.name()}">
 								<span th:case="'HIGH'" class="badge badge-danger">High</span>
 								<span th:case="'MEDIUM'" class="badge badge-warning">Medium</span>
 								<span th:case="*" class="badge badge-secondary">Low</span>
+							</td>
+							<td>
+								<div class="progress" style="height: 14px" th:title="${t.progressValue} + '%'">
+									<div class="progress-bar" th:classappend="${t.status.name() == 'DONE'} ? 'bg-success'" role="progressbar"
+										 th:style="'width:' + ${t.progressValue} + '%'" th:text="${t.progressValue} + '%'">40%</div>
+								</div>
 							</td>
 							<td class="text-nowrap">
 								<span th:text="${t.dueDate != null} ? ${#temporals.format(t.dueDate, 'dd MMM yyyy')} : '—'">10 Dec 2026</span>
@@ -68,10 +86,7 @@
 									<form th:if="${t.status.name() == 'OPEN'}" class="d-inline" th:action="@{/task/{id}/start(id=${t.id})}" method="post">
 										<button type="submit" class="btn btn-sm btn-primary">Start</button>
 									</form>
-									<form class="d-inline-flex" th:action="@{/task/{id}/done(id=${t.id})}" method="post">
-										<input name="note" maxlength="500" class="form-control form-control-sm mx-1" style="width: 150px" placeholder="Note (optional)" aria-label="Note"/>
-										<button type="submit" class="btn btn-sm btn-success">Done</button>
-									</form>
+									<a class="btn btn-sm btn-success" th:href="@{/task/{id}(id=${t.id})}">Update / Done</a>
 								</th:block>
 								<form th:if="${t.active and tab != 'mine' and (t.createdBy == me or canSeeAll)}" class="d-inline" th:action="@{/task/{id}/cancel(id=${t.id})}" method="post"
 									  onsubmit="return confirm('Cancel this task?');">
@@ -82,7 +97,7 @@
 							</td>
 						</tr>
 						<tr th:if="${#lists.isEmpty(rows)}">
-							<td colspan="7" class="text-muted" th:text="${tab == 'mine'} ? 'No tasks for you.' : 'No tasks.'">No tasks.</td>
+							<td colspan="8" class="text-muted" th:text="${tab == 'mine'} ? 'No tasks for you.' : 'No tasks.'">No tasks.</td>
 						</tr>
 						</tbody>
 					</table>

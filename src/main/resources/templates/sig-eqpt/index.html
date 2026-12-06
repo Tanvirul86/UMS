@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>State of Sig Eqpt</title>
+</head>
+<body>
+<!-- State of signal equipment (SigEqptController.index): live tables or a saved copy (?state=id). Dfc / Sur worked out by SigEqptService. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Sig Eqpt
+						<small class="text-muted ml-2" th:if="${shown == null and last != null}"
+							   th:text="'Updated ' + ${#temporals.format(last.savedAt, 'dd MMM yyyy HH:mm')} + ' by ' + ${last.savedByName}">Updated</small>
+						<a th:if="${canEdit and shown == null}" th:href="@{/sig-eqpt/edit}" class="btn btnadd" title="Update the state"><i class="far fa-edit"></i></a>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" class="alert alert-success m-3 mb-0">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<div class="form-inline mb-3 ums-no-print">
+						<select class="form-control form-control-sm mr-2" aria-label="Saved copies" th:unless="${#lists.isEmpty(history)}"
+								onchange="location.href = this.value;">
+							<option th:value="@{/sig-eqpt}" th:selected="${shown == null}">Current state</option>
+							<option th:each="h : ${history}" th:value="@{/sig-eqpt(state=${h.id})}" th:selected="${shown != null and shown.id == h.id}"
+									th:text="'Saved ' + ${#temporals.format(h.savedAt, 'dd MMM yyyy HH:mm')} + ' · ' + ${h.savedByName}">Saved</option>
+						</select>
+						<button type="button" class="btn btn-sm btn-outline-dark mr-2" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+						<a class="btn btn-sm btn-outline-secondary" th:if="${hasPdf}" th:href="@{/sig-eqpt/pdf}" target="_blank">Earlier PDF</a>
+					</div>
+					<div class="alert alert-info py-2" th:if="${shown != null}">
+						This is the state saved on <b th:text="${#temporals.format(shown.savedAt, 'dd MMM yyyy HH:mm')}">date</b>
+						by <span th:text="${shown.savedByName}">name</span>. <a th:href="@{/sig-eqpt}">Show the current state</a>.
+					</div>
+
+					<div class="ums-se-sheet">
+						<th:block th:each="s : ${sections}">
+							<h4 class="ums-se-title" th:text="${s.title}">STATE OF SIG EQPT (Radio Set)</h4>
+							<table class="ums-se-table ums-no-pager">
+								<thead>
+								<tr>
+									<th style="width: 44px">Ser</th>
+									<th>Nomenclature</th>
+									<th style="width: 54px">A/U</th>
+									<th style="width: 60px">Auth</th>
+									<th th:colspan="${s.hasGroups} ? 2 : 1" th:style="${s.hasGroups} ? 'width: 120px' : 'width: 64px'">Held</th>
+									<th style="width: 60px">Dfc</th>
+									<th style="width: 60px">Sur</th>
+									<th style="width: 200px">Rmk</th>
+								</tr>
+								</thead>
+								<tbody>
+								<tr th:each="r : ${s.rows}">
+									<td th:text="${r.ser} + '.'">1.</td>
+									<td class="ums-se-name" th:text="${r.item.nomenclature}">Radio Set HF 400W</td>
+									<td th:text="${r.item.unit}">Nos</td>
+									<td th:if="${r.first}" th:rowspan="${r.span}" th:text="${r.auth}">08</td>
+									<td th:if="${s.hasGroups and r.first}" th:rowspan="${r.span}" th:text="${r.grouped} ? ${r.groupHeld} : ''" class="ums-se-gheld">13</td>
+									<td th:text="${r.held}">06</td>
+									<td th:if="${r.first}" th:rowspan="${r.span}" th:text="${r.dfc}">-</td>
+									<td th:if="${r.first}" th:rowspan="${r.span}" th:text="${r.sur}">-</td>
+									<td class="ums-se-rmk" th:text="${r.item.rmk}">*1x Loan</td>
+								</tr>
+								<tr th:if="${#lists.isEmpty(s.rows)}"><td th:colspan="${s.hasGroups} ? 9 : 8" class="text-muted">No items.</td></tr>
+								</tbody>
+							</table>
+						</th:block>
+					</div>
+					<p class="text-muted small mt-2 ums-no-print">Dfc = Auth − Held, Sur = Held − Auth (worked out). Lines sharing an Auth count their Held together. * = see Rmk.</p>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

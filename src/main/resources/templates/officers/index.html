@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Officers List</title>
+</head>
+<body>
+<!-- Officers' nominal roll (OfficerRollController.index): POSTED / ATTACHED / EXTRA sections, Auth and Held state, posted-out history. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Officers List
+						<a th:if="${canEdit}" th:href="@{/officers/new}" class="btn btnadd" title="Add an officer (posted in)"><i class="far fa-plus-square"></i></a>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<div class="mb-3 ums-no-print">
+						<a th:if="${canEdit}" th:href="@{/officers/new}" class="btn btn-sm btn-success mr-2"><i class="fas fa-user-plus"></i> Add officer (posted in)</a>
+						<button th:if="${canEdit}" type="button" class="btn btn-sm btn-outline-primary mr-2" id="of-edit-toggle"><i class="far fa-edit"></i> Edit list</button>
+						<button type="button" class="btn btn-sm btn-outline-dark mr-2" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+						<a class="btn btn-sm btn-outline-secondary mr-2" th:if="${hasPdf}" th:href="@{/officers/pdf}" target="_blank">Earlier PDF</a>
+						<a class="btn btn-sm btn-outline-secondary" href="#of-out" th:unless="${#lists.isEmpty(postedOut)}"
+						   th:text="'Posted out (' + ${#lists.size(postedOut)} + ')'">Posted out</a>
+					</div>
+
+					<div class="ums-of-sheet">
+						<div class="ums-of-title">
+							<div><u><b>নামীয় তালিকা - অফিসার</b></u></div>
+							<div><u><b>১০ সিগন্যাল ব্যাটালিয়ন</b></u></div>
+						</div>
+						<div class="ums-of-date" th:if="${updated != null}">
+							<u><b>হালনাগাদের তারিখঃ <span th:text="${@officerRollService.dateTimeBn(updated)}">০৬-১২-২০২৬</span></b></u>
+						</div>
+
+						<th:block th:each="g, gs : ${groups}">
+							<th:block th:if="${g.section.name() == 'POSTED' or !#lists.isEmpty(g.officers)}">
+							<div class="ums-of-sec" th:if="${g.section.name() == 'EXTRA'}"><u><b th:text="${g.title}">অতিরিক্ত জনবল</b></u></div>
+							<table class="ums-of-table ums-no-pager" th:if="${g.section.name() != 'ATTACHED'}"
+								   th:with="first=${g.section.name() == 'POSTED'}">
+								<thead th:if="${g.section.name() != 'ATTACHED'}">
+								<tr>
+									<th style="width: 46px">ক্রমিক</th><th style="width: 92px">ব্যক্তিগত নম্বর</th><th style="width: 72px">পদবী</th>
+									<th>নাম</th><th style="width: 92px">ইউনিটে আগমনের তারিখ</th><th style="width: 118px">মোবাইল নম্বর</th>
+									<th style="width: 120px">কোর্স</th><th style="width: 190px">নিযুক্তি</th>
+									<th class="of-edit ums-no-print" th:if="${canEdit}" style="width: 120px"></th>
+								</tr>
+								</thead>
+								<tbody th:replace="~{officers/rows :: ofrows(${g}, ${g.section.name() == 'EXTRA'} ? 0 : 0)}"></tbody>
+								<!-- the attached officers continue the numbering of the posted list, in the same table -->
+								<th:block th:if="${first}" th:with="att=${groups[1]}">
+									<tr th:unless="${#lists.isEmpty(att.officers)}" class="ums-of-subhead">
+										<td th:colspan="${canEdit} ? 9 : 8"><u><b th:text="${att.title}">অস্থায়ী সংযুক্তি</b></u></td>
+									</tr>
+									<tbody th:replace="~{officers/rows :: ofrows(${att}, ${#lists.size(g.officers)})}"></tbody>
+								</th:block>
+							</table>
+							</th:block>
+						</th:block>
+
+						<div class="ums-of-sec"><u><b>AUTH AND HELD STATE</b></u></div>
+						<table class="ums-of-state ums-no-pager">
+							<tr><th th:each="c : ${state}" colspan="2" th:text="${c.label}">Lt Col</th></tr>
+							<tr><th:block th:each="c : ${state}"><th>Auth</th><th>Held</th></th:block></tr>
+							<tr><th:block th:each="c : ${state}">
+								<td th:text="${c.auth > 0} ? ${#numbers.formatInteger(c.auth, 2)} : '-'">01</td>
+								<td><b th:text="${c.held > 0} ? ${#numbers.formatInteger(c.held, 2)} : '-'">01</b></td>
+							</th:block></tr>
+						</table>
+						<p class="text-muted small text-center ums-no-print">Held = officers in the list above (not the attached or extra ones).</p>
+					</div>
+
+					<!-- Auth and attached-section title -->
+					<div th:if="${canEdit}" class="of-edit ums-no-print ums-of-meta">
+						<h6 class="mb-2">Auth and section title</h6>
+						<form class="form-inline flex-wrap" th:action="@{/officers/meta}" method="post">
+							<label class="mr-1">Lt Col</label><input type="number" min="0" max="999" name="authLtCol" class="form-control form-control-sm mr-3" style="width: 70px" th:value="${meta.authLtCol}"/>
+							<label class="mr-1">Maj</label><input type="number" min="0" max="999" name="authMaj" class="form-control form-control-sm mr-3" style="width: 70px" th:value="${meta.authMaj}"/>
+							<label class="mr-1">Capt</label><input type="number" min="0" max="999" name="authCapt" class="form-control form-control-sm mr-3" style="width: 70px" th:value="${meta.authCapt}"/>
+							<label class="mr-1">Lt</label><input type="number" min="0" max="999" name="authLt" class="form-control form-control-sm mr-3" style="width: 70px" th:value="${meta.authLt}"/>
+							<input name="attachedTitle" maxlength="300" class="form-control form-control-sm mr-2 my-1" style="min-width: 360px" th:value="${meta.attachedTitle}"
+								   placeholder="অস্থায়ী সংযুক্তি (... হতে ...)" aria-label="Attached section title"/>
+							<button type="submit" class="btn btn-sm btn-success">Save</button>
+						</form>
+					</div>
+
+					<!-- posted-out history -->
+					<div id="of-out" class="mt-4 ums-no-print" th:unless="${#lists.isEmpty(postedOut)}">
+						<h5>Posted out</h5>
+						<table class="table table-sm table-bordered ums-no-pager">
+							<thead><tr><th>BA No</th><th>Rank</th><th>Name</th><th>Joined</th><th>Posted out</th><th>Note</th><th th:if="${canEdit}"></th></tr></thead>
+							<tbody>
+							<tr th:each="o : ${postedOut}">
+								<td th:text="${o.baBn}">বিএ-১২৩৪</td><td th:text="${o.rankBn}">মেজর</td>
+								<td th:text="${o.nameBn != null} ? ${o.nameBn} : ${o.nameEn}">নাম</td>
+								<td th:text="${o.joinedBn}">০১-০১-২০২৫</td><td th:text="${o.postedOutBn}">০১-১২-২০২৬</td>
+								<td th:text="${o.outNote}">Note</td>
+								<td th:if="${canEdit}" class="text-nowrap">
+									<form class="d-inline" th:action="@{/officers/{id}/restore(id=${o.id})}" method="post">
+										<button class="btn btn-xs btn-outline-success" title="Bring back to the list">Bring back</button>
+									</form>
+									<form class="d-inline" th:action="@{/officers/{id}/delete(id=${o.id})}" method="post" onsubmit="return confirm('Delete this record for good?');">
+										<button class="btn btn-xs btn-outline-danger" title="Delete for good"><i class="fas fa-trash"></i></button>
+									</form>
+								</td>
+							</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+
+	<script>
+		(function () {
+			var t = document.getElementById('of-edit-toggle');
+			if (!t) return;
+			function set(on) {
+				document.body.classList.toggle('of-editing', on);
+				t.innerHTML = on ? '<i class="fas fa-check"></i> Done editing' : '<i class="far fa-edit"></i> Edit list';
+				t.className = 'btn btn-sm mr-2 ' + (on ? 'btn-primary' : 'btn-outline-primary');
+				try { sessionStorage.setItem('of-editing', on ? '1' : ''); } catch (e) { }
+			}
+			t.addEventListener('click', function () { set(!document.body.classList.contains('of-editing')); });
+			try { if (sessionStorage.getItem('of-editing')) set(true); } catch (e) { }
+			var s = document.querySelector('.ums-of-saved'); if (s) s.scrollIntoView({ block: 'center' });
+		})();
+	</script>
+</div>
+</body>
+</html>

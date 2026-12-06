@@ -4,14 +4,14 @@
 	<title>Give a Task</title>
 </head>
 <body>
-<!-- Give a task (UnitTaskController.create) -->
+<!-- Give a task to one or more officers / JCOs / ORs (UnitTaskController.create): one task per member -->
 <div layout:fragment="content">
 	<div class="col-md-12">
 		<div th:if="${error != null}" class="alert alert-danger">
 			<a href="#" class="close" data-dismiss="alert">&times;</a>
 			<strong th:text="${error}">Error</strong>
 		</div>
-		<div class="card card-primary" style="max-width: 720px">
+		<div class="card card-primary" style="max-width: 820px">
 			<div class="card-header"><h3 class="card-title">Give a Task</h3></div>
 			<form th:action="@{/task/new}" method="post">
 				<div class="card-body">
@@ -23,17 +23,22 @@
 						<label for="tk-details">Details</label>
 						<textarea id="tk-details" name="details" rows="3" maxlength="1000" class="form-control" th:text="${details}"></textarea>
 					</div>
+					<div class="form-group">
+						<label for="tk-assignees">Assign to<span class="required">*</span></label>
+						<select id="tk-assignees" name="assignees" class="form-control" multiple required style="width: 100%">
+							<optgroup th:each="c : ${categories}" th:label="${c.label}">
+								<option th:each="m : ${members}" th:if="${m.category == c}" th:value="${m.username}" th:text="${m.label}"
+										th:selected="${#lists.contains(chosen, m.username)}">Capt Rahman (BA-1234)</option>
+							</optgroup>
+						</select>
+						<small class="text-muted">Search by name, rank or army / BA no. Pick one or more: each member gets their own copy to update and finish.</small>
+					</div>
 					<div class="row">
 						<div class="col-md-5"><div class="form-group">
-							<label for="tk-assignee">Assign to (username)<span class="required">*</span></label>
-							<input id="tk-assignee" name="assignee" maxlength="30" class="form-control" required th:value="${assignee}" placeholder="Army / BA no, e.g. 1625999"/>
-							<small class="text-muted">The member's username (army no, BA no or e.g. adjt).</small>
-						</div></div>
-						<div class="col-md-4"><div class="form-group">
 							<label for="tk-due">Due date</label>
 							<input id="tk-due" type="date" name="dueDate" class="form-control" th:value="${dueDate}" th:attr="min=${today}"/>
 						</div></div>
-						<div class="col-md-3"><div class="form-group">
+						<div class="col-md-4"><div class="form-group">
 							<label for="tk-priority">Priority</label>
 							<select id="tk-priority" name="priority" class="form-control">
 								<option th:each="p : ${priorities}" th:value="${p}" th:text="${#strings.capitalize(#strings.toLowerCase(p))}"
@@ -44,11 +49,16 @@
 				</div>
 				<div class="card-footer">
 					<button type="submit" class="btn btn-success">Give task</button>
-					<a class="btn btn-secondary" th:href="@{/task}">Cancel</a>
+					<a class="btn btn-secondary" th:href="@{/task(tab='given')}">Cancel</a>
 				</div>
 			</form>
 		</div>
 	</div>
+	<script>
+		$(function () {
+			$('#tk-assignees').select2({ placeholder: 'Choose officers, JCOs or ORs', closeOnSelect: false });
+		});
+	</script>
 </div>
 </body>
 </html>

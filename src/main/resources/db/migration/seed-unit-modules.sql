@@ -320,3 +320,36 @@ JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'parade-s
 JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
 WHERE r.AUTHORITY = 'USER'
   AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);
+
+-- Photo Gallery (sidebar): everyone sees the photos and the dashboard slideshow (VIEW); ADMIN and ADJT upload,
+-- caption, order and delete them (EDIT). The photos themselves are kept only in the database.
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Photo Gallery', 'ফটো গ্যালারি', 6, '/gallery', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'gallery');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'gallery'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+                OR (r.AUTHORITY IN ('ADMIN', 'ADJT') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'CSM', 'COY_COMD', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Manpower State (top bar): every member coy-wise with filters. Everyone reads it (VIEW); ADMIN and ADJT set a
+-- member's coy and trade (EDIT). Coy / trade are kept in member_info (filled from the unit's own list, not this repo).
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Manpower State', 'জনবল', 7, '/manpower', '', 'module', 'TOP', 0, 0, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'manpower');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'manpower'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+                OR (r.AUTHORITY IN ('ADMIN', 'ADJT') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'CSM', 'COY_COMD', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Officers List is kept as data (officer_entry, officer_roll_meta) instead of a PDF; same menu and permissions
+-- (everyone VIEW, ADMIN and ADJT EDIT). The officers' details live only in the database.

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Update Sig Eqpt</title>
+</head>
+<body>
+<!-- Update the state of signal equipment (SigEqptController.save; fields read by SigEqptService.fromForm, in table order) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary">
+			<div class="card-header"><h3 class="card-title">Update State of Sig Eqpt</h3></div>
+			<form th:action="@{/sig-eqpt/edit}" method="post" id="se-form">
+				<div class="card-body">
+					<p class="text-muted small">
+						Change Auth / Held and save; Dfc and Sur are worked out. <b>Grp</b>: lines with the same letter (e.g. A) share
+						one Auth, typed on the group's first line, and their Held is counted together (like the merged cells on paper).
+						Put <b>*</b> to show Held with a star. A line with no nomenclature is dropped. Every save keeps a dated copy.
+					</p>
+					<th:block th:each="s : ${sectionList}">
+						<h5 class="ums-se-ftitle" th:text="${s[1]}">STATE OF SIG EQPT (Radio Set)</h5>
+						<div class="table-responsive">
+						<table class="table table-sm table-bordered ums-no-pager ums-se-ftable" th:attr="data-section=${s[0]}">
+							<thead>
+							<tr>
+								<th style="width: 34px">#</th><th>Nomenclature</th><th style="width: 74px">A/U</th><th style="width: 58px">Grp</th>
+								<th style="width: 86px">Auth</th><th style="width: 86px">Held</th><th style="width: 52px">*</th><th style="width: 220px">Rmk</th>
+								<th style="width: 104px"></th>
+							</tr>
+							</thead>
+							<tbody>
+							<tr th:each="it : ${items}" th:if="${it.section == s[0]}">
+								<td class="se-no"></td>
+								<td><input class="form-control form-control-sm" th:name="|${s[0]}.name|" maxlength="200" th:value="${it.nomenclature}"/></td>
+								<td><input class="form-control form-control-sm" th:name="|${s[0]}.unit|" maxlength="20" th:value="${it.unit}"/></td>
+								<td><input class="form-control form-control-sm" th:name="|${s[0]}.grp|" maxlength="10" th:value="${it.groupCode}"/></td>
+								<td><input class="form-control form-control-sm" th:name="|${s[0]}.auth|" inputmode="decimal" th:attr="value=${it.auth != null} ? ${it.auth.stripTrailingZeros().toPlainString()} : ''"/></td>
+								<td><input class="form-control form-control-sm" th:name="|${s[0]}.held|" inputmode="decimal" th:attr="value=${it.held != null} ? ${it.held.stripTrailingZeros().toPlainString()} : ''"/></td>
+								<td><select class="form-control form-control-sm px-1" th:name="|${s[0]}.mark|">
+									<option value="" th:selected="${!it.heldMark}"></option><option value="*" th:selected="${it.heldMark}">*</option>
+								</select></td>
+								<td><input class="form-control form-control-sm" th:name="|${s[0]}.rmk|" maxlength="300" th:value="${it.rmk}"/></td>
+								<td class="text-nowrap">
+									<button type="button" class="btn btn-xs btn-outline-secondary" data-act="up" title="Move up"><i class="fas fa-arrow-up"></i></button>
+									<button type="button" class="btn btn-xs btn-outline-secondary" data-act="down" title="Move down"><i class="fas fa-arrow-down"></i></button>
+									<button type="button" class="btn btn-xs btn-outline-danger" data-act="del" title="Remove"><i class="fas fa-trash"></i></button>
+								</td>
+							</tr>
+							</tbody>
+						</table>
+						</div>
+						<button type="button" class="btn btn-sm btn-success mb-3 se-add" th:attr="data-section=${s[0]}"><i class="fas fa-plus"></i> Add line</button>
+					</th:block>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/sig-eqpt}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+	<script>
+		(function () {
+			function renumber() {
+				document.querySelectorAll('.ums-se-ftable').forEach(function (t) {
+					t.querySelectorAll('tbody tr').forEach(function (tr, i) { tr.querySelector('.se-no').textContent = i + 1; });
+				});
+			}
+			function row(section) {
+				var tr = document.createElement('tr');
+				function input(f, extra) { return '<td><input class="form-control form-control-sm" name="' + section + '.' + f + '" ' + (extra || '') + '/></td>'; }
+				tr.innerHTML = '<td class="se-no"></td>' + input('name', 'maxlength="200"') + input('unit', 'maxlength="20" value="Nos"')
+					+ input('grp', 'maxlength="10"') + input('auth', 'inputmode="decimal"') + input('held', 'inputmode="decimal"')
+					+ '<td><select class="form-control form-control-sm px-1" name="' + section + '.mark"><option value=""></option><option value="*">*</option></select></td>'
+					+ input('rmk', 'maxlength="300"')
+					+ '<td class="text-nowrap"><button type="button" class="btn btn-xs btn-outline-secondary" data-act="up" title="Move up"><i class="fas fa-arrow-up"></i></button> '
+					+ '<button type="button" class="btn btn-xs btn-outline-secondary" data-act="down" title="Move down"><i class="fas fa-arrow-down"></i></button> '
+					+ '<button type="button" class="btn btn-xs btn-outline-danger" data-act="del" title="Remove"><i class="fas fa-trash"></i></button></td>';
+				return tr;
+			}
+			document.querySelectorAll('.se-add').forEach(function (b) {
+				b.addEventListener('click', function () {
+					var s = b.getAttribute('data-section');
+					var body = document.querySelector('.ums-se-ftable[data-section="' + s + '"] tbody');
+					var tr = row(s);
+					body.appendChild(tr);
+					renumber();
+					tr.querySelector('input').focus();
+				});
+			});
+			document.getElementById('se-form').addEventListener('click', function (e) {
+				var btn = e.target.closest('[data-act]');
+				if (!btn) return;
+				var tr = btn.closest('tr'), body = tr.parentNode, act = btn.getAttribute('data-act');
+				if (act === 'up' && tr.previousElementSibling) body.insertBefore(tr, tr.previousElementSibling);
+				if (act === 'down' && tr.nextElementSibling) body.insertBefore(tr.nextElementSibling, tr);
+				if (act === 'del' && confirm('Remove this line?')) tr.remove();
+				renumber();
+			});
+			renumber();
+		})();
+	</script>
+</div>
+</body>
+</html>

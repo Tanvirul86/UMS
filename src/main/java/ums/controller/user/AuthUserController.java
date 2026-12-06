@@ -38,6 +38,9 @@ public class AuthUserController extends Collective {
 
     @Autowired
     private RankService rankService;
+
+    @Autowired
+    private UnitTaskService unitTaskService;
     //endregion
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','VIEW')")
@@ -336,6 +339,11 @@ public class AuthUserController extends Collective {
             model.addAttribute("mode", "account");
             model.addAttribute("photos", authUser.getPhotos());
             model.addAttribute("signature", authUser.getSignature());
+            // own profile: the tasks given to this member (Task Management)
+            Object me = session.getAttribute("userId");
+            if (me != null && id.toString().equals(me.toString())) {
+                model.addAttribute("myTasks", this.unitTaskService.assignedTo(id));
+            }
             Message("", true, model);
             return "master/profile/form";
         } catch (Exception ex) {

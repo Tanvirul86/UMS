@@ -108,6 +108,9 @@
             <div class="ums-card-head">
                 <h2 class="ums-card-title">Unit Duty
                     <small class="ums-ev-date" th:text="${#temporals.format(#temporals.createToday(), 'dd MMM yyyy, EEE')}">06 Dec 2026, Sun</small>
+                    <small class="ums-ev-date" th:if="${dash.dutyFromOrders}" title="Taken from the Daily Orders duty roster">· Daily Orders</small>
+                    <small class="ums-ev-date" th:if="${dash.dutyCarriedFrom != null}" title="No duty set for today: the last one set is shown"
+                           th:text="'· as on ' + ${#temporals.format(dash.dutyCarriedFrom, 'dd MMM')}">· as on 06 Dec</small>
                 </h2>
                 <a class="ums-viewall" th:if="${canSetDuty}" th:href="@{/unit-duty/edit}">
                     <span th:text="${dash.dutyPosted} ? 'Edit' : 'Post'">Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
@@ -129,7 +132,7 @@
         </article>
     </section>
 
-    <!-- ===== Upcoming imp events + daily orders ===== -->
+    <!-- ===== Upcoming imp events + photo gallery ===== -->
     <section class="ums-row ums-row-bottom">
         <!-- Upcoming Imp Events: the next important events with date and day (ImpEventService; edited on /imp-events) -->
         <article class="ums-card ums-upcoming"
@@ -165,29 +168,49 @@
             </p>
         </article>
 
-        <!-- Daily Orders Part-1: the CO's orders for today, posted on the Daily Orders page -->
-        <article class="ums-card ums-orders"
-                 th:with="canPostOrders=${@userAuthorizationService.isAccess('daily-orders','EDIT')},
-                          canViewOrders=${@userAuthorizationService.isAccess('daily-orders','VIEW')}">
+        <!-- Photo Gallery: gallery photos marked "Dashboard", No. 1 first, one after another (GalleryService.slides).
+             Daily Orders Part-1 opens from the top menu. -->
+        <article class="ums-card ums-photos" th:with="slides=${@galleryService.slides()}">
             <div class="ums-card-head">
-                <h2 class="ums-card-title">Daily Orders Part-1
-                    <small class="ums-ev-date" th:text="${#temporals.format(#temporals.createToday(), 'dd MMM')}">06 Dec</small>
-                </h2>
-                <a class="ums-viewall" th:if="${canPostOrders}" th:href="@{/daily-orders/edit}">
-                    <span th:text="${dash.orderPosted} ? 'Edit' : 'Post'">Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
-                </a>
-                <a class="ums-viewall" th:if="${!canPostOrders and canViewOrders}" th:href="@{/daily-orders}">
-                    <span>Open</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                <h2 class="ums-card-title">Photo Gallery</h2>
+                <a class="ums-viewall" th:if="${@userAuthorizationService.isAccess('gallery','VIEW')}" th:href="@{/gallery}">
+                    <span>View All</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
                 </a>
             </div>
-            <div class="ums-do-scroll" th:if="${dash.orderPosted}">
-                <div class="ums-do-text" th:utext="${dash.orderHtml}">Orders</div>
+            <p class="ums-ev-empty" th:if="${#lists.isEmpty(slides)}">No photos yet.</p>
+            <div class="ums-slides" th:unless="${#lists.isEmpty(slides)}" aria-label="Unit photos">
+                <div class="ums-slide" th:each="p, st : ${slides}" th:classappend="${st.first} ? 'is-on'">
+                    <div class="ums-slide-bg" th:style="|background-image:url('@{/gallery/{id}/img(id=${p.id},thumb=true)}')|"></div>
+                    <img th:src="@{/gallery/{id}/img(id=${p.id})}" th:attr="loading=${st.first} ? 'eager' : 'lazy'" th:alt="${p.caption != null} ? ${p.caption} : 'Unit photo'"/>
+                    <div class="ums-slide-cap" th:if="${p.caption != null}" th:text="${p.caption}">Caption</div>
+                </div>
+                <button type="button" class="ums-slide-nav prev" aria-label="Previous photo" th:if="${#lists.size(slides) > 1}">&#8249;</button>
+                <button type="button" class="ums-slide-nav next" aria-label="Next photo" th:if="${#lists.size(slides) > 1}">&#8250;</button>
+                <div class="ums-slide-dots" th:if="${#lists.size(slides) > 1}">
+                    <button type="button" th:each="p, st : ${slides}" th:classappend="${st.first} ? 'is-on'" th:attr="aria-label='Photo ' + ${st.count}"></button>
+                </div>
+                <script>
+                    (function () {
+                        var box = document.currentScript.parentNode;
+                        var slides = box.querySelectorAll('.ums-slide'), dots = box.querySelectorAll('.ums-slide-dots button');
+                        if (slides.length < 2) return;
+                        var at = 0, timer = null;
+                        function go(i) {
+                            slides[at].classList.remove('is-on'); if (dots[at]) dots[at].classList.remove('is-on');
+                            at = (i + slides.length) % slides.length;
+                            slides[at].classList.add('is-on'); if (dots[at]) dots[at].classList.add('is-on');
+                        }
+                        function play() { stop(); timer = setInterval(function () { go(at + 1); }, 3000); }
+                        function stop() { if (timer) clearInterval(timer); timer = null; }
+                        box.querySelector('.prev').addEventListener('click', function () { go(at - 1); play(); });
+                        box.querySelector('.next').addEventListener('click', function () { go(at + 1); play(); });
+                        dots.forEach(function (d, i) { d.addEventListener('click', function () { go(i); play(); }); });
+                        box.addEventListener('mouseenter', stop);
+                        box.addEventListener('mouseleave', play);
+                        play();
+                    })();
+                </script>
             </div>
-            <p class="ums-ev-empty" th:unless="${dash.orderPosted}">
-                No daily orders posted for today<th:block th:if="${canPostOrders}">. <a th:href="@{/daily-orders/edit}">Post them now</a></th:block>.
-            </p>
-            <p class="ums-ev-meta" th:if="${dash.orderPosted and dash.orderUpdatedBy != null}"
-               th:text="'Updated by ' + ${dash.orderUpdatedBy} + ', ' + ${#temporals.format(dash.orderUpdatedAt, 'HH:mm')}">Updated by</p>
         </article>
     </section>
 

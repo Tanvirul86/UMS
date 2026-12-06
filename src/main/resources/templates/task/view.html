@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Task</title>
+</head>
+<body>
+<!-- One task with its history (UnitTaskController.view): the assignee posts updates / finishes, the giver edits / cancels -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success' : 'alert alert-danger'">
+				<a href="#" class="close" data-dismiss="alert">&times;</a>
+				<strong th:text="${flash}">Message</strong>
+			</div>
+			<div class="row">
+				<div class="col-lg-7">
+					<div class="card">
+						<div class="card-header">
+							<h3 class="custom-title" th:text="${t.title}">Clean the store</h3>
+						</div>
+						<div class="card-body">
+							<p th:if="${t.details != null}" style="white-space: pre-wrap" th:text="${t.details}">Details</p>
+							<table class="table table-sm ums-no-pager mb-3">
+								<tr><th style="width: 140px">Assigned to</th>
+									<td><span th:text="${t.assignedName}">Snk X</span>
+										<span class="badge badge-light border" th:if="${t.assignedCategory != null}" th:text="${t.assignedCategory.label}">OR</span></td></tr>
+								<tr><th>Given by</th><td th:text="${t.createdByName} + ', ' + ${#temporals.format(t.createdAt, 'dd MMM yyyy HH:mm')}">Adjt</td></tr>
+								<tr><th>Due</th>
+									<td><span th:text="${t.dueDate != null} ? ${#temporals.format(t.dueDate, 'dd MMM yyyy, EEE')} : '—'">10 Dec</span>
+										<span th:if="${t.overdue}" class="badge badge-danger">Overdue</span></td></tr>
+								<tr><th>Priority</th><td th:text="${#strings.capitalize(#strings.toLowerCase(t.priority.name()))}">Medium</td></tr>
+								<tr><th>Status</th>
+									<td th:switch="${t.status.name()}">
+										<span th:case="'OPEN'" class="badge badge-info">Open</span>
+										<span th:case="'IN_PROGRESS'" class="badge badge-primary">In Progress</span>
+										<span th:case="'DONE'" class="badge badge-success">Done</span>
+										<span th:case="*" class="badge badge-secondary">Cancelled</span>
+									</td></tr>
+								<tr><th>Progress</th>
+									<td><div class="progress" style="height: 18px; max-width: 320px">
+										<div class="progress-bar" th:classappend="${t.status.name() == 'DONE'} ? 'bg-success'" role="progressbar"
+											 th:style="'width:' + ${t.progressValue} + '%'" th:text="${t.progressValue} + '%'">40%</div>
+									</div></td></tr>
+								<tr th:if="${t.note != null}"><th th:text="${t.status.name() == 'CANCELLED'} ? 'Reason' : 'Final note'">Note</th><td th:text="${t.note}">Note</td></tr>
+							</table>
+
+							<!-- assignee: progress update / done -->
+							<th:block th:if="${isAssignee and t.active}">
+								<h5 class="mt-2">Update your progress</h5>
+								<form th:action="@{/task/{id}/update(id=${t.id})}" method="post" class="mb-2">
+									<div class="form-row align-items-end">
+										<div class="form-group col-md-3">
+											<label for="tk-progress">Progress</label>
+											<select id="tk-progress" name="progress" class="form-control">
+												<option th:each="p : ${#numbers.sequence(0, 100, 10)}" th:value="${p}" th:text="${p} + '%'"
+														th:selected="${p == (t.progressValue / 10) * 10}">40%</option>
+											</select>
+										</div>
+										<div class="form-group col-md-9">
+											<label for="tk-note">What was done</label>
+											<input id="tk-note" name="note" maxlength="500" class="form-control" placeholder="e.g. Store cleaned, painting left"/>
+										</div>
+									</div>
+									<button type="submit" class="btn btn-primary">Save update</button>
+									<small class="text-muted ml-2">100% marks the task done.</small>
+								</form>
+								<form th:action="@{/task/{id}/done(id=${t.id})}" method="post" class="form-inline mt-3">
+									<input type="hidden" name="from" value="view"/>
+									<input name="note" maxlength="500" class="form-control mr-2" style="min-width: 280px" placeholder="Final note (optional)" aria-label="Final note"/>
+									<button type="submit" class="btn btn-success">Mark done</button>
+								</form>
+							</th:block>
+
+							<!-- giver: edit / cancel -->
+							<th:block th:if="${canManage}">
+								<hr/>
+								<a class="btn btn-sm btn-outline-primary" data-toggle="collapse" href="#tk-edit" role="button">Edit task</a>
+								<div class="collapse mt-3" id="tk-edit">
+									<form th:action="@{/task/{id}/edit(id=${t.id})}" method="post">
+										<div class="form-group">
+											<label for="tk-etitle">Task</label>
+											<input id="tk-etitle" name="title" maxlength="200" class="form-control" required th:value="${t.title}"/>
+										</div>
+										<div class="form-group">
+											<label for="tk-edetails">Details</label>
+											<textarea id="tk-edetails" name="details" rows="3" maxlength="1000" class="form-control" th:text="${t.details}"></textarea>
+										</div>
+										<div class="form-row">
+											<div class="form-group col-md-6">
+												<label for="tk-edue">Due date</label>
+												<input id="tk-edue" type="date" name="dueDate" class="form-control" th:value="${t.dueDate}"/>
+											</div>
+											<div class="form-group col-md-6">
+												<label for="tk-eprio">Priority</label>
+												<select id="tk-eprio" name="priority" class="form-control">
+													<option th:each="p : ${ {'HIGH','MEDIUM','LOW'} }" th:value="${p}"
+															th:text="${#strings.capitalize(#strings.toLowerCase(p))}" th:selected="${p == t.priority.name()}">Medium</option>
+												</select>
+											</div>
+										</div>
+										<button type="submit" class="btn btn-primary">Save changes</button>
+									</form>
+								</div>
+								<form th:action="@{/task/{id}/cancel(id=${t.id})}" method="post" class="form-inline mt-3" onsubmit="return confirm('Cancel this task?');">
+									<input type="hidden" name="back" value="view"/>
+									<input name="reason" maxlength="500" class="form-control form-control-sm mr-2" style="min-width: 240px" placeholder="Reason (optional)" aria-label="Reason"/>
+									<button type="submit" class="btn btn-sm btn-outline-danger">Cancel task</button>
+								</form>
+							</th:block>
+						</div>
+					</div>
+				</div>
+				<div class="col-lg-5">
+					<div class="card">
+						<div class="card-header"><h3 class="custom-title">History</h3></div>
+						<div class="card-body p-0">
+							<ul class="list-group list-group-flush">
+								<li class="list-group-item" th:each="h : ${history}">
+									<div class="d-flex justify-content-between">
+										<strong th:text="${h.kind.label} + (${h.progress != null and h.kind.name() == 'UPDATE'} ? ' · ' + ${h.progress} + '%' : '')">Progress update · 40%</strong>
+										<small class="text-muted" th:text="${#temporals.format(h.createdAt, 'dd MMM HH:mm')}">06 Dec 16:00</small>
+									</div>
+									<div th:if="${h.note != null}" th:text="${h.note}">Note</div>
+									<small class="text-muted" th:text="${h.userName}">Snk X</small>
+								</li>
+								<li class="list-group-item text-muted" th:if="${#lists.isEmpty(history)}">No history yet.</li>
+							</ul>
+						</div>
+					</div>
+					<a class="btn btn-secondary" th:href="@{/task}">Back to tasks</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

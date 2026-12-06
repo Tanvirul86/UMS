@@ -98,9 +98,14 @@ public final class EventUpdateParser {
         }
     }
 
-    /** WhatsApp bold / italic / strike markers are dropped. */
+    /**
+     * WhatsApp bold / italic / strike markers are dropped. An underscore inside a word (a link such as
+     * .../some_page, a file name) is kept: only one at the start or end of a word is an italic marker.
+     */
     private static String clean(String s) {
-        return s.replaceAll("[*_~]", "").replaceAll("\\s+", " ").trim();
+        return s.replaceAll("[*~]", "")
+                .replaceAll("(?U)(?<!\\w)_|_(?!\\w)", "")
+                .replaceAll("\\s+", " ").trim();
     }
 
     // ------------------------------------------------------------------ result

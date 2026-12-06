@@ -39,7 +39,10 @@ public class UnitDutyController {
     public String index(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Model model) {
         LocalDate day = date == null ? LocalDate.now() : date;
         model.addAttribute("day", day);
-        model.addAttribute("duty", unitDutyService.forDate(day).orElse(null));
+        UnitDuty duty = unitDutyService.forDate(day).orElse(null);
+        UnitDuty fromOrders = duty == null ? unitDutyService.draftFromOrders(day).orElse(null) : null;
+        model.addAttribute("duty", duty != null ? duty : fromOrders);
+        model.addAttribute("fromOrders", fromOrders != null);
         model.addAttribute("recent", unitDutyService.recent());
         model.addAttribute("canEdit", authz.isAccess("unit-duty", "EDIT"));
         return "unit-duty/index";
@@ -50,7 +53,9 @@ public class UnitDutyController {
     public String edit(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Model model) {
         LocalDate day = date == null ? LocalDate.now() : date;
         model.addAttribute("day", day);
-        model.addAttribute("duty", unitDutyService.forDate(day).orElseGet(UnitDuty::new));
+        // a date without a duty starts from the duty detailed for it in the daily orders
+        model.addAttribute("duty", unitDutyService.forDate(day)
+                .or(() -> unitDutyService.draftFromOrders(day)).orElseGet(UnitDuty::new));
         return "unit-duty/form";
     }
 
