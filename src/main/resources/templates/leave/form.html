@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Apply for Leave</title>
+</head>
+<body>
+<!-- Apply for leave (LeaveController.apply) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary" style="max-width: 760px">
+			<div class="card-header"><h3 class="card-title">Apply for Leave</h3></div>
+			<form th:action="@{/leave/apply}" method="post">
+				<div class="card-body">
+					<div class="row">
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="lv-type">Leave<span class="required">*</span></label>
+								<select id="lv-type" name="leaveType" class="form-control" required>
+									<option value="">Select</option>
+									<option th:each="t : ${types}" th:value="${t}" th:text="${t.label}" th:selected="${t == leaveType}">P/Lve</option>
+								</select>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="lv-from">From<span class="required">*</span></label>
+								<input id="lv-from" type="date" name="fromDate" class="form-control" required th:value="${fromDate}" th:attr="min=${today}"/>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="lv-to">To<span class="required">*</span></label>
+								<input id="lv-to" type="date" name="toDate" class="form-control" required th:value="${toDate}" th:attr="min=${today}"/>
+								<small id="lv-days" class="text-muted"></small>
+							</div>
+						</div>
+					</div>
+					<div class="form-group">
+						<label for="lv-reason">Reason<span class="required">*</span></label>
+						<textarea id="lv-reason" name="reason" rows="2" maxlength="500" class="form-control" required th:text="${reason}" placeholder="Why the leave is needed"></textarea>
+					</div>
+					<div class="row">
+						<div class="col-md-8">
+							<div class="form-group">
+								<label for="lv-address">Leave address</label>
+								<input id="lv-address" type="text" name="leaveAddress" maxlength="300" class="form-control" th:value="${leaveAddress}" placeholder="Where you will stay"/>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="lv-contact">Contact no</label>
+								<input id="lv-contact" type="text" name="contactNo" maxlength="30" class="form-control" th:value="${contactNo}" placeholder="01XXXXXXXXX"/>
+							</div>
+						</div>
+					</div>
+					<p class="text-muted small mb-0">The CSM, Coy Comd or Adjt approves the application.</p>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Apply</button>
+					<a class="btn btn-secondary" th:href="@{/leave(tab='mine')}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+	<script>
+		(function () {
+			var from = document.getElementById('lv-from'), to = document.getElementById('lv-to'), out = document.getElementById('lv-days');
+			function sync() {
+				if (from.value) to.min = from.value;
+				if (from.value && to.value && to.value >= from.value) {
+					var days = Math.round((new Date(to.value) - new Date(from.value)) / 86400000) + 1;
+					out.textContent = days + (days === 1 ? ' day' : ' days');
+				} else {
+					out.textContent = '';
+				}
+			}
+			from.addEventListener('change', sync);
+			to.addEventListener('change', sync);
+			sync();
+		})();
+	</script>
+</div>
+</body>
+</html>

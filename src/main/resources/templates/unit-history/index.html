@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Unit History</title>
+</head>
+<body>
+<!-- Unit History (UnitHistoryController.index). historyHtml is escaped text rendered by UnitHistoryService.toHtml. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Unit History
+						<small class="text-muted ml-2">ইউনিট ইতিহাস</small>
+						<a th:if="${canEdit}" th:href="@{/unit-history/edit}" class="btn btnadd" title="Edit the unit history"><i class="far fa-edit"></i></a>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" class="alert alert-success m-3 mb-0">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<div th:if="${history == null}" class="text-muted">
+						The unit history has not been added yet.
+						<a th:if="${canEdit}" th:href="@{/unit-history/edit}">Add it now</a>
+					</div>
+					<article th:if="${history != null}" class="ums-uh" lang="bn" th:utext="${historyHtml}">History</article>
+					<p class="text-muted small mt-3 mb-0" th:if="${history != null and history.updatedByName != null}"
+					   th:text="'Updated by ' + ${history.updatedByName} + ', ' + ${#temporals.format(history.updatedAt, 'dd MMM yyyy HH:mm')}">Updated by</p>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

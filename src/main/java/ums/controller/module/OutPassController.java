@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * Outpass Management. Permissions (Access screen, menu url "outpass"):
  * VIEW = open the module and see own out-passes, ADD = request an out-pass,
- * EDIT = approver (the Adjt; ADMIN too): pending queue, approve / reject, overdue list and all records.
+ * EDIT = approver (Adjt, BSM, CSM, Coy Comd; ADMIN too): pending queue, approve / reject, overdue list and all records.
  */
 @Controller
 @RequestMapping("outpass")
@@ -105,7 +105,7 @@ public class OutPassController {
         if (result.saved() != null) {
             redirect.addFlashAttribute("flash", result.saved().isExtension()
                     ? "Time extension requested. Your out-pass will cover both times once it is approved."
-                    : "Out-pass requested. It is waiting for Adjt approval.");
+                    : "Out-pass requested. It is waiting for approval (Adjt / BSM / CSM / Coy Comd).");
             redirect.addFlashAttribute("flashOk", true);
             return "redirect:/outpass?tab=mine";
         }

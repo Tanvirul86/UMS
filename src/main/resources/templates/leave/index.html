@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Leave Management</title>
+</head>
+<body>
+<!-- Leave Management (LeaveController). Tabs: mine (own applications), and for approvers (leave EDIT) and the BSM
+     (leave-monitor VIEW, read only) pending / on leave today / records. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Leave Management
+						<small class="text-muted ml-2">ছুটি ব্যবস্থাপনা</small>
+						<a th:if="${canApply}" th:href="@{/leave/apply}" class="btn btnadd" title="Apply for leave"><i class="far fa-plus-square"></i></a>
+					</h3>
+				</div>
+
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+
+				<div class="card-body">
+					<ul class="nav nav-tabs mb-3">
+						<li class="nav-item" th:if="${canMonitor}">
+							<a class="nav-link" th:classappend="${tab == 'pending'} ? 'active'" th:href="@{/leave(tab='pending')}">
+								Pending Approval <span class="badge badge-warning" th:if="${pendingCount > 0}" th:text="${pendingCount}">3</span></a>
+						</li>
+						<li class="nav-item" th:if="${canMonitor}">
+							<a class="nav-link" th:classappend="${tab == 'today'} ? 'active'" th:href="@{/leave(tab='today')}">On Leave Today</a>
+						</li>
+						<li class="nav-item" th:if="${canMonitor}">
+							<a class="nav-link" th:classappend="${tab == 'records'} ? 'active'" th:href="@{/leave(tab='records')}">All Records</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link" th:classappend="${tab == 'mine'} ? 'active'" th:href="@{/leave(tab='mine')}">My Leave</a>
+						</li>
+					</ul>
+
+					<form th:if="${tab == 'records'}" class="form-inline mb-3" th:action="@{/leave}" method="get">
+						<input type="hidden" name="tab" value="records"/>
+						<label class="mr-2" for="lv-status">Status</label>
+						<select id="lv-status" name="status" class="form-control form-control-sm mr-3">
+							<option value="">All</option>
+							<option th:each="s : ${statuses}" th:value="${s}" th:text="${#strings.capitalize(#strings.toLowerCase(s))}"
+									th:selected="${s == filterStatus}">Pending</option>
+						</select>
+						<button type="submit" class="btn btn-sm btn-success mr-2">Filter</button>
+					</form>
+
+					<div class="table-responsive">
+					<table class="table table-sm table-striped ums-no-pager">
+						<thead>
+						<tr>
+							<th class="ums-col-shrink">#</th>
+							<th th:unless="${tab == 'mine'}">Member</th>
+							<th>Leave</th>
+							<th>From – To</th>
+							<th class="ums-col-center">Days</th>
+							<th>Reason / Address</th>
+							<th class="ums-col-center">Status</th>
+							<th>Decision</th>
+							<th class="ums-col-center" th:if="${(tab == 'pending' and canApprove) or tab == 'mine'}">Action</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="r, st : ${rows}">
+							<td th:text="${st.count}">1</td>
+							<td th:unless="${tab == 'mine'}">
+								<strong th:text="${r.displayName}">Snk Rahim</strong>
+								<div class="text-muted small" th:text="${r.requesterNo}">1625999</div>
+							</td>
+							<td th:text="${r.leaveType.label}">P/Lve</td>
+							<td class="text-nowrap" th:text="${#temporals.format(r.fromDate, 'dd MMM yyyy')} + ' – ' + ${#temporals.format(r.toDate, 'dd MMM yyyy')}">10 Dec – 20 Dec</td>
+							<td class="ums-col-center" th:text="${r.days}">11</td>
+							<td class="small">
+								<div th:text="${r.reason}">Family</div>
+								<div class="text-muted" th:if="${r.leaveAddress != null}" th:text="'Address: ' + ${r.leaveAddress}">Address</div>
+								<div class="text-muted" th:if="${r.contactNo != null}" th:text="'Contact: ' + ${r.contactNo}">Contact</div>
+							</td>
+							<td class="ums-col-center" th:switch="${r.status.name()}">
+								<span th:case="'PENDING'" class="badge badge-warning">Pending</span>
+								<span th:case="'APPROVED'" class="badge badge-success">Approved</span>
+								<span th:case="'REJECTED'" class="badge badge-danger">Rejected</span>
+								<span th:case="'CANCELLED'" class="badge badge-secondary">Cancelled</span>
+							</td>
+							<td class="small">
+								<div th:if="${r.decidedByName != null}">
+									<span th:text="${r.decidedByName}">Capt X</span>,
+									<span th:text="${#temporals.format(r.decidedAt, 'dd MMM HH:mm')}">06 Dec 10:05</span>
+								</div>
+								<div th:if="${r.remarks != null}" class="text-muted" th:text="'Remarks: ' + ${r.remarks}">Remarks</div>
+							</td>
+
+							<td class="ums-col-center text-nowrap" th:if="${tab == 'pending' and canApprove}">
+								<th:block th:if="${r.userId != me}">
+									<form class="d-inline" th:action="@{/leave/{id}/approve(id=${r.id})}" method="post">
+										<button type="submit" class="btn btn-sm btn-success">Approve</button>
+									</form>
+									<form class="d-inline-flex mt-1" th:action="@{/leave/{id}/reject(id=${r.id})}" method="post">
+										<input type="text" name="remarks" maxlength="500" class="form-control form-control-sm mr-1" placeholder="Remarks" aria-label="Remarks"/>
+										<button type="submit" class="btn btn-sm btn-danger">Reject</button>
+									</form>
+								</th:block>
+								<span th:if="${r.userId == me}" class="text-muted small">Your own</span>
+							</td>
+							<td class="ums-col-center" th:if="${tab == 'mine'}">
+								<form th:if="${r.status.name() == 'PENDING'}" th:action="@{/leave/{id}/cancel(id=${r.id})}" method="post"
+									  onsubmit="return confirm('Cancel this leave application?');">
+									<button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
+								</form>
+							</td>
+						</tr>
+						<tr th:if="${#lists.isEmpty(rows)}">
+							<td colspan="9" th:switch="${tab}">
+								<span th:case="'pending'">No pending applications.</span>
+								<span th:case="'today'">Nobody is on approved leave today.</span>
+								<span th:case="'records'">No leave applications found.</span>
+								<span th:case="*">You have no leave applications yet.</span>
+							</td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

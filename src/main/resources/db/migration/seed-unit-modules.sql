@@ -61,7 +61,7 @@ WHERE r.AUTHORITY = 'ADJT'
 -- Event Update: the day's events (pasted message), also shown on the dashboard.
 -- ADMIN and ADJT post it (VIEW, EDIT); USER reads it (VIEW).
 INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
-SELECT NULL, 'Event Update', 'ইভেন্ট আপডেট', 0, '/event-update', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
+SELECT NULL, 'Event Update', 'ইভেন্ট আপডেট', 2, '/event-update', '', 'module', 'TOP', 0, 0, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'event-update');
 
 INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
@@ -76,7 +76,7 @@ WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
 -- Daily Orders Part-1: the CO's orders for the day, also shown on the dashboard.
 -- ADMIN and ADJT post them (VIEW, EDIT); USER reads them (VIEW).
 INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
-SELECT NULL, 'Daily Orders', 'দৈনিক আদেশ', 0, '/daily-orders', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
+SELECT NULL, 'Daily Orders', 'দৈনিক আদেশ', 3, '/daily-orders', '', 'module', 'TOP', 0, 0, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'daily-orders');
 
 INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
@@ -104,3 +104,219 @@ JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'unit-his
 JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
 WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
   AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Event Update and Daily Orders sit in the top bar (after Unit History), not the sidebar.
+UPDATE menu SET menu_position = 'TOP', priority = 2 WHERE p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(url)) = 'event-update';
+UPDATE menu SET menu_position = 'TOP', priority = 3 WHERE p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(url)) = 'daily-orders';
+
+-- Unit History: ADMIN and ADJT can edit the text (EDIT); everyone already reads it (VIEW).
+-- The history text itself is kept only in the database (it is not part of this repository).
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'unit-history'
+JOIN `action` a ON UPPER(a.en_name) = 'EDIT'
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- TO&E (top bar): opens the TO&E PDF. Everyone reads it (VIEW); ADMIN and ADJT upload a new one (EDIT).
+-- The PDF itself is kept in the database (unit_document), not in this repository.
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'TO&E', NULL, 4, '/toe', '', 'module', 'TOP', 0, 0, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'toe');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'toe'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+                OR (r.AUTHORITY IN ('ADMIN', 'ADJT') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Sig Eqpt (top bar, after TO&E): the unit's signal equipment. Everyone reads it (VIEW).
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Sig Eqpt', 'সিগন্যাল সরঞ্জাম', 5, '/sig-eqpt', '', 'module', 'TOP', 0, 0, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'sig-eqpt');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'sig-eqpt'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Officers List (top bar, after Sig Eqpt). Everyone reads it (VIEW).
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Officers List', 'অফিসারদের তালিকা', 6, '/officers', '', 'module', 'TOP', 0, 0, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'officers');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'officers'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Officers List opens the officers' nominal roll PDF (kept in the database, unit_document code "officers").
+-- ADMIN and ADJT upload a new roll (EDIT); everyone already reads it (VIEW).
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'officers'
+JOIN `action` a ON UPPER(a.en_name) = 'EDIT'
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Sig Eqpt opens the state of signal equipment PDF (kept in the database, unit_document code "sig-eqpt").
+-- ADMIN and ADJT upload a new state (EDIT); everyone already reads it (VIEW).
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'sig-eqpt'
+JOIN `action` a ON UPPER(a.en_name) = 'EDIT'
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Unit Duty: day-wise duty personnel shown on the dashboard. A hidden menu row (is_hide = 1) only carries the
+-- permission; the page is reached from the dashboard card. ADMIN and ADJT set it (VIEW, EDIT); USER reads it (VIEW).
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Unit Duty', 'ইউনিট ডিউটি', 9, '/unit-duty', '', 'module', 'SIDE', 0, 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'unit-duty');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'unit-duty'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+                OR (r.AUTHORITY IN ('ADMIN', 'ADJT') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Unit Strength: the dashboard card's numbers, edited on /unit-strength/edit. A hidden menu row (is_hide = 1)
+-- carries the permission: ADMIN edits it (SUPERADMIN always can).
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Unit Strength', 'ইউনিট শক্তি', 9, '/unit-strength', '', 'module', 'SIDE', 0, 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'unit-strength');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'unit-strength'
+JOIN `action` a ON UPPER(a.en_name) IN ('VIEW', 'EDIT')
+WHERE r.AUTHORITY = 'ADMIN'
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- Upcoming Imp Events (dashboard card). A hidden menu row (is_hide = 1) carries the permission; the page is
+-- reached from the card. ADMIN and ADJT add / change events (VIEW, EDIT); USER reads them (VIEW).
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Upcoming Imp Events', 'আসন্ন গুরুত্বপূর্ণ ইভেন্ট', 9, '/imp-events', '', 'module', 'SIDE', 0, 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'imp-events');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'imp-events'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+                OR (r.AUTHORITY IN ('ADMIN', 'ADJT') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- BSM and Coy Comd: approve out-passes and leave together with the Adjt. They read the same modules as the Adjt
+-- (VIEW) but do not edit the unit pages (Event Update, Daily Orders, ...).
+INSERT INTO auth_role (AUTHORITY, BN_AUTHORITY, IS_ACTIVE)
+SELECT 'BSM', NULL, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM auth_role WHERE AUTHORITY = 'BSM');
+INSERT INTO auth_role (AUTHORITY, BN_AUTHORITY, IS_ACTIVE)
+SELECT 'COY_COMD', NULL, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM auth_role WHERE AUTHORITY = 'COY_COMD');
+
+-- every VIEW the Adjt has
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, x.form_id, x.action_id, x.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN access x ON x.role_id = (SELECT ID FROM auth_role WHERE AUTHORITY = 'ADJT')
+JOIN `action` a ON a.id = x.action_id AND UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY IN ('BSM', 'COY_COMD')
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = x.form_id AND y.action_id = x.action_id);
+
+-- Out-pass and leave: approvers (ADMIN, ADJT, BSM, COY_COMD) apply and approve (VIEW, ADD, EDIT); USER applies (VIEW, ADD)
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('outpass', 'leave')
+JOIN `action` a ON UPPER(a.en_name) IN ('VIEW', 'ADD')
+                OR (r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'COY_COMD') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'COY_COMD', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);
+
+-- ---------------------------------------------------------------- approvers, round 2
+-- Out-pass approvers: ADJT, BSM, CSM, COY_COMD (+ ADMIN). Leave approvers: CSM, COY_COMD, ADJT (+ ADMIN).
+-- The BSM only sees leave (hidden menu "leave-monitor", VIEW), he does not approve it.
+INSERT INTO auth_role (AUTHORITY, BN_AUTHORITY, IS_ACTIVE)
+SELECT 'CSM', NULL, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM auth_role WHERE AUTHORITY = 'CSM');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, x.form_id, x.action_id, x.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN access x ON x.role_id = (SELECT ID FROM auth_role WHERE AUTHORITY = 'ADJT')
+JOIN `action` a ON a.id = x.action_id AND UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY = 'CSM'
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = x.form_id AND y.action_id = x.action_id);
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('outpass', 'leave')
+JOIN `action` a ON UPPER(a.en_name) IN ('VIEW', 'ADD', 'EDIT')
+WHERE r.AUTHORITY = 'CSM'
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);
+
+DELETE x FROM access x
+JOIN auth_role r ON r.ID = x.role_id AND r.AUTHORITY = 'BSM'
+JOIN menu m ON m.id = x.form_id AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'leave'
+JOIN `action` a ON a.id = x.action_id AND UPPER(a.en_name) = 'EDIT';
+
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Leave Monitor', 'ছুটি পর্যবেক্ষণ', 9, '/leave-monitor', '', 'module', 'SIDE', 0, 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'leave-monitor');
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'leave-monitor'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY = 'BSM'
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);
+
+-- ---------------------------------------------------------------- Parade State, Vehicle, Task
+-- Parade State: seen by ADMIN, ADJT, BSM, CSM, COY_COMD; reported (EDIT) by ADMIN, ADJT, BSM, CSM.
+-- Vehicle: seen by the same; register and trips (EDIT) by ADMIN, ADJT.
+-- Task: everyone sees own tasks (VIEW); ADMIN, ADJT, BSM, CSM, COY_COMD give tasks (ADD); ADMIN, ADJT see all (EDIT).
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'vehicle', 'task')
+JOIN `action` a ON
+     (TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'vehicle') AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM','COY_COMD') AND UPPER(a.en_name) = 'VIEW')
+  OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'parade-state' AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM') AND UPPER(a.en_name) = 'EDIT')
+  OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'vehicle' AND r.AUTHORITY IN ('ADMIN','ADJT') AND UPPER(a.en_name) = 'EDIT')
+  OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'task' AND UPPER(a.en_name) = 'VIEW')
+  OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'task' AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM','COY_COMD') AND UPPER(a.en_name) = 'ADD')
+  OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'task' AND r.AUTHORITY IN ('ADMIN','ADJT') AND UPPER(a.en_name) = 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'CSM', 'COY_COMD', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);
+
+-- Officer ranks shown as the unit writes them ("Lt Col Rahman").
+UPDATE `rank` SET short_name = 'Lt Col' WHERE en_name = 'Lieutenant Colonel' AND (short_name IS NULL OR short_name = '');
+UPDATE `rank` SET short_name = 'Maj' WHERE en_name = 'Major' AND (short_name IS NULL OR short_name = '');
+UPDATE `rank` SET short_name = 'Capt' WHERE en_name = 'Captain' AND (short_name IS NULL OR short_name = '');
+UPDATE `rank` SET short_name = 'Lt' WHERE en_name = 'Lieutenant' AND (short_name IS NULL OR short_name = '');
+
+-- Parade State (daily morning parade state): everyone reads it (USER VIEW too); ADMIN, ADJT, BSM, CSM update it.
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'parade-state'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY = 'USER'
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);

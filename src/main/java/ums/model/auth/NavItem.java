@@ -105,6 +105,9 @@ public class NavItem {
         if (name.contains("event")) return "i-bell";
         if (name.contains("order")) return "i-file";
         if (name.contains("history")) return "i-folder";
+        if (name.contains("to&e") || name.contains("toe")) return "i-sitemap";
+        if (name.contains("eqpt") || name.contains("equipment")) return "i-box";
+        if (name.contains("officer")) return "i-users";
         if (name.contains("parade")) return "i-user-check";
         if (name.contains("outpass") || name.contains("out pass")) return "i-clipboard-check";
         if (name.contains("vehicle") || name.contains("transport")) return "i-truck";

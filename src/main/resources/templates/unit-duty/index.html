@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Unit Duty</title>
+</head>
+<body>
+<!-- Unit duty personnel for one date (UnitDutyController.index) -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="row">
+				<div class="col-lg-8">
+					<div class="card">
+						<div class="card-header">
+							<h3 class="custom-title">Unit Duty
+								<small class="text-muted ml-2" th:text="${#temporals.format(day, 'dd MMM yyyy, EEEE')}">06 Dec 2026, Sunday</small>
+								<a th:if="${canEdit}" th:href="@{/unit-duty/edit(date=${day})}" class="btn btnadd"
+								   th:title="${duty == null} ? 'Set the duty for this date' : 'Edit the duty for this date'"><i class="far fa-edit"></i></a>
+							</h3>
+						</div>
+						<div th:if="${flash != null}" class="alert alert-success m-3 mb-0">
+							<a href="#" class="close" data-dismiss="alert">&times;</a>
+							<strong th:text="${flash}">Saved</strong>
+						</div>
+						<div class="card-body">
+							<form class="form-inline mb-3" th:action="@{/unit-duty}" method="get">
+								<label class="mr-2" for="ud-date">Date</label>
+								<input id="ud-date" type="date" name="date" class="form-control form-control-sm mr-2" th:value="${day}"/>
+								<button type="submit" class="btn btn-sm btn-success mr-2">Show</button>
+								<a class="btn btn-sm btn-secondary" th:href="@{/unit-duty}">Today</a>
+							</form>
+							<div th:if="${duty == null}" class="text-muted">
+								No duty set for this date.
+								<a th:if="${canEdit}" th:href="@{/unit-duty/edit(date=${day})}">Set it now</a>
+							</div>
+							<table th:if="${duty != null}" class="table table-sm table-bordered ums-no-pager" style="max-width: 560px">
+								<tbody>
+								<tr><th style="width: 160px">Duty Officer</th><td th:text="${duty.officer} ?: '—'">Capt Rahman</td></tr>
+								<tr><th>Duty JCO</th><td th:text="${duty.jco} ?: '—'">WO Karim</td></tr>
+								<tr><th>Duty NCO</th><td th:text="${duty.nco} ?: '—'">Sgt Hasan</td></tr>
+								<tr><th>Duty Clk</th><td th:text="${duty.clk} ?: '—'">Cpl Alam</td></tr>
+								<tr><th>Duty Runner</th><td th:text="${duty.runner} ?: '—'">Snk Rahim</td></tr>
+								</tbody>
+							</table>
+							<p class="text-muted small mb-0" th:if="${duty != null and duty.updatedByName != null}"
+							   th:text="'Updated by ' + ${duty.updatedByName} + ', ' + ${#temporals.format(duty.updatedAt, 'dd MMM yyyy HH:mm')}">Updated by</p>
+						</div>
+					</div>
+				</div>
+				<div class="col-lg-4">
+					<div class="card">
+						<div class="card-header"><h3 class="custom-title">Previous days</h3></div>
+						<div class="card-body p-0">
+							<div class="list-group list-group-flush ums-ev-days">
+								<a th:each="d : ${recent}" class="list-group-item list-group-item-action"
+								   th:classappend="${d.dutyDate == day} ? 'active'"
+								   th:href="@{/unit-duty(date=${d.dutyDate})}"
+								   th:text="${#temporals.format(d.dutyDate, 'dd MMM yyyy, EEE')}">06 Dec 2026, Sun</a>
+								<span th:if="${#lists.isEmpty(recent)}" class="list-group-item text-muted">None yet.</span>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

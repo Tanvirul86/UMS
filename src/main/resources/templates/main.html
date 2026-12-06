@@ -207,7 +207,8 @@
             document.querySelectorAll('.ums-workspace table').forEach(function (table) {
                 var tbody = table.tBodies[0];
                 var card = table.closest('.card');
-                if (!tbody || table.closest('form') || table.closest('.fc') || table.closest('.dataTables_wrapper') ||
+                if (!tbody || table.classList.contains('ums-no-pager') ||
+                    table.closest('form') || table.closest('.fc') || table.closest('.dataTables_wrapper') ||
                     (card && card.querySelector('.pagination'))) return;
 
                 var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));

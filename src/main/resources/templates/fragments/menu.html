@@ -19,7 +19,8 @@
             </li>
         </ul>
 
-        <!-- Top menu: modules with "Show In: Top Menu". The ones that do not fit go under the last button (ums-shell.js). -->
+        <!-- Top menu: modules with "Show In: Top Menu", always on one line. When they do not fit, ums-shell.js
+             hides the menu icons, and at last lets the menu scroll sideways. -->
         <ul class="navbar-nav ums-topnav" id="ums-topnav" th:unless="${#lists.isEmpty(nav.top)}">
             <li th:each="module, st : ${nav.top}" th:attr="data-tn=${st.index}"
                 th:class="${module.group} ? |nav-item dropdown ums-tn-item ums-tone-${module.toneIndex}| : |nav-item ums-tn-item ums-tone-${module.toneIndex}|"
@@ -40,35 +41,33 @@
                     </div>
                 </th:block>
             </li>
-            <li class="nav-item dropdown ums-tn-more ums-tn-off">
-                <a class="ums-tn-link" href="#" id="ums-tn-more" role="button" data-toggle="dropdown" aria-haspopup="true"
-                   aria-expanded="false" title="More menus" aria-label="More menus">
-                    <svg class="ums-ico ums-tn-more-ico" aria-hidden="true"><use th:href="|${ico}#i-grid|"/></svg>
-                    <svg class="ums-ico ums-tn-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
-                </a>
-                <div class="dropdown-menu ums-tn-menu" aria-labelledby="ums-tn-more">
-                    <div class="ums-tn-more-sec" th:each="module, st : ${nav.top}" th:attr="data-tn=${st.index}" hidden>
-                        <a th:unless="${module.group}" class="dropdown-item" th:href="@{${module.link}}" th:text="${module.enName}">Module</a>
-                        <th:block th:if="${module.group}">
-                            <h6 class="dropdown-header" th:text="${module.enName}">Module</h6>
-                            <th:block th:replace="~{fragments/menu :: module-links(${module})}"/>
-                        </th:block>
-                    </div>
-                </div>
-            </li>
         </ul>
 
         <ul class="navbar-nav ml-auto ums-topbar-right">
-            <li class="nav-item d-none d-md-flex ums-date-item">
-                <span class="ums-date-pill">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-calendar|"/></svg>
-                    <span id="ums-today" th:text="${#dates.format(#dates.createNow(), 'dd MMM yyyy, EEE')}">04 Dec 2026, Fri</span>
-                </span>
-            </li>
-            <li class="nav-item">
-                <a class="ums-bell" href="#" title="No new notifications" aria-label="Notifications">
+            <!-- Notifications (NotificationService): new out-pass / leave requests for approvers, decisions for members -->
+            <li class="nav-item dropdown ums-notif" th:with="bell=${@notificationService.bell()}">
+                <a class="ums-bell" href="#" id="ums-bell" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                   th:attr="title=${bell.unread > 0} ? ${bell.unread} + ' unread notifications' : 'No new notifications',
+                            aria-label=${bell.unread > 0} ? 'Notifications, ' + ${bell.unread} + ' unread' : 'Notifications'"
+                   th:data-count-url="@{/notifications/unread-count}">
                     <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-bell|"/></svg>
+                    <span class="ums-bell-count" th:text="${bell.unread > 99} ? '99+' : ${bell.unread}" th:hidden="${bell.unread == 0}">3</span>
                 </a>
+                <div class="dropdown-menu dropdown-menu-right ums-notif-menu" aria-labelledby="ums-bell">
+                    <div class="ums-notif-head">
+                        <strong>Notifications</strong>
+                        <form th:if="${bell.unread > 0}" th:action="@{/notifications/read-all}" method="post" class="m-0">
+                            <button type="submit" class="ums-notif-readall">Mark all as read</button>
+                        </form>
+                    </div>
+                    <a th:each="n : ${bell.items}" class="dropdown-item ums-notif-item" th:classappend="${!n.read} ? 'is-unread'"
+                       th:href="@{/notifications/{id}/open(id=${n.id})}">
+                        <span class="ums-notif-title" th:text="${n.title}">New out-pass request</span>
+                        <span class="ums-notif-msg" th:if="${n.message != null}" th:text="${n.message}">Snk X · 06 Dec, 10:30-14:00</span>
+                        <span class="ums-notif-when" th:text="${n.when}">Today, 10:05</span>
+                    </a>
+                    <div class="ums-notif-empty" th:if="${#lists.isEmpty(bell.items)}">No notifications yet.</div>
+                </div>
             </li>
             <li class="nav-item dropdown ums-user-menu">
                 <a class="ums-user-pill" href="#" id="ums-user-menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -77,7 +76,7 @@
                         <i class="ums-online" aria-hidden="true"></i>
                     </span>
                     <span class="ums-user-text d-none d-sm-flex">
-                        <strong th:text="${displayName}">Maj Nowsher Ali</strong>
+                        <strong th:text="${displayName}">Maj Rahman</strong>
                         <small th:text="${session.userDesignation}">Unit Adjutant</small>
                     </span>
                     <svg class="ums-ico ums-user-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
@@ -185,8 +184,8 @@
                     </li>
 
                     <!-- Self-service: every USER edits their own profile (not a module permission, see UserAuthorization docs) -->
-                    <li class="nav-header ums-nav-label" th:if="${#authorization.expression('hasAnyRole(''USER'',''ADJT'')')}">Self Service</li>
-                    <li class="nav-item has-treeview" th:if="${#authorization.expression('hasAnyRole(''USER'',''ADJT'')')}">
+                    <li class="nav-header ums-nav-label" th:if="${#authorization.expression('hasAnyRole(''USER'',''ADJT'',''BSM'',''CSM'',''COY_COMD'')')}">Self Service</li>
+                    <li class="nav-item has-treeview" th:if="${#authorization.expression('hasAnyRole(''USER'',''ADJT'',''BSM'',''CSM'',''COY_COMD'')')}">
                         <a href="#" class="nav-link">
                             <svg class="nav-icon ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user|"/></svg>
                             <p>
@@ -199,6 +198,18 @@
                                 <a th:href="@{/profile/account/}+${session.userId}" class="nav-link">
                                     <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
                                     <p>Update Profile</p>
+                                </a>
+                            </li>
+                            <li class="nav-item" th:if="${@userAuthorizationService.isAccess('leave','ADD')}">
+                                <a th:href="@{/leave/apply}" class="nav-link">
+                                    <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
+                                    <p>Apply for Leave</p>
+                                </a>
+                            </li>
+                            <li class="nav-item" th:if="${@userAuthorizationService.isAccess('outpass','ADD')}">
+                                <a th:href="@{/outpass/new}" class="nav-link">
+                                    <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
+                                    <p>Apply for Out-Pass</p>
                                 </a>
                             </li>
                         </ul>
@@ -214,7 +225,7 @@
                 <i class="ums-online" aria-hidden="true"></i>
             </span>
             <span class="ums-user-text">
-                <strong th:text="${displayName}">Maj Nowsher Ali</strong>
+                <strong th:text="${displayName}">Maj Rahman</strong>
                 <small th:text="${session.userDesignation}">Unit Adjutant</small>
             </span>
             <a class="ums-sidebar-logout" th:href="@{/login?logout=true}" title="Logout" aria-label="Logout">

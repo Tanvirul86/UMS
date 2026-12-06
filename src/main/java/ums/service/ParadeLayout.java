@@ -1,0 +1,134 @@
+package ums.service;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * The layout of the daily morning parade state (দৈনিক মর্নিং প্যারেড বিবরণী) as the unit's paper form: entry rows and
+ * the rows that are worked out, the companies' columns and the total columns. Values are stored per (row, column);
+ * see ParadeStateService for the sums.
+ */
+public final class ParadeLayout {
+
+    private ParadeLayout() { }
+
+    /** INPUT = typed in; SUM rows are worked out from other rows. */
+    public enum Kind { INPUT, SUM }
+
+    /** Which block of rows a row belongs to (for the sums). */
+    public enum Section { PARADE, DUTY, ABSENT, RESULT }
+
+    public record Row(String key, String label, Kind kind, Section section) {
+        public boolean isInput() { return kind == Kind.INPUT; }
+    }
+
+    /** One entry column: company / section key + label, and the rank group ("off", "jco", "or", "nce", "ncu"). */
+    public record Column(String key, String unit, String unitLabel, String rank, String rankLabel) { }
+
+    public record Group(String unitLabel, int span) { }
+
+    public static final List<Column> COLUMNS;
+    /** The total columns: one per rank group, then the grand total. */
+    public static final List<String[]> TOTALS = List.of(
+            new String[]{"off", "অফিসার"}, new String[]{"jco", "জেসিও"}, new String[]{"or", "ওআর"},
+            new String[]{"nce", "এনসি(ই)"}, new String[]{"ncu", "এনসি(ইউ)"});
+    public static final List<Group> GROUPS;
+    public static final List<Row> ROWS;
+
+    static {
+        List<Column> c = new ArrayList<>();
+        addUnit(c, "bhq", "বিএইচকিউ", "off", "jco", "or");
+        addUnit(c, "hq", "সদর কোম্পানী", "off", "jco", "or", "nce", "ncu");
+        addUnit(c, "op", "ওপি কোং", "off", "jco", "or");
+        addUnit(c, "radio", "রেডিও কোং", "off", "jco", "or");
+        addUnit(c, "eme", "ইএমই", "jco", "or");
+        COLUMNS = Collections.unmodifiableList(c);
+
+        List<Group> g = new ArrayList<>();
+        String last = null;
+        int span = 0;
+        for (Column col : c) {
+            if (!col.unitLabel().equals(last)) {
+                if (last != null) g.add(new Group(last, span));
+                last = col.unitLabel();
+                span = 0;
+            }
+            span++;
+        }
+        g.add(new Group(last, span));
+        GROUPS = Collections.unmodifiableList(g);
+
+        List<Row> r = new ArrayList<>();
+        in(r, "parade", "প্যারেডে হাজির", Section.PARADE);
+        in(r, "sick", "মর্নিং সিক", Section.PARADE);
+        in(r, "check", "চেক প্যারেড", Section.PARADE);
+        in(r, "parade_x1", "অন্যান্য (১)", Section.PARADE);
+        in(r, "parade_x2", "অন্যান্য (২)", Section.PARADE);
+        sum(r, "total_parade", "মোট প্যারেডে হাজির");
+
+        String[][] duties = {
+                {"d_jco", "ডিউটি জেসিও"}, {"d_nco", "ডিউটি এনসিও"}, {"d_qgd", "কোয়ার্টার গার্ড/ বিরত"},
+                {"d_sbgd", "সেনা ভবন গার্ড/ এজির বাংলো"}, {"d_cmh", "এটেন্ডেন্স/সিএমএইচ"}, {"d_picket", "পিকেট ডিউটি"},
+                {"d_mt", "এমটি গ্যারেজ ডিউটি"}, {"d_clk", "কর্তব্যরত করণিক/ রানার"}, {"d_orderly", "ব্যাটালিয়ন অর্ডালী"},
+                {"d_corunner", "অধিনায়ক রানার"}, {"d_ammo", "এ্যামোঃ গার্ড/ কয়েদী গার্ড"}, {"d_centre", "সেন্টার গ/ সাব সেন্টার"},
+                {"d_offmess", "অফিসার্স মেস-সি"}, {"d_jcomess", "জেসিও মেস তুরাগ"}, {"d_cook", "সৈনিক মেস পাচক"},
+                {"d_messnco", "সৈনিক মেস এনসিও"}, {"d_fdmess", "ফিল্ড মেস"}, {"d_2icrunner", "উপ-অধিনায়ক/ ওসি'র রানার"},
+                {"d_emewksp", "ইএমই ওয়ার্কশপ/ ওয়েল্ডার"}, {"d_157wksp", "১৫৭ ফিল্ড ওয়ার্কশপ/ কাঃ পরিদর্শন"},
+                {"d_vsoq", "সেট অপারেটর/ VSOQ"}, {"d_testtrial", "টেস্ট এন্ড ট্রায়াল"},
+                {"d_bhqoffice", "বিএইচকিউ অফিস/ ট্রেনিং/ ওআরএস"}, {"d_games", "ফুটবল/ভলিবল/বাস্কেটবল/হকি/ তদন্ত"},
+                {"d_photo", "ফটোশপ"}, {"d_canteen", "ইউনিট ক্যান্টিন"}, {"d_linesick", "লাইন সিক/ পিপিজিএফ/ রক্তদাতা"},
+                {"d_cmhreport", "অন্তর্বর্তী/ সিএমএইচ রিপোর্ট"}, {"d_signd", "রিপিডি/সিগডি/আইএসএসবি/কুইজ"},
+                {"d_satcom", "স্যাটকম/ আযান কেরাত/ তুর্কি ল্যাব"}, {"d_school", "১১সিগঃ/ইডব্লিউ/ গার্লস পাবলিক স্কুল"},
+                {"d_scout", "স্কাউট/ ফিমা/ মাটিকাটা/ এক্স এরিয়া"}, {"d_assb", "এএসএসবি/বেজ ওয়ার্কশপ/ ফায়ার"},
+                {"d_nc", "এনসি (ই)/ এনসি (ইউ)"}, {"d_wk_area", "ওয়ার্কিং সেনা প্রাঙ্গন/ মেস-সি"},
+                {"d_wk_garden", "ওয়ার্কিং ঃ কোয়/বাগান/ আইপিএফটি"}, {"d_wk_sports", "ওয়ার্কিং/ স্পোর্টস কর্নার"},
+                {"d_cctv", "সিসিটিভি / সেনাসদর হেলমেট"}, {"d_exam", "২য় আসনধারী/ পরীক্ষার্থী/ বাড়ার"},
+                {"d_vip", "VIP রানার"}, {"d_skb", "সেনা কল্যাণ সংস্থা/ সেপকস"}, {"d_rp_bijoy", "আরপিঃ বিজয় কেবেল/ টিসিএসসি"},
+                {"d_rp", "ব্যাটালিয়ন আরপি ডিউটি"}, {"d_misc", "বিবিধ টাস্ক"}};
+        for (String[] d : duties) in(r, d[0], d[1], Section.DUTY);
+        sum(r, "employed", "নিয়োগ জনবল");
+        sum(r, "present", "উপস্থিত জনবল");
+
+        String[][] away = {
+                {"a_annual", "বাৎসরিক ছুটি"}, {"a_casual", "সাময়িক ছুটি"}, {"a_recreation", "চিত্ত বিনোদন ছুটি"},
+                {"a_medical", "ডাক্তারি ছুটি/ মাতৃকালীন ছুটি"}, {"a_course", "কোর্স"}, {"a_command", "কমান্ড"},
+                {"a_awol", "এডব্লিউওএল/ ওএসএল"}, {"a_hospital", "হাসপাতাল"}, {"a_other", "অন্যান্য"}};
+        for (String[] a : away) in(r, a[0], a[1], Section.ABSENT);
+        sum(r, "absent", "অনুপস্থিত জনবল");
+        sum(r, "grand", "সর্বমোট জনবল");
+        ROWS = Collections.unmodifiableList(r);
+    }
+
+    private static void addUnit(List<Column> c, String unit, String unitLabel, String... ranks) {
+        for (String rank : ranks) {
+            c.add(new Column(unit + "_" + rank, unit, unitLabel, rank, rankLabel(rank)));
+        }
+    }
+
+    public static String rankLabel(String rank) {
+        return switch (rank) {
+            case "off" -> "অফিসার";
+            case "jco" -> "জেসিও";
+            case "or" -> "ওআর";
+            case "nce" -> "এনসি(ই)";
+            default -> "এনসি(ইউ)";
+        };
+    }
+
+    private static void in(List<Row> r, String key, String label, Section section) {
+        r.add(new Row(key, label, Kind.INPUT, section));
+    }
+
+    private static void sum(List<Row> r, String key, String label) {
+        r.add(new Row(key, label, Kind.SUM, Section.RESULT));
+    }
+
+    public static boolean isColumn(String key) {
+        return COLUMNS.stream().anyMatch(c -> c.key().equals(key));
+    }
+
+    public static boolean isInputRow(String key) {
+        return ROWS.stream().anyMatch(r -> r.key().equals(key) && r.isInput());
+    }
+}

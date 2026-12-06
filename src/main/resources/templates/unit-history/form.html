@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Edit Unit History</title>
+</head>
+<body>
+<!-- Edit the Unit History text (UnitHistoryController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary">
+			<div class="card-header"><h3 class="card-title">Edit Unit History</h3></div>
+			<form th:action="@{/unit-history/edit}" method="post">
+				<div class="card-body">
+					<div class="form-group">
+						<label for="uh-text">Text</label>
+						<textarea id="uh-text" name="text" class="form-control" rows="28" lang="bn"
+								  style="font-family: Consolas, 'Nirmala UI', monospace; font-size: 14px" th:text="${text}"></textarea>
+						<small class="text-muted">
+							<code># Title</code> page title &middot; <code>## ১। Section</code> heading &middot;
+							<code>### ক। Sub-section</code> sub-heading &middot; <code>&gt; note</code> small centred note &middot;
+							<code>| a | b |</code> table rows (the first row is the header) &middot; <code>*text*</code> bold.
+							A blank line starts a new paragraph.
+						</small>
+					</div>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/unit-history}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

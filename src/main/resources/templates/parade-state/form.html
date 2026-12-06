@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Update Parade State</title>
+</head>
+<body>
+<!-- Update the daily morning parade state (ParadeStateController.save). Inputs "v.<row>.<col>"; the sum rows and
+     the total columns are worked out live below and again on the server. -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary">
+			<div class="card-header"><h3 class="card-title">দৈনিক মর্নিং প্যারেড বিবরণী — Update</h3></div>
+			<form th:action="@{/parade-state/edit}" method="post">
+				<div class="card-body">
+					<div class="form-inline mb-2">
+						<label class="mr-2" for="ps-date">Date<span class="required">*</span></label>
+						<input id="ps-date" type="date" name="date" class="form-control form-control-sm mr-3" required th:value="${day}"/>
+						<span class="text-muted small" th:if="${copiedFrom != null}"
+							  th:text="'Started from the parade state of ' + ${#temporals.format(copiedFrom, 'dd MMM yyyy')} + ' — change what is different today.'">Started from 05 Dec</span>
+						<span class="text-muted small ml-3" th:text="'Approved leave in Leave Management for this date: ' + ${approvedLeave}">Approved leave: 3</span>
+					</div>
+					<div class="table-responsive ums-ps-wrap">
+					<table class="table table-sm table-bordered ums-no-pager ums-ps-table ums-ps-form" id="ps-grid">
+						<thead>
+						<tr>
+							<th rowspan="2" class="ums-ps-label">বিবরণ</th>
+							<th th:each="g : ${groups}" th:colspan="${g.span}" th:text="${g.unitLabel}">বিএইচকিউ</th>
+							<th th:colspan="${#lists.size(totals)}" class="ums-ps-total">মোট</th>
+							<th rowspan="2" class="ums-ps-grand">সর্বমোট</th>
+						</tr>
+						<tr>
+							<th th:each="c : ${columns}" class="ums-ps-rank" th:text="${c.rankLabel}" th:attr="data-col=${c.key},data-rank=${c.rank}">ওআর</th>
+							<th th:each="t : ${totals}" class="ums-ps-rank ums-ps-total" th:text="${t[1]}">ওআর</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="r : ${rows}" th:classappend="${r.input} ? '' : 'ums-ps-sum'" th:attr="data-row=${r.key},data-section=${r.section},data-kind=${r.kind}">
+							<th class="ums-ps-label" th:text="${r.label}">প্যারেডে হাজির</th>
+							<td th:each="c : ${columns}">
+								<input th:if="${r.input}" type="number" min="0" max="9999" step="1" inputmode="numeric"
+									   th:name="'v.' + ${r.key} + '.' + ${c.key}" th:value="${values[r.key + '|' + c.key]}"
+									   th:attr="data-col=${c.key},aria-label=${r.label} + ' ' + ${c.unitLabel} + ' ' + ${c.rankLabel}"/>
+								<span th:unless="${r.input}" class="ps-sum" th:attr="data-col=${c.key}">0</span>
+							</td>
+							<td th:each="t : ${totals}" class="ums-ps-total"><span class="ps-total" th:attr="data-rank=${t[0]}">0</span></td>
+							<td class="ums-ps-grand"><span class="ps-grand">0</span></td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+					<small class="text-muted">Empty = 0. মোট প্যারেডে হাজির, নিয়োগ জনবল, উপস্থিত জনবল, অনুপস্থিত জনবল, সর্বমোট জনবল and the মোট / সর্বমোট columns are worked out.</small>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/parade-state(date=${day})}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+	<script>
+		(function () {
+			var grid = document.getElementById('ps-grid');
+			if (!grid) return;
+			var cols = [].map.call(grid.querySelectorAll('thead th[data-col]'), function (th) { return { key: th.getAttribute('data-col'), rank: th.getAttribute('data-rank') }; });
+			var rows = [].slice.call(grid.querySelectorAll('tbody tr'));
+			function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; }
+			function recalc() {
+				var acc = { PARADE: {}, DUTY: {}, ABSENT: {} };
+				cols.forEach(function (c) { acc.PARADE[c.key] = 0; acc.DUTY[c.key] = 0; acc.ABSENT[c.key] = 0; });
+				rows.forEach(function (tr) {
+					var section = tr.getAttribute('data-section'), values = {};
+					if (tr.getAttribute('data-kind') === 'INPUT') {
+						tr.querySelectorAll('input[data-col]').forEach(function (i) { var v = num(i.value); values[i.getAttribute('data-col')] = v; acc[section][i.getAttribute('data-col')] += v; });
+					} else {
+						var key = tr.getAttribute('data-row');
+						cols.forEach(function (c) {
+							var p = acc.PARADE[c.key], d = acc.DUTY[c.key], a = acc.ABSENT[c.key];
+							values[c.key] = key === 'total_parade' ? p : key === 'employed' ? d : key === 'present' ? p + d : key === 'absent' ? a : p + d + a;
+						});
+						tr.querySelectorAll('.ps-sum').forEach(function (s) { s.textContent = values[s.getAttribute('data-col')]; });
+					}
+					var grand = 0;
+					tr.querySelectorAll('.ps-total').forEach(function (s) {
+						var rank = s.getAttribute('data-rank'), sum = 0;
+						cols.forEach(function (c) { if (c.rank === rank) sum += values[c.key] || 0; });
+						s.textContent = sum; grand += sum;
+					});
+					tr.querySelector('.ps-grand').textContent = grand;
+				});
+			}
+			grid.addEventListener('input', recalc);
+			recalc();
+		})();
+	</script>
+</div>
+</body>
+</html>

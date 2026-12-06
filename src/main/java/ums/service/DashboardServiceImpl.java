@@ -4,13 +4,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import ums.model.DashboardStats;
+import ums.model.ImpEvent;
 import ums.model.Rank;
+import ums.model.UnitDuty;
+import ums.model.UnitStrength;
 import ums.model.auth.AuthRole;
 import ums.model.auth.AuthUser;
 import ums.repo.RankRepository;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 import static java.util.Map.entry;
@@ -19,19 +22,23 @@ import static java.util.Map.entry;
  * Builds the home dashboard:
  * <ul>
  *   <li>Manpower cards (Auth / Held / Present / Absent) - ums.manpower.* in application.yml until a parade state register exists.</li>
- *   <li>Unit Strength - Officers / JCOs / ORs / NCE / NCU from ums.manpower.strength.* in application.yml.</li>
- *   <li>Unit Duty - ums.duty.* in application.yml.</li>
- *   <li>Event Update - today's message posted on the Event Update page.</li>
+ *   <li>Unit Strength - Officers / JCOs / ORs / NCE / NCU of the battalion and each company, set on the Unit Strength page.</li>
+ *   <li>Unit Duty - today's duty personnel, set on the Unit Duty page.</li>
+ *   <li>Upcoming Imp Events - the next important events, added on the Imp Events page.</li>
  * </ul>
  */
 @Service
 public class DashboardServiceImpl implements DashboardService {
 
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd", Locale.ENGLISH);
+    private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE_LABEL = DateTimeFormatter.ofPattern("dd MMM yyyy, EEE", Locale.ENGLISH);
+
     /** Legend order and colours of the Unit Strength donut. */
     private static final String[][] CATEGORIES = {
             {"Officers", "#2a87b8"}, {"JCOs", "#1dcd94"}, {"ORs", "#21a438"}, {"NCE", "#9bd35a"}, {"NCU", "#e0a63a"}};
 
-    /** Fallback when a rank has no short name in the database; dotted style as on the dashboard design ("Maj. Nowsher Ali"). */
+    /** Fallback when a rank has no short name in the database; dotted style as on the dashboard design ("Maj. Rahman"). */
     private static final Map<String, String> RANK_ABBREVIATIONS = Map.ofEntries(
             entry("general", "Gen."), entry("lieutenant general", "Lt. Gen."), entry("major general", "Maj. Gen."),
             entry("brigadier general", "Brig. Gen."), entry("colonel", "Col."), entry("lieutenant colonel", "Lt. Col."),
@@ -42,9 +49,15 @@ public class DashboardServiceImpl implements DashboardService {
     @Autowired
     private RankRepository rankRepository;
     @Autowired
-    private EventUpdateService eventUpdateService;
+    private UnitStrengthService unitStrengthService;
+    @Autowired
+    private ParadeStateService paradeStateService;
+    @Autowired
+    private ImpEventService impEventService;
     @Autowired
     private DailyOrderService dailyOrderService;
+    @Autowired
+    private UnitDutyService unitDutyService;
 
     @Value("${ums.manpower.auth:0}")
     private long manpowerAuth;
@@ -52,67 +65,49 @@ public class DashboardServiceImpl implements DashboardService {
     private long manpowerHeld;
     @Value("${ums.manpower.present:0}")
     private long manpowerPresent;
-    @Value("${ums.manpower.strength.officers:0}")
-    private long strengthOfficers;
-    @Value("${ums.manpower.strength.jcos:0}")
-    private long strengthJcos;
-    /** -1 = not set: Held minus the other categories. */
-    @Value("${ums.manpower.strength.ors:-1}")
-    private long strengthOrs;
-    @Value("${ums.manpower.strength.nce:0}")
-    private long strengthNce;
-    @Value("${ums.manpower.strength.ncu:0}")
-    private long strengthNcu;
-    @Value("${ums.duty.officer:}")
-    private String dutyOfficer;
-    @Value("${ums.duty.jco:}")
-    private String dutyJco;
-    @Value("${ums.duty.nco:}")
-    private String dutyNco;
 
     @Override
     public DashboardStats build(AuthUser user) {
         DashboardStats stats = new DashboardStats();
         LocalDate today = LocalDate.now();
 
-        // ---- strength by category (ums.manpower.strength.* in application.yml; ORs default to Held minus the rest)
-        long others = strengthOfficers + strengthJcos + strengthNce + strengthNcu;
-        long ors = strengthOrs >= 0 ? strengthOrs : Math.max(0, manpowerHeld - others);
-        long[] counts = {strengthOfficers, strengthJcos, ors, strengthNce, strengthNcu};
-        long total = others + ors;
-        stats.setTotalPersonnel(total);
-        double start = 0;
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            DashboardStats.Segment segment = new DashboardStats.Segment(CATEGORIES[i][0], counts[i], CATEGORIES[i][1]);
-            if (total > 0) {
-                segment.setDash(counts[i] * 100.0 / total);
-                segment.setOffset(start);
-                start += segment.getDash();
-            }
-            stats.getStrength().add(segment);
+        // ---- strength by category: battalion, then each company / section (edited on the Unit Strength page;
+        //      a unit without stored numbers is "not set")
+        Map<String, UnitStrength> strength = unitStrengthService.all();
+        for (Map.Entry<String, String> unit : UnitStrengthService.UNITS.entrySet()) {
+            UnitStrength s = strength.get(unit.getKey());
+            long[] counts = s == null ? new long[CATEGORIES.length] : s.counts();
+            stats.getStrengthViews().add(strengthView(unit.getKey(), unit.getValue(), s != null, counts));
         }
+        stats.setTotalPersonnel(stats.getStrengthViews().get(0).getTotal());
 
-        // ---- manpower (Auth / Held / Present from ums.manpower.* in application.yml; Absent = Held - Present)
+        // ---- manpower: Held / Present = today's parade state (সর্বমোট / উপস্থিত জনবল) when reported, otherwise
+        //      ums.manpower.* in application.yml; Auth from application.yml; Absent = Held - Present
+        ParadeStateService.Summary parade = paradeStateService.summary(today).orElse(null);
+        long held = parade != null ? parade.held() : manpowerHeld;
+        long present = parade != null ? parade.present() : manpowerPresent;
         stats.setManpowerAuth(manpowerAuth);
-        stats.setManpowerHeld(manpowerHeld);
-        stats.setPresentToday(manpowerPresent);
-        stats.setPresentPercent(manpowerHeld == 0 ? 0 : manpowerPresent * 100.0 / manpowerHeld);
+        stats.setManpowerHeld(held);
+        stats.setPresentToday(present);
+        stats.setPresentPercent(held == 0 ? 0 : present * 100.0 / held);
+        stats.setFromParadeState(parade != null);
 
-        // ---- unit duty (ums.duty.* in application.yml)
-        stats.getDuties().add(new DashboardStats.Duty("Duty Officer", blankToNull(dutyOfficer), "i-user-check"));
-        stats.getDuties().add(new DashboardStats.Duty("Duty JCO", blankToNull(dutyJco), "i-shield"));
-        stats.getDuties().add(new DashboardStats.Duty("Duty NCO", blankToNull(dutyNco), "i-user"));
+        // ---- today's unit duty (set day by day on the Unit Duty page)
+        UnitDuty duty = unitDutyService.forDate(today).orElse(null);
+        stats.setDutyPosted(duty != null);
+        stats.getDuties().add(new DashboardStats.Duty("Duty Officer", duty == null ? null : blankToNull(duty.getOfficer()), "i-user-check"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty JCO", duty == null ? null : blankToNull(duty.getJco()), "i-shield"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty NCO", duty == null ? null : blankToNull(duty.getNco()), "i-user"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty Clk", duty == null ? null : blankToNull(duty.getClk()), "i-file"));
+        stats.getDuties().add(new DashboardStats.Duty("Duty Runner", duty == null ? null : blankToNull(duty.getRunner()), "i-arrow-right"));
 
-        // ---- today's event update (posted on the Event Update page)
-        eventUpdateService.forDate(today).ifPresent(update -> {
-            List<EventUpdateParser.Event> events = EventUpdateParser.parse(update.getRawText());
-            EventUpdateParser.markProgress(events, LocalTime.now());
-            stats.setEventPosted(true);
-            stats.setEvents(events);
-            stats.setEventRaw(update.getRawText());
-            stats.setEventUpdatedBy(update.getUpdatedByName());
-            stats.setEventUpdatedAt(update.getUpdatedAt());
-        });
+        // ---- upcoming important events (added on the Imp Events page)
+        for (ImpEvent e : impEventService.nextEvents(today)) {
+            stats.getUpcoming().add(new DashboardStats.Upcoming(e.getTitle(),
+                    e.getEventDate().format(DAY), e.getEventDate().format(MONTH), e.getEventDate().format(DATE_LABEL),
+                    ImpEventService.whenLabel(e.getEventDate(), today), e.getEventTime(), e.getVenue(),
+                    e.getEventDate().equals(today)));
+        }
 
         // ---- today's daily orders part-1 (posted on the Daily Orders page)
         dailyOrderService.forDate(today).ifPresent(order -> {
@@ -153,6 +148,18 @@ public class DashboardServiceImpl implements DashboardService {
             if ("ADMIN".equalsIgnoreCase(authority)) {
                 return "Administrator";
             }
+            if ("ADJT".equalsIgnoreCase(authority)) {
+                return "Adjt";
+            }
+            if ("BSM".equalsIgnoreCase(authority)) {
+                return "BSM";
+            }
+            if ("CSM".equalsIgnoreCase(authority)) {
+                return "CSM";
+            }
+            if ("COY_COMD".equalsIgnoreCase(authority)) {
+                return "Coy Comd";
+            }
             if (authority != null && !authority.isBlank()) {
                 return authority.substring(0, 1).toUpperCase(Locale.ROOT) + authority.substring(1).toLowerCase(Locale.ROOT);
             }
@@ -161,6 +168,24 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Donut segments (percent of the ring) and legend rows for one set of counts in CATEGORIES order. */
+    private static DashboardStats.StrengthView strengthView(String key, String label, boolean configured, long[] counts) {
+        long total = 0;
+        for (long n : counts) total += n;
+        List<DashboardStats.Segment> segments = new ArrayList<>();
+        double start = 0;
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            DashboardStats.Segment segment = new DashboardStats.Segment(CATEGORIES[i][0], counts[i], CATEGORIES[i][1]);
+            if (total > 0) {
+                segment.setDash(counts[i] * 100.0 / total);
+                segment.setOffset(start);
+                start += segment.getDash();
+            }
+            segments.add(segment);
+        }
+        return new DashboardStats.StrengthView(key, label, configured, total, segments);
+    }
 
     private static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();

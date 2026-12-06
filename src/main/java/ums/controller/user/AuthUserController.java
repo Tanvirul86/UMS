@@ -323,7 +323,7 @@ public class AuthUserController extends Collective {
 //        return "login";
 //    }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','USER')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER')")
     @GetMapping(value = "/account/{id}")
     public String account(@PathVariable Long id, Model model, HttpSession session) {
         try {
@@ -344,7 +344,7 @@ public class AuthUserController extends Collective {
         }
     }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','USER')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER')")
     @PostMapping(value = "/account")
     public String updateAccount(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
         if (!bindingResult.hasErrors()) {
@@ -458,13 +458,15 @@ public class AuthUserController extends Collective {
 
     //endregion
 
-    /** Roles the signed-in user may give on the user form: SUPERADMIN gives ADMIN, ADJT or USER; others ADJT or USER. */
+    /** Roles the signed-in user may give on the user form: SUPERADMIN also gives ADMIN; everyone gives ADJT, BSM, CSM, COY_COMD, USER. */
     private List<AuthRole> roleList(HttpSession session) {
         boolean superAdmin = session.getAttribute("roleId").toString().equals("1");
         List<AuthRole> roleList = new ArrayList<>();
         for (AuthRole role : authRoleService.findAll()) {
             String authority = role.getAuthority() == null ? "" : role.getAuthority().trim().toUpperCase(java.util.Locale.ROOT);
-            if (authority.equals("USER") || authority.equals("ADJT") || (superAdmin && authority.equals("ADMIN"))) {
+            if (authority.equals("USER") || authority.equals("ADJT") || authority.equals("BSM") || authority.equals("CSM")
+                    || authority.equals("COY_COMD")
+                    || (superAdmin && authority.equals("ADMIN"))) {
                 roleList.add(role);
             }
         }

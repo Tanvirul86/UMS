@@ -10,15 +10,6 @@
     <!-- backdrop: dark green sky + misty hills / tank strip (vector, stays sharp) -->
     <div class="ums-dash-bg" aria-hidden="true"><div class="ums-dash-scene"></div></div>
 
-    <!-- ===== Page header ===== -->
-    <header class="ums-dash-head">
-        <span class="ums-dash-head-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-home|"/></svg></span>
-        <div>
-            <h1>Dashboard</h1>
-            <p>Unit Overview &amp; Operational Readiness</p>
-        </div>
-    </header>
-
     <!-- ===== Stat cards ===== -->
     <section class="ums-stats" aria-label="Summary">
         <article class="ums-stat ums-stat-green">
@@ -41,7 +32,8 @@
                 <span class="ums-stat-label">Present</span>
                 <span class="ums-stat-row">
                     <span class="ums-stat-value" th:text="${dash.presentToday}">270</span>
-                    <span class="ums-stat-pill" th:text="${dash.presentPercentLabel}" title="Present as a share of Held">66.5%</span>
+                    <span class="ums-stat-pill" th:text="${dash.presentPercentLabel}"
+                          th:title="${dash.fromParadeState} ? 'Present as a share of Held (from the parade state of today)' : 'Present as a share of Held (parade state not reported today)'">66.5%</span>
                 </span>
             </div>
         </article>
@@ -56,36 +48,74 @@
 
     <!-- ===== Unit strength + unit duty ===== -->
     <section class="ums-row ums-row-mid">
-        <article class="ums-card ums-strength">
-            <h2 class="ums-card-title">Unit Strength (By Category)</h2>
-            <div class="ums-strength-body">
-                <div class="ums-donut">
-                    <svg viewBox="0 0 140 140" aria-hidden="true">
-                        <circle class="ums-donut-track" cx="70" cy="70" r="59.5"/>
-                        <circle th:each="s : ${dash.strength}" th:if="${s.dash > 0}"
-                                class="ums-donut-seg" cx="70" cy="70" r="59.5" pathLength="100"
-                                th:attr="stroke=${s.color},
-                                         stroke-dasharray=${#numbers.formatDecimal(s.dash, 1, 3, 'POINT')} + ' 100',
-                                         stroke-dashoffset=${#numbers.formatDecimal(-s.offset, 1, 3, 'POINT')}"/>
-                    </svg>
-                    <div class="ums-donut-center">
-                        <strong th:text="${dash.totalPersonnel}">517</strong>
-                        <span>Total</span>
-                    </div>
-                </div>
-                <ul class="ums-legend">
-                    <li th:each="s : ${dash.strength}">
-                        <i th:style="'background:' + ${s.color}"></i>
-                        <span th:text="${s.label}">Officers</span>
-                        <b th:text="${s.count}">28</b>
-                    </li>
-                </ul>
+        <!-- Unit Strength: the battalion, or one company / section chosen in the filter (numbers: Unit Strength page) -->
+        <article class="ums-card ums-strength" th:with="canEditStrength=${@userAuthorizationService.isAccess('unit-strength','EDIT')}">
+            <div class="ums-card-head">
+                <h2 class="ums-card-title">Unit Strength (By Category)</h2>
+                <a class="ums-viewall ums-strength-edit" th:if="${canEditStrength}" th:href="@{/unit-strength/edit}">
+                    <span>Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </a>
+                <select class="ums-strength-filter" id="ums-strength-filter" aria-label="Show the strength of">
+                    <option th:each="v : ${dash.strengthViews}" th:value="${v.key}" th:text="${v.label}">Battalion (All)</option>
+                </select>
             </div>
+            <th:block th:each="v, st : ${dash.strengthViews}">
+                <div class="ums-strength-body" th:attr="data-strength=${v.key}" th:hidden="${!st.first}">
+                    <th:block th:if="${v.configured}">
+                        <div class="ums-donut">
+                            <svg viewBox="0 0 140 140" aria-hidden="true">
+                                <circle class="ums-donut-track" cx="70" cy="70" r="59.5"/>
+                                <circle th:each="s : ${v.segments}" th:if="${s.dash > 0}"
+                                        class="ums-donut-seg" cx="70" cy="70" r="59.5" pathLength="100"
+                                        th:attr="stroke=${s.color},
+                                                 stroke-dasharray=${#numbers.formatDecimal(s.dash, 1, 3, 'POINT')} + ' 100',
+                                                 stroke-dashoffset=${#numbers.formatDecimal(-s.offset, 1, 3, 'POINT')}"/>
+                            </svg>
+                            <div class="ums-donut-center">
+                                <strong th:text="${v.total}">406</strong>
+                                <span>Total</span>
+                            </div>
+                        </div>
+                        <ul class="ums-legend">
+                            <li th:each="s : ${v.segments}">
+                                <i th:style="'background:' + ${s.color}"></i>
+                                <span th:text="${s.label}">Officers</span>
+                                <b th:text="${s.count}">17</b>
+                            </li>
+                        </ul>
+                    </th:block>
+                    <p class="ums-ev-empty" th:unless="${v.configured}"
+                       th:text="'The strength of ' + ${v.label} + ' has not been set yet.'">Not set yet.</p>
+                </div>
+            </th:block>
+            <script>
+                (function () {
+                    var filter = document.getElementById('ums-strength-filter');
+                    if (!filter) return;
+                    filter.addEventListener('change', function () {
+                        document.querySelectorAll('[data-strength]').forEach(function (view) {
+                            view.hidden = view.getAttribute('data-strength') !== filter.value;
+                        });
+                    });
+                })();
+            </script>
         </article>
 
-        <!-- Unit Duty: today's duty personnel from ums.duty.* in application.yml -->
-        <article class="ums-card ums-duty">
-            <h2 class="ums-card-title">Unit Duty</h2>
+        <!-- Unit Duty: today's duty personnel, set day by day on the Unit Duty page -->
+        <article class="ums-card ums-duty"
+                 th:with="canSetDuty=${@userAuthorizationService.isAccess('unit-duty','EDIT')},
+                          canViewDuty=${@userAuthorizationService.isAccess('unit-duty','VIEW')}">
+            <div class="ums-card-head">
+                <h2 class="ums-card-title">Unit Duty
+                    <small class="ums-ev-date" th:text="${#temporals.format(#temporals.createToday(), 'dd MMM yyyy, EEE')}">06 Dec 2026, Sun</small>
+                </h2>
+                <a class="ums-viewall" th:if="${canSetDuty}" th:href="@{/unit-duty/edit}">
+                    <span th:text="${dash.dutyPosted} ? 'Edit' : 'Post'">Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </a>
+                <a class="ums-viewall" th:if="${!canSetDuty and canViewDuty}" th:href="@{/unit-duty}">
+                    <span>Open</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </a>
+            </div>
             <ul class="ums-checklist ums-duty-list">
                 <li th:each="d : ${dash.duties}">
                     <span class="ums-duty-role">
@@ -93,40 +123,46 @@
                         <span th:text="${d.label}">Duty Officer</span>
                     </span>
                     <strong class="ums-duty-name" th:text="${d.name != null} ? ${d.name} : 'Not detailed'"
-                            th:classappend="${d.name == null} ? 'ums-duty-none'">Capt Tanvir</strong>
+                            th:classappend="${d.name == null} ? 'ums-duty-none'">Capt Rahman</strong>
                 </li>
             </ul>
         </article>
     </section>
 
-    <!-- ===== Recent activities + quick actions ===== -->
+    <!-- ===== Upcoming imp events + daily orders ===== -->
     <section class="ums-row ums-row-bottom">
-        <!-- Event Update: today's message from the Event Update page (EventUpdateParser). Click an event for its details. -->
-        <article class="ums-card ums-events"
-                 th:with="canPostEvents=${@userAuthorizationService.isAccess('event-update','EDIT')},
-                          canViewEvents=${@userAuthorizationService.isAccess('event-update','VIEW')}">
+        <!-- Upcoming Imp Events: the next important events with date and day (ImpEventService; edited on /imp-events) -->
+        <article class="ums-card ums-upcoming"
+                 th:with="canEditImp=${@userAuthorizationService.isAccess('imp-events','EDIT')},
+                          canViewImp=${@userAuthorizationService.isAccess('imp-events','VIEW')}">
             <div class="ums-card-head">
-                <h2 class="ums-card-title">Event Update
-                    <small class="ums-ev-date" th:text="${#temporals.format(#temporals.createToday(), 'dd MMM')}">06 Dec</small>
-                </h2>
-                <a class="ums-viewall" th:if="${canPostEvents}" th:href="@{/event-update/edit}">
-                    <span th:text="${dash.eventPosted} ? 'Edit' : 'Post'">Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                <h2 class="ums-card-title">Upcoming Imp Events</h2>
+                <a class="ums-viewall" th:if="${canEditImp}" th:href="@{/imp-events}">
+                    <span>Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
                 </a>
-                <a class="ums-viewall" th:if="${!canPostEvents and canViewEvents}" th:href="@{/event-update}">
-                    <span>Open</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                <a class="ums-viewall" th:if="${!canEditImp and canViewImp}" th:href="@{/imp-events}">
+                    <span>View All</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
                 </a>
             </div>
-            <div class="ums-ev-scroll" th:if="${dash.eventPosted}">
-                <th:block th:if="${!#lists.isEmpty(dash.events)}">
-                    <ol th:replace="~{fragments/events :: event-list(${dash.events}, false)}"></ol>
-                </th:block>
-                <pre th:if="${#lists.isEmpty(dash.events)}" class="ums-ev-raw" th:text="${dash.eventRaw}">text</pre>
-            </div>
-            <p class="ums-ev-empty" th:unless="${dash.eventPosted}">
-                No event update posted for today<th:block th:if="${canPostEvents}">. <a th:href="@{/event-update/edit}">Post it now</a></th:block>.
+            <ul class="ums-up-list" th:unless="${#lists.isEmpty(dash.upcoming)}">
+                <li th:each="e : ${dash.upcoming}" th:classappend="${e.today} ? 'is-today'">
+                    <span class="ums-up-date" aria-hidden="true">
+                        <b th:text="${e.day}">16</b><small th:text="${e.month}">Dec</small>
+                    </span>
+                    <span class="ums-up-body">
+                        <span class="ums-up-title" th:text="${e.title}" th:title="${e.title}">Coord Conf</span>
+                        <span class="ums-up-meta">
+                            <span th:text="${e.dateLabel}">16 Dec 2026, Wed</span>
+                            <th:block th:if="${e.time != null}"> · <span th:text="${e.time}">1000 hrs</span></th:block>
+                            <th:block th:if="${e.venue != null}"> · <span th:text="${e.venue}">Bde HQ</span></th:block>
+                        </span>
+                    </span>
+                    <span class="ums-up-when" th:text="${e.when}">in 10 days</span>
+                </li>
+            </ul>
+            <p class="ums-ev-empty" th:if="${#lists.isEmpty(dash.upcoming)}">
+                No upcoming events<th:block th:if="${canEditImp}">. <a th:href="@{/imp-events/new}">Add one</a></th:block>.
             </p>
-            <p class="ums-ev-meta" th:if="${dash.eventPosted and dash.eventUpdatedBy != null}"
-               th:text="'Updated by ' + ${dash.eventUpdatedBy} + ', ' + ${#temporals.format(dash.eventUpdatedAt, 'HH:mm')}">Updated by</p>
         </article>
 
         <!-- Daily Orders Part-1: the CO's orders for today, posted on the Daily Orders page -->

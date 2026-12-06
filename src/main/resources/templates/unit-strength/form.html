@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Unit Strength</title>
+</head>
+<body>
+<!-- Edit the Unit Strength card's numbers (UnitStrengthController). Field names: "<unit>.<category>". -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div th:if="${flash != null}" class="alert alert-success">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${flash}">Saved</strong>
+		</div>
+		<div class="card card-primary" style="max-width: 880px">
+			<div class="card-header"><h3 class="card-title">Unit Strength (By Category)</h3></div>
+			<form th:action="@{/unit-strength/edit}" method="post">
+				<div class="card-body">
+					<div class="table-responsive">
+					<table class="table table-sm table-bordered ums-no-pager mb-2">
+						<thead>
+						<tr>
+							<th></th>
+							<th class="text-center">Officers</th>
+							<th class="text-center">JCOs</th>
+							<th class="text-center">ORs</th>
+							<th class="text-center">NCE</th>
+							<th class="text-center">NCU</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="u : ${units}">
+							<th class="align-middle text-nowrap" th:text="${u.value}">Battalion (All)</th>
+							<td th:each="c : ${categories}">
+								<input type="number" min="0" max="100000" step="1" class="form-control form-control-sm text-center"
+									   th:name="${u.key} + '.' + ${c}" th:value="${values[u.key + '.' + c]}"
+									   th:attr="aria-label=${u.value} + ' ' + ${c}"/>
+							</td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+					<small class="text-muted">Whole numbers. The battalion row is required. Leave every box of a company empty
+						to show it as "not set" on the dashboard.</small>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/main}">Back to dashboard</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

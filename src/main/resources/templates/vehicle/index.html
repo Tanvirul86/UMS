@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Vehicle Management</title>
+</head>
+<body>
+<!-- Vehicle Management (VehicleController): the register and the trips -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Vehicle Management
+						<small class="text-muted ml-2">যানবাহন ব্যবস্থাপনা</small>
+						<a th:if="${canEdit}" th:href="@{/vehicle/new}" class="btn btnadd" title="Add a vehicle"><i class="far fa-plus-square"></i></a>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+				<div class="card-body">
+					<div class="mb-3">
+						<span class="badge badge-success mr-1 p-2" th:text="'Available: ' + ${counts['AVAILABLE']}">Available: 5</span>
+						<span class="badge badge-primary mr-1 p-2" th:text="'On Duty: ' + ${counts['ON_DUTY']}">On Duty: 2</span>
+						<span class="badge badge-warning mr-1 p-2" th:text="'Under Repair: ' + ${counts['UNDER_REPAIR']}">Under Repair: 1</span>
+						<span class="badge badge-secondary p-2" th:text="'Off Road: ' + ${counts['OFF_ROAD']}">Off Road: 0</span>
+					</div>
+					<ul class="nav nav-tabs mb-3">
+						<li class="nav-item"><a class="nav-link" th:classappend="${tab == 'vehicles'} ? 'active'" th:href="@{/vehicle(tab='vehicles')}">Vehicles</a></li>
+						<li class="nav-item"><a class="nav-link" th:classappend="${tab == 'trips'} ? 'active'" th:href="@{/vehicle(tab='trips')}">
+							Trips <span class="badge badge-primary" th:if="${!#lists.isEmpty(openTrips)}" th:text="${#lists.size(openTrips)}">2</span></a></li>
+					</ul>
+
+					<!-- Vehicles -->
+					<div class="table-responsive" th:if="${tab == 'vehicles'}">
+					<table class="table table-sm table-striped ums-no-pager">
+						<thead><tr><th>Reg No</th><th>Type</th><th>Make / Model</th><th>Driver</th><th class="ums-col-center">Status</th><th>Remarks</th>
+							<th class="ums-col-center" th:if="${canEdit}">Action</th></tr></thead>
+						<tbody>
+						<tr th:each="v : ${vehicles}">
+							<td><strong th:text="${v.regNo}">BA-1234</strong></td>
+							<td th:text="${v.vehType}">Jeep</td>
+							<td th:text="${v.makeModel} ?: '—'">Toyota</td>
+							<td th:text="${v.driver} ?: '—'">Snk X</td>
+							<td class="ums-col-center" th:switch="${v.status.name()}">
+								<span th:case="'AVAILABLE'" class="badge badge-success">Available</span>
+								<span th:case="'ON_DUTY'" class="badge badge-primary">On Duty</span>
+								<span th:case="'UNDER_REPAIR'" class="badge badge-warning">Under Repair</span>
+								<span th:case="*" class="badge badge-secondary">Off Road</span>
+							</td>
+							<td class="small" th:text="${v.remarks}"></td>
+							<td class="ums-col-center text-nowrap" th:if="${canEdit}">
+								<a th:href="@{/vehicle/{id}/edit(id=${v.id})}" class="btn btnedit" title="Edit"><i class="far fa-edit"></i></a>
+								<form class="d-inline" th:action="@{/vehicle/{id}/delete(id=${v.id})}" method="post" onsubmit="return confirm('Delete this vehicle?');">
+									<button type="submit" class="btn btndanger" title="Delete"><i class="fas fa-trash"></i></button>
+								</form>
+							</td>
+						</tr>
+						<tr th:if="${#lists.isEmpty(vehicles)}"><td colspan="7" class="text-muted">No vehicles in the register yet.</td></tr>
+						</tbody>
+					</table>
+					</div>
+
+					<!-- Trips -->
+					<th:block th:if="${tab == 'trips'}">
+						<form th:if="${canEdit}" class="border rounded p-3 mb-3" th:action="@{/vehicle/trip/start}" method="post">
+							<strong class="d-block mb-2">Send a vehicle out</strong>
+							<div class="form-row">
+								<div class="col-md-3 mb-2">
+									<select name="vehicleId" class="form-control form-control-sm" required aria-label="Vehicle">
+										<option value="">Vehicle (available)</option>
+										<option th:each="v : ${vehicles}" th:if="${v.status.name() == 'AVAILABLE'}" th:value="${v.id}" th:text="${v.regNo} + ' · ' + ${v.vehType}">BA-1234 · Jeep</option>
+									</select>
+								</div>
+								<div class="col-md-2 mb-2"><input name="driver" maxlength="100" class="form-control form-control-sm" placeholder="Driver" required aria-label="Driver"/></div>
+								<div class="col-md-3 mb-2"><input name="purpose" maxlength="200" class="form-control form-control-sm" placeholder="Purpose" required aria-label="Purpose"/></div>
+								<div class="col-md-2 mb-2"><input name="destination" maxlength="150" class="form-control form-control-sm" placeholder="Destination" aria-label="Destination"/></div>
+								<div class="col-md-1 mb-2"><input name="kmOut" type="number" min="0" class="form-control form-control-sm" placeholder="Km out" aria-label="Km out"/></div>
+								<div class="col-md-1 mb-2"><button type="submit" class="btn btn-sm btn-success btn-block">Out</button></div>
+							</div>
+						</form>
+
+						<h6>Out now</h6>
+						<div class="table-responsive">
+						<table class="table table-sm table-striped ums-no-pager">
+							<thead><tr><th>Vehicle</th><th>Driver</th><th>Purpose / Destination</th><th>Out</th><th>Km out</th><th>Authorized by</th>
+								<th class="ums-col-center" th:if="${canEdit}">Back in</th></tr></thead>
+							<tbody>
+							<tr th:each="t : ${openTrips}">
+								<td><strong th:text="${t.regNo}">BA-1234</strong></td>
+								<td th:text="${t.driver}">Snk X</td>
+								<td><span th:text="${t.purpose}">Ration</span><div class="small text-muted" th:text="${t.destination}">BSD</div></td>
+								<td class="text-nowrap" th:text="${#temporals.format(t.outAt, 'dd MMM HH:mm')}">06 Dec 10:00</td>
+								<td th:text="${t.kmOut} ?: '—'">12000</td>
+								<td class="small" th:text="${t.authorizedBy}">Adjt</td>
+								<td class="ums-col-center text-nowrap" th:if="${canEdit}">
+									<form class="d-inline-flex" th:action="@{/vehicle/trip/{id}/close(id=${t.id})}" method="post">
+										<input name="kmIn" type="number" min="0" class="form-control form-control-sm mr-1" style="width: 100px" placeholder="Km in" aria-label="Km in"/>
+										<button type="submit" class="btn btn-sm btn-success">In</button>
+									</form>
+								</td>
+							</tr>
+							<tr th:if="${#lists.isEmpty(openTrips)}"><td colspan="7" class="text-muted">No vehicle is out.</td></tr>
+							</tbody>
+						</table>
+						</div>
+
+						<h6 class="mt-3">Trip log</h6>
+						<div class="table-responsive">
+						<table class="table table-sm ums-no-pager">
+							<thead><tr><th>Vehicle</th><th>Driver</th><th>Purpose / Destination</th><th>Out</th><th>In</th><th>Km run</th></tr></thead>
+							<tbody>
+							<tr th:each="t : ${closedTrips}">
+								<td th:text="${t.regNo}">BA-1234</td>
+								<td th:text="${t.driver}">Snk X</td>
+								<td><span th:text="${t.purpose}">Ration</span><div class="small text-muted" th:text="${t.destination}">BSD</div></td>
+								<td class="text-nowrap" th:text="${#temporals.format(t.outAt, 'dd MMM HH:mm')}">06 Dec 10:00</td>
+								<td class="text-nowrap" th:text="${#temporals.format(t.inAt, 'dd MMM HH:mm')}">06 Dec 14:00</td>
+								<td th:text="${t.kmRun} ?: '—'">45</td>
+							</tr>
+							<tr th:if="${#lists.isEmpty(closedTrips)}"><td colspan="6" class="text-muted">No finished trips yet.</td></tr>
+							</tbody>
+						</table>
+						</div>
+					</th:block>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

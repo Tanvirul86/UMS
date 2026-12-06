@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title th:text="${title}">Document</title>
+</head>
+<body>
+<!-- A PDF kept in the database (UnitDocumentController.manage): what is stored, and upload for EDIT.
+     The top-bar menu opens the PDF itself (/{code}). -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card" style="max-width: 760px">
+				<div class="card-header">
+					<h3 class="custom-title" th:text="${title}">TO&amp;E</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+				<div class="card-body">
+					<div th:if="${file == null}" class="text-muted mb-3">The PDF has not been uploaded yet.</div>
+					<div th:if="${file != null}" class="mb-3">
+						<p class="mb-1"><strong th:text="${file.fileName}">file.pdf</strong>
+							<span class="text-muted" th:text="'(' + ${file.sizeBytes / 1024} + ' KB)'">(31 KB)</span></p>
+						<p class="text-muted small mb-3" th:if="${file.updatedByName != null}"
+						   th:text="'Uploaded by ' + ${file.updatedByName} + ', ' + ${#temporals.format(file.updatedAt, 'dd MMM yyyy HH:mm')}">Uploaded by</p>
+						<a class="btn btn-success" th:href="@{'/' + ${code}}">Open PDF</a>
+						<a class="btn btn-secondary" th:href="@{'/' + ${code}(download=true)}">Download</a>
+					</div>
+
+					<form th:if="${canEdit}" th:action="@{'/' + ${code} + '/manage'}" method="post" enctype="multipart/form-data" class="mt-4">
+						<div class="form-group">
+							<label for="doc-file" th:text="${file == null} ? 'Upload the PDF' : 'Replace with a new PDF'">Upload</label>
+							<input id="doc-file" type="file" name="file" accept="application/pdf,.pdf" class="form-control-file" required/>
+							<small class="text-muted">PDF only, at most 5 MB. It is kept in the database.</small>
+						</div>
+						<button type="submit" class="btn btn-success">Upload</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

@@ -88,6 +88,7 @@
 								</th:block>
 								<span th:text="${#temporals.format(r.outTime, 'HH:mm')} + ' – ' + ${#temporals.format(r.expectedReturn, 'HH:mm')}">10:00 – 12:00</span>
 								<span th:if="${r.afterCurfew}" class="badge badge-dark" title="Returns after 22:00">Curfew</span>
+								<div class="small text-muted" th:text="${r.durationLabel}">3 h 30 min</div>
 							</td>
 							<td>
 								<span th:text="${r.cause}">Family Meeting</span>
@@ -102,7 +103,7 @@
 									  th:text="${m >= 60} ? ${m / 60} + 'h ' + ${m % 60} + 'm' : ${m} + ' min'">25 min</span>
 							</td>
 							<td class="ums-col-center" th:unless="${tab == 'overdue'}" th:switch="${r.status.name()}">
-								<span th:case="'PENDING'" class="badge badge-warning" title="Waiting for Adjt approval">Pending</span>
+								<span th:case="'PENDING'" class="badge badge-warning" title="Waiting for approval (Adjt / BSM / CSM / Coy Comd)">Pending</span>
 								<span th:case="'APPROVED'" class="badge badge-success">Approved</span>
 								<span th:case="'REJECTED'" class="badge badge-danger">Rejected</span>
 								<span th:case="'TIMEOUT'" class="badge badge-secondary" title="Nobody decided before the return time">Time over</span>

@@ -73,10 +73,10 @@
                                             <label for="selectedRoleId">Role<span class="required">*</span></label>
                                             <select id="selectedRoleId" name="selectedRoleId" class="form-control" tabindex="9">
                                                 <option th:each="role : ${RoleList}" th:value="${role.id}"
-                                                        th:text="${role.authority == 'ADJT'} ? 'Adjt' : ${#strings.capitalize(#strings.toLowerCase(role.authority))}"
+                                                        th:text="${role.authority == 'ADJT'} ? 'Adjt' : (${role.authority == 'BSM' or role.authority == 'CSM'} ? ${role.authority} : (${role.authority == 'COY_COMD'} ? 'Coy Comd' : ${#strings.capitalize(#strings.toLowerCase(role.authority))}))"
                                                         th:selected="${role.id == selectedRoleId}">User</option>
                                             </select>
-                                            <small class="text-muted">Adjt approves out-passes.</small>
+                                            <small class="text-muted">Out-pass: Adjt, BSM, CSM, Coy Comd. Leave: CSM, Coy Comd, Adjt.</small>
                                         </div>
                                     </div>
                                     <div class="col-md-6">

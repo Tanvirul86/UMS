@@ -38,6 +38,16 @@ public class OutPassService {
 
     @Autowired
     private OutPassRepository repository;
+    @Autowired
+    private NotificationService notificationService;
+
+    private static final java.time.format.DateTimeFormatter NOTE_DAY =
+            java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH);
+
+    /** "06 Dec, 10:30-14:00" for notifications. */
+    private static String describe(OutPass p) {
+        return p.getOutDate().format(NOTE_DAY) + ", " + p.getOutTime() + "-" + p.getExpectedReturn();
+    }
 
     /** What a submit led to: an error to show, an extension the member must confirm, or the saved request. */
     public record SubmitResult(String error, OutPass extensionOf, LocalTime mergedOut, LocalTime mergedReturn, OutPass saved) {
@@ -115,7 +125,11 @@ public class OutPassService {
             pass.setType(Type.EXTENSION);
             pass.setOriginalId(existing.getId());
         }
-        return new SubmitResult(null, null, null, null, repository.save(pass));
+        OutPass saved = repository.save(pass);
+        notificationService.notifyApprovers("outpass", actor.userId(),
+                saved.isExtension() ? "Out-pass time extension request" : "New out-pass request",
+                saved.getDisplayName() + " · " + describe(saved) + " · " + saved.getCause(), "/outpass?tab=pending");
+        return new SubmitResult(null, null, null, null, saved);
     }
 
     // ------------------------------------------------------------------ decisions
@@ -142,6 +156,9 @@ public class OutPassService {
         }
         decide(pass, Status.APPROVED, approver, null);
         repository.save(pass);
+        notificationService.notifyUser(pass.getUserId(),
+                pass.isExtension() ? "Out-pass extension approved" : "Out-pass approved",
+                describe(pass) + " · approved by " + pass.getDecidedByName(), "/outpass?tab=mine");
         return null;
     }
 
@@ -155,6 +172,9 @@ public class OutPassService {
         if (note != null && note.length() > 500) note = note.substring(0, 500);
         decide(pass, Status.REJECTED, approver, note == null || note.isEmpty() ? null : note);
         repository.save(pass);
+        notificationService.notifyUser(pass.getUserId(), "Out-pass rejected",
+                describe(pass) + " · rejected by " + pass.getDecidedByName()
+                        + (pass.getRemarks() == null ? "" : " · " + pass.getRemarks()), "/outpass?tab=mine");
         return null;
     }
 

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Parade State</title>
+</head>
+<body>
+<!-- Daily morning parade state for one date (ParadeStateController.index; layout ParadeLayout, sums ParadeStateService) -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">দৈনিক মর্নিং প্যারেড বিবরণী
+						<small class="text-muted ml-2" th:text="'১০ সিগন্যাল ব্যাটালিয়ন · ' + ${#temporals.format(day, 'dd MMM yyyy, EEEE')}">06 Dec 2026, Sunday</small>
+						<a th:if="${canEdit}" th:href="@{/parade-state/edit(date=${day})}" class="btn btnadd"
+						   th:title="${report == null} ? 'Report the parade state' : 'Update the parade state'"><i class="far fa-edit"></i></a>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" class="alert alert-success m-3 mb-0">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<form class="form-inline mb-3" th:action="@{/parade-state}" method="get">
+						<label class="mr-2" for="ps-date">Date</label>
+						<input id="ps-date" type="date" name="date" class="form-control form-control-sm mr-2" th:value="${day}"/>
+						<button type="submit" class="btn btn-sm btn-success mr-2">Show</button>
+						<a class="btn btn-sm btn-secondary mr-3" th:href="@{/parade-state}">Today</a>
+						<select class="form-control form-control-sm" aria-label="Previous days" th:unless="${#lists.isEmpty(recent)}"
+								onchange="if (this.value) location.href = this.value;">
+							<option value="">Previous days…</option>
+							<option th:each="d : ${recent}" th:value="@{/parade-state(date=${d})}" th:text="${#temporals.format(d, 'dd MMM yyyy, EEE')}" th:selected="${d == day}">06 Dec</option>
+						</select>
+					</form>
+
+					<div th:if="${report == null}" class="alert alert-warning py-2">
+						The parade state for this date has not been reported yet<th:block th:if="${canEdit}"> —
+						<a th:href="@{/parade-state/edit(date=${day})}">report it now</a></th:block>.
+					</div>
+
+					<th:block>
+					<div class="table-responsive ums-ps-wrap">
+					<table class="table table-sm table-bordered ums-no-pager ums-ps-table">
+						<thead>
+						<tr>
+							<th rowspan="2" class="ums-ps-label">বিবরণ</th>
+							<th th:each="g : ${groups}" th:colspan="${g.span}" th:text="${g.unitLabel}">বিএইচকিউ</th>
+							<th th:colspan="${#lists.size(totals)}" class="ums-ps-total">মোট</th>
+							<th rowspan="2" class="ums-ps-grand">সর্বমোট</th>
+						</tr>
+						<tr>
+							<th th:each="c : ${columns}" class="ums-ps-rank" th:text="${c.rankLabel}">ওআর</th>
+							<th th:each="t : ${totals}" class="ums-ps-rank ums-ps-total" th:text="${t[1]}">ওআর</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="g : ${grid.rows}" th:classappend="${g.row.input} ? '' : 'ums-ps-sum'">
+							<th class="ums-ps-label" th:text="${g.row.label}">প্যারেডে হাজির</th>
+							<td th:each="v, st : ${g.cells}"
+								th:classappend="${st.last} ? 'ums-ps-grand' : (${st.index >= #lists.size(columns)} ? 'ums-ps-total' : '')"
+								th:text="${v == 0 and g.row.input} ? '' : ${v}">0</td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+					<p class="text-muted small mt-2 mb-0" th:if="${report != null and report.updatedByName != null}"
+					   th:text="'Updated by ' + ${report.updatedByName} + ', ' + ${#temporals.format(report.updatedAt, 'dd MMM yyyy HH:mm')}">Updated by</p>
+					</th:block>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

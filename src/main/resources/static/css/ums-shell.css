@@ -281,21 +281,6 @@ body.ums-app .ums-topbar .nav-link.ums-burger {
 .ums-topbar-right { gap: 20px; }
 .ums-topbar-right > .nav-item { display: flex; align-items: center; }
 
-.ums-date-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  height: 44px;
-  padding: 0 20px 0 16px;
-  border-radius: 10px;
-  background: rgba(18, 58, 44, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  color: #e9efe7;
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.ums-date-pill .ums-ico { font-size: 21px; }
 
 .ums-bell {
   position: relative;
@@ -394,32 +379,6 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
   height: clamp(96px, 12.6vh, 150px);
   background: url("../images/dashboard-scene.svg") right bottom / auto 100% no-repeat;
 }
-
-/* page header */
-.ums-dash-head {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 46px;
-  margin: 0 0 20px;
-}
-.ums-dash-head-icon {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 46px;
-  color: #fff;
-  font-size: 44px;
-}
-.ums-dash-head h1 {
-  margin: 0;
-  color: #fff;
-  font-size: 23px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.2px;
-}
-.ums-dash-head p { margin: 0; color: var(--ums-ink-soft); font-size: 14px; line-height: 1.4; }
 
 /* stat cards (the first card is a little narrower, as in the design) */
 .ums-stats {
@@ -601,14 +560,14 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
   background: rgba(255, 255, 255, 0.08);
 }
 .ums-duty-list { margin-top: 13px; }
-.ums-duty-list li { height: 50px; gap: 12px; }
+.ums-duty-list li { height: 42px; gap: 12px; }
 .ums-duty-role { display: flex; align-items: center; gap: 12px; min-width: 0; color: #dfe8dc; }
 .ums-duty-ico {
   display: grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   background: linear-gradient(180deg, #52d26e 0%, #23a845 100%);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -664,14 +623,8 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
 .ums-ev-details dd { margin: 0; overflow-wrap: anywhere; }
 .ums-ev-raw { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: 14px; white-space: pre-wrap; }
 
-/* event update card on the dashboard */
+/* upcoming imp events card on the dashboard */
 .ums-ev-date { margin-left: 6px; color: var(--ums-ink-soft); font-size: 13px; font-weight: 500; }
-.ums-events .ums-ev-scroll { max-height: 330px; margin-top: 8px; padding-right: 6px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
-.ums-events .ums-ev { border-color: rgba(255, 255, 255, 0.1); }
-.ums-events .ums-ev-title { overflow: hidden; color: #fff; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
-.ums-events details[open] .ums-ev-title { white-space: normal; }
-.ums-events .ums-ev-details { color: var(--ums-ink-soft); }
-.ums-events .ums-ev-raw { color: var(--ums-ink); }
 .ums-ev-empty { margin: 14px 0 0; color: var(--ums-ink-soft); font-size: 14.5px; }
 .ums-ev-empty a { color: #9fe8a8; }
 .ums-ev-meta { margin: 8px 0 0; color: var(--ums-ink-soft); font-size: 12.5px; }
@@ -839,21 +792,22 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 .ums-topnav {
   flex: 1 1 0%;
   min-width: 0;
-  flex-wrap: nowrap;
-  gap: 6px;
-  margin: 0 16px 0 12px;
-  overflow: hidden;           /* until ums-shell.js has moved what does not fit under More */
+  flex-wrap: nowrap;           /* always one line; ums-shell.js makes it narrower when it does not fit */
+  gap: 4px;
+  margin: 0 14px 0 10px;
 }
-.ums-topnav.is-fitted { overflow: visible; }
 .ums-topnav > .nav-item { flex: none; }
-.ums-topnav > .ums-tn-off { display: none !important; }
-.ums-topbar.ums-tb-tight .ums-date-item { display: none !important; }
+/* Steps when the menus do not fit (ums-shell.js): hide the menu icons, then scroll sideways */
+.ums-topbar.ums-tb-compact .ums-tn-tile { display: none; }
+.ums-topbar.ums-tb-compact .ums-tn-link { padding: 0 11px; }
+.ums-topbar.ums-tb-scroll .ums-topnav { overflow-x: auto; scrollbar-width: none; }
+.ums-topbar.ums-tb-scroll .ums-topnav::-webkit-scrollbar { display: none; }
 .ums-tn-link {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 46px;
-  padding: 0 14px 0 8px;
+  gap: 8px;
+  height: 42px;
+  padding: 0 11px 0 6px;
   border: 1px solid transparent;
   border-radius: 12px;
   color: #e9efe7 !important;
@@ -880,8 +834,6 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 .ums-tn-tile { width: 30px; height: 30px; border-radius: 9px; font-size: 16px; }
 .ums-tn-chev { font-size: 15px; color: #cfdacb; transition: transform 0.2s ease; }
 .ums-topnav .show > .ums-tn-link .ums-tn-chev { transform: rotate(180deg); }
-.ums-tn-more > .ums-tn-link { gap: 6px; padding: 0 10px 0 12px; }
-.ums-tn-more-ico { font-size: 20px; }
 
 /* top menu dropdowns (light, like the user menu) */
 .ums-tn-menu {
@@ -923,12 +875,6 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
   text-transform: uppercase;
 }
 .ums-tn-menu .ums-dd-deep { padding-left: 28px; }
-.ums-tn-more-sec > .dropdown-header { color: var(--ums-army-green-dark, #163a2c); font-size: 12px; }
-.ums-tn-more-sec:not([hidden]) ~ .ums-tn-more-sec:not([hidden]) {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--ums-border, #dce2dd);
-}
 
 /* ---------- user menu: modules under My Profile, each opens in place */
 .ums-user-dropdown {
@@ -1042,3 +988,109 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 
 /* Event Update page: previous days list */
 .ums-ev-days .list-group-item.active { border-color: #1f7a3a; background: #1f7a3a; color: #fff; }
+
+/* Unit History page (UnitHistoryService.toHtml) */
+.ums-uh { max-width: 980px; font-size: 15.5px; line-height: 1.75; text-align: justify; }
+.ums-uh .ums-uh-h2 { margin: 0 0 18px; font-size: 22px; font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 5px; }
+.ums-uh .ums-uh-h3 { margin: 22px 0 8px; font-size: 17px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.ums-uh .ums-uh-h4 { margin: 14px 0 4px 22px; font-size: 16px; font-weight: 700; }
+.ums-uh .ums-uh-h4 + p { margin-left: 22px; }
+.ums-uh .ums-uh-note { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.5px; text-align: center; opacity: 0.7; }
+.ums-uh p { margin: 0 0 10px; }
+.ums-uh .ums-uh-table { margin: 6px 0 14px; font-size: 14.5px; text-align: left; }
+.ums-uh .ums-uh-table th { white-space: nowrap; }
+.ums-uh .ums-uh-table td:first-child, .ums-uh .ums-uh-table td:nth-last-child(-n+2) { white-space: nowrap; }
+
+/* Unit Strength filter (battalion / company / section) */
+.ums-strength-filter {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid rgba(190, 230, 170, 0.25);
+  border-radius: 8px;
+  background: rgba(18, 58, 44, 0.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23e9efe7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 9px center / 12px no-repeat;
+  color: #f1f5ef;
+  font-size: 13.5px;
+  font-weight: 600;
+  appearance: none;
+  cursor: pointer;
+}
+.ums-strength-filter:focus-visible { outline: 2px solid #9fe8a8; outline-offset: 2px; }
+.ums-strength-filter option { background: #fff; color: #26332d; }
+.ums-strength-body[hidden] { display: none !important; }
+.ums-card-head .ums-strength-edit { margin-left: auto; }
+
+.ums-up-list { margin: 10px 0 0; padding: 0 4px 0 0; max-height: 330px; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+.ums-up-list li { display: flex; align-items: center; gap: 14px; padding: 9px 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.ums-up-list li:last-child { border-bottom: 0; }
+.ums-up-date {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  border: 1px solid rgba(118, 196, 108, 0.45);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1d4b27 0%, #0f3419 100%);
+  color: #fff;
+  line-height: 1;
+}
+.ums-up-date b { font-size: 19px; font-weight: 700; }
+.ums-up-date small { margin-top: 3px; color: #cfe8c8; font-size: 11.5px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; }
+.ums-up-body { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; }
+.ums-up-title { overflow: hidden; color: #fff; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ums-up-meta { overflow: hidden; color: var(--ums-ink-soft); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ums-up-when { flex: none; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #e9efe7; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ums-up-list li.is-today .ums-up-date { border-color: #e0a63a; background: linear-gradient(180deg, #e9b64e 0%, #c98a19 100%); }
+.ums-up-list li.is-today .ums-up-date small { color: #3a2600; }
+.ums-up-list li.is-today .ums-up-date b { color: #2b1c00; }
+.ums-up-list li.is-today .ums-up-when { background: #e0a63a; color: #2b1c00; }
+
+/* notifications under the bell (fragments/menu.html, NotificationService) */
+.ums-bell-count {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e5484d;
+  box-shadow: 0 0 0 2px #01261b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+}
+.ums-bell-count[hidden] { display: none; }
+.ums-notif-menu { width: 360px; max-width: calc(100vw - 24px); max-height: calc(100vh - var(--ums-tb-h) - 16px); margin-top: 8px; padding: 0; overflow-y: auto; border-radius: 10px; }
+.ums-notif-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--ums-border, #dce2dd); }
+.ums-notif-readall { padding: 0; border: 0; background: none; color: #1f7a3a; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ums-notif-readall:hover { text-decoration: underline; }
+.ums-notif-item { display: flex; flex-direction: column; gap: 2px; padding: 9px 14px 9px 22px; border-bottom: 1px solid rgba(0, 0, 0, 0.06); white-space: normal; }
+.ums-notif-item.is-unread { position: relative; background: rgba(31, 122, 58, 0.07); }
+.ums-notif-item.is-unread::before { content: ""; position: absolute; top: 15px; left: 9px; width: 7px; height: 7px; border-radius: 50%; background: #1f7a3a; }
+.ums-notif-title { color: var(--ums-text, #26332d); font-size: 14px; font-weight: 600; }
+.ums-notif-item:not(.is-unread) .ums-notif-title { font-weight: 500; }
+.ums-notif-msg { color: #4c5a52; font-size: 13px; }
+.ums-notif-when { color: #7a857e; font-size: 12px; }
+.ums-notif-empty { padding: 18px 14px; color: #7a857e; font-size: 14px; text-align: center; }
+
+/* Parade State: the daily morning parade state table (templates/parade-state) */
+.ums-ps-wrap { max-height: calc(100vh - 230px); overflow: auto; }
+.ums-ps-table { width: auto; margin: 0; font-size: 13px; text-align: center; white-space: nowrap; }
+.ums-ps-table th, .ums-ps-table td { padding: 2px 4px; vertical-align: middle; }
+.ums-ps-table thead th { position: sticky; top: 0; z-index: 2; }
+.ums-ps-table thead tr:nth-child(2) th { top: 27px; }
+.ums-ps-table .ums-ps-label { position: sticky; left: 0; z-index: 1; min-width: 230px; background: #fff; text-align: left; font-weight: 500; }
+.ums-ps-table thead .ums-ps-label { z-index: 3; background: var(--ums-army-green-dark, #163a2c); color: #fff; }
+.ums-ps-table thead th { background: var(--ums-army-green-dark, #163a2c); color: #fff; }
+.ums-ps-table .ums-ps-rank { min-width: 46px; font-size: 12px; }
+.ums-ps-table td.ums-ps-total { background: rgba(31, 122, 58, 0.07); }
+.ums-ps-table td.ums-ps-grand { background: rgba(31, 122, 58, 0.14); font-weight: 700; }
+.ums-ps-table tr.ums-ps-sum th, .ums-ps-table tr.ums-ps-sum td { background: #e7efe9; font-weight: 700; }
+.ums-ps-form input { width: 46px; padding: 1px 2px; border: 1px solid #cfd8d2; border-radius: 4px; font-size: 13px; text-align: center; -moz-appearance: textfield; }
+.ums-ps-form input::-webkit-outer-spin-button, .ums-ps-form input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+.ums-ps-form input:focus { border-color: #1f7a3a; outline: 2px solid rgba(31, 122, 58, 0.25); }

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Set Unit Duty</title>
+</head>
+<body>
+<!-- Set the duty personnel for a date (UnitDutyController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary" style="max-width: 640px">
+			<div class="card-header"><h3 class="card-title">Set Unit Duty</h3></div>
+			<form th:action="@{/unit-duty/edit}" method="post">
+				<div class="card-body">
+					<div class="form-group" style="max-width: 240px">
+						<label for="ud-date">Date<span class="required">*</span></label>
+						<input id="ud-date" type="date" name="date" class="form-control" required th:value="${day}"/>
+					</div>
+					<div class="form-group">
+						<label for="ud-officer">Duty Officer</label>
+						<input id="ud-officer" type="text" name="officer" maxlength="100" class="form-control" th:value="${duty.officer}" placeholder="e.g. Capt Rahman"/>
+					</div>
+					<div class="form-group">
+						<label for="ud-jco">Duty JCO</label>
+						<input id="ud-jco" type="text" name="jco" maxlength="100" class="form-control" th:value="${duty.jco}" placeholder="e.g. WO Karim"/>
+					</div>
+					<div class="form-group">
+						<label for="ud-nco">Duty NCO</label>
+						<input id="ud-nco" type="text" name="nco" maxlength="100" class="form-control" th:value="${duty.nco}" placeholder="e.g. Sgt Hasan"/>
+					</div>
+					<div class="form-group">
+						<label for="ud-clk">Duty Clk</label>
+						<input id="ud-clk" type="text" name="clk" maxlength="100" class="form-control" th:value="${duty.clk}" placeholder="e.g. Cpl Alam"/>
+					</div>
+					<div class="form-group">
+						<label for="ud-runner">Duty Runner</label>
+						<input id="ud-runner" type="text" name="runner" maxlength="100" class="form-control" th:value="${duty.runner}" placeholder="e.g. Snk Rahim"/>
+					</div>
+					<small class="text-muted">Rank and name. Leave every box empty and save to remove the duty for this date.</small>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/unit-duty(date=${day})}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

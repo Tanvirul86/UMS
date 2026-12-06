@@ -75,6 +75,7 @@
 								<label for="op-ret">Return by<span class="required">*</span></label>
 								<input id="op-ret" type="time" name="expectedReturn" class="form-control" required
 									   th:value="${expectedReturn != null} ? ${#temporals.format(expectedReturn, 'HH:mm')}"/>
+								<small id="op-duration" class="text-muted d-block"></small>
 								<small id="op-curfew" class="text-danger" hidden>Return is after curfew (22:00).</small>
 							</div>
 						</div>
@@ -99,7 +100,7 @@
 						</div>
 					</div>
 					<p class="text-muted small mb-0">Medical Emergency and Blood Donation are high priority; Family Meeting is medium.
-						The Adjt approves requests; one not approved before its return time expires.</p>
+						The Adjt, BSM, CSM or Coy Comd approves the request; one not approved before its return time expires.</p>
 				</div>
 				<div class="card-footer">
 					<button type="submit" class="btn btn-success">Submit request</button>
@@ -117,7 +118,16 @@
 			var other = document.getElementById('op-other');
 			var ret = document.getElementById('op-ret');
 			var curfew = document.getElementById('op-curfew');
+			var out = document.getElementById('op-out');
+			var duration = document.getElementById('op-duration');
 			function sync() {
+				var text = '';
+				if (out.value && ret.value && ret.value > out.value) {
+					var a = out.value.split(':'), b = ret.value.split(':');
+					var mins = (b[0] * 60 + +b[1]) - (a[0] * 60 + +a[1]), h = Math.floor(mins / 60), m = mins % 60;
+					text = 'Out for ' + (h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min');
+				}
+				duration.textContent = text;
 				var isOther = reason.value === 'Other';
 				wrap.hidden = !isOther;
 				other.required = isOther;
@@ -125,6 +135,7 @@
 			}
 			reason.addEventListener('change', sync);
 			ret.addEventListener('input', sync);
+			out.addEventListener('input', sync);
 			sync();
 		})();
 	</script>

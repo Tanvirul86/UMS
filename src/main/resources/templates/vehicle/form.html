@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Vehicle</title>
+</head>
+<body>
+<!-- Add or change a vehicle (VehicleController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary" style="max-width: 720px">
+			<div class="card-header"><h3 class="card-title" th:text="${vehicle.id == null} ? 'Add Vehicle' : 'Edit Vehicle'">Add Vehicle</h3></div>
+			<form th:action="@{/vehicle/save}" method="post">
+				<input type="hidden" name="id" th:value="${vehicle.id}"/>
+				<div class="card-body">
+					<div class="row">
+						<div class="col-md-6"><div class="form-group">
+							<label for="vh-reg">Reg No<span class="required">*</span></label>
+							<input id="vh-reg" name="regNo" maxlength="40" class="form-control" required th:value="${vehicle.regNo}" placeholder="e.g. BA-12-3456"/>
+						</div></div>
+						<div class="col-md-6"><div class="form-group">
+							<label for="vh-type">Type<span class="required">*</span></label>
+							<input id="vh-type" name="vehType" maxlength="60" class="form-control" required list="vh-types" th:value="${vehicle.vehType}" placeholder="e.g. Jeep"/>
+							<datalist id="vh-types"><option>Jeep</option><option>Pickup</option><option>Truck 3 Ton</option><option>Truck 5 Ton</option><option>Bus</option><option>Microbus</option><option>Ambulance</option><option>Motorcycle</option><option>Water Bowser</option></datalist>
+						</div></div>
+					</div>
+					<div class="row">
+						<div class="col-md-6"><div class="form-group">
+							<label for="vh-model">Make / Model</label>
+							<input id="vh-model" name="makeModel" maxlength="100" class="form-control" th:value="${vehicle.makeModel}" placeholder="e.g. Toyota Land Cruiser"/>
+						</div></div>
+						<div class="col-md-6"><div class="form-group">
+							<label for="vh-driver">Driver</label>
+							<input id="vh-driver" name="driver" maxlength="100" class="form-control" th:value="${vehicle.driver}" placeholder="e.g. Snk Rahim"/>
+						</div></div>
+					</div>
+					<div class="row">
+						<div class="col-md-6"><div class="form-group">
+							<label for="vh-status">Status</label>
+							<select id="vh-status" name="status" class="form-control">
+								<option th:each="s : ${statuses}" th:if="${s.name() != 'ON_DUTY' or vehicle.status == s}" th:value="${s}" th:text="${s.label}" th:selected="${vehicle.status == s}">Available</option>
+							</select>
+							<small class="text-muted">On Duty is set by the trips.</small>
+						</div></div>
+						<div class="col-md-6"><div class="form-group">
+							<label for="vh-remarks">Remarks</label>
+							<input id="vh-remarks" name="remarks" maxlength="300" class="form-control" th:value="${vehicle.remarks}"/>
+						</div></div>
+					</div>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/vehicle}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

@@ -1,7 +1,5 @@
 package ums.model;
 
-import ums.service.EventUpdateParser;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,15 +15,10 @@ public class DashboardStats {
     private double presentPercent;
     private long manpowerAuth;
     private long manpowerHeld;
-    private final List<Segment> strength = new ArrayList<>();
     private final List<Duty> duties = new ArrayList<>();
 
-    /** Today's Event Update: whether one was posted, its events, and who posted it. */
-    private boolean eventPosted;
-    private List<EventUpdateParser.Event> events = new ArrayList<>();
-    private String eventRaw;
-    private String eventUpdatedBy;
-    private LocalDateTime eventUpdatedAt;
+    /** The next important events, soonest first (Upcoming Imp Events card). */
+    private final List<Upcoming> upcoming = new ArrayList<>();
 
     /** Today's Daily Orders Part-1: whether posted, the text as safe HTML (DailyOrderService.toHtml), and who posted it. */
     private boolean orderPosted;
@@ -45,7 +38,12 @@ public class DashboardStats {
     public LocalDateTime getOrderUpdatedAt() { return orderUpdatedAt; }
     public void setOrderUpdatedAt(LocalDateTime orderUpdatedAt) { this.orderUpdatedAt = orderUpdatedAt; }
 
-    /** Sum of the Unit Strength categories (centre of the donut). */
+    /** Unit Strength views for the card's filter: the battalion first, then each company / section. */
+    private final List<StrengthView> strengthViews = new ArrayList<>();
+
+    public List<StrengthView> getStrengthViews() { return strengthViews; }
+
+    /** Sum of the battalion's Unit Strength categories. */
     public long getTotalPersonnel() { return totalPersonnel; }
     public void setTotalPersonnel(long totalPersonnel) { this.totalPersonnel = totalPersonnel; }
 
@@ -56,6 +54,12 @@ public class DashboardStats {
     /** Strength held (on the posted strength). */
     public long getManpowerHeld() { return manpowerHeld; }
     public void setManpowerHeld(long manpowerHeld) { this.manpowerHeld = manpowerHeld; }
+
+    /** True when Held / Present come from today's parade state (not the defaults in application.yml). */
+    private boolean fromParadeState;
+
+    public boolean isFromParadeState() { return fromParadeState; }
+    public void setFromParadeState(boolean fromParadeState) { this.fromParadeState = fromParadeState; }
 
     /** Held but not present. */
     public long getManpowerAbsent() { return Math.max(0, manpowerHeld - presentToday); }
@@ -72,27 +76,16 @@ public class DashboardStats {
         return (rounded == Math.rint(rounded) ? String.valueOf((long) rounded) : String.valueOf(rounded)) + "%";
     }
 
-    /** Unit strength by category, in legend order. */
-    public List<Segment> getStrength() { return strength; }
-
-    /** Unit Duty card: Duty Officer / JCO / NCO. */
+    /** Unit Duty card: Duty Officer / JCO / NCO / Clk / Runner for today. */
     public List<Duty> getDuties() { return duties; }
 
-    public boolean isEventPosted() { return eventPosted; }
-    public void setEventPosted(boolean eventPosted) { this.eventPosted = eventPosted; }
+    /** Whether today's duty has been set on the Unit Duty page. */
+    private boolean dutyPosted;
 
-    public List<EventUpdateParser.Event> getEvents() { return events; }
-    public void setEvents(List<EventUpdateParser.Event> events) { this.events = events; }
+    public boolean isDutyPosted() { return dutyPosted; }
+    public void setDutyPosted(boolean dutyPosted) { this.dutyPosted = dutyPosted; }
 
-    /** The posted text, shown as it is when no numbered events could be read from it. */
-    public String getEventRaw() { return eventRaw; }
-    public void setEventRaw(String eventRaw) { this.eventRaw = eventRaw; }
-
-    public String getEventUpdatedBy() { return eventUpdatedBy; }
-    public void setEventUpdatedBy(String eventUpdatedBy) { this.eventUpdatedBy = eventUpdatedBy; }
-
-    public LocalDateTime getEventUpdatedAt() { return eventUpdatedAt; }
-    public void setEventUpdatedAt(LocalDateTime eventUpdatedAt) { this.eventUpdatedAt = eventUpdatedAt; }
+    public List<Upcoming> getUpcoming() { return upcoming; }
 
     /** One slice of the Unit Strength donut. dash/offset are percentages of the ring (pathLength = 100). */
     public static class Segment {
@@ -115,6 +108,60 @@ public class DashboardStats {
         public void setDash(double dash) { this.dash = dash; }
         public double getOffset() { return offset; }
         public void setOffset(double offset) { this.offset = offset; }
+    }
+
+    /** Unit Strength of one choice in the card's filter (battalion, or a company / section). */
+    public static class StrengthView {
+        private final String key;
+        private final String label;
+        private final boolean configured;
+        private final long total;
+        private final List<Segment> segments;
+
+        public StrengthView(String key, String label, boolean configured, long total, List<Segment> segments) {
+            this.key = key;
+            this.label = label;
+            this.configured = configured;
+            this.total = total;
+            this.segments = segments;
+        }
+
+        /** "bn", "radio", "op", "hq" or "eme". */
+        public String getKey() { return key; }
+        public String getLabel() { return label; }
+        /** False when no numbers are set for it in application.yml yet. */
+        public boolean isConfigured() { return configured; }
+        public long getTotal() { return total; }
+        public List<Segment> getSegments() { return segments; }
+    }
+
+    /** One row of the Upcoming Imp Events card. */
+    public static class Upcoming {
+        private final String title, day, month, dateLabel, when, time, venue;
+        private final boolean today;
+
+        public Upcoming(String title, String day, String month, String dateLabel, String when, String time, String venue, boolean today) {
+            this.title = title;
+            this.day = day;
+            this.month = month;
+            this.dateLabel = dateLabel;
+            this.when = when;
+            this.time = time;
+            this.venue = venue;
+            this.today = today;
+        }
+
+        public String getTitle() { return title; }
+        /** "16" and "Dec" for the date tile. */
+        public String getDay() { return day; }
+        public String getMonth() { return month; }
+        /** "16 Dec 2026, Wed". */
+        public String getDateLabel() { return dateLabel; }
+        /** "Today", "Tomorrow", "in 10 days". */
+        public String getWhen() { return when; }
+        public String getTime() { return time; }
+        public String getVenue() { return venue; }
+        public boolean isToday() { return today; }
     }
 
     /** One row of the Unit Duty card. */

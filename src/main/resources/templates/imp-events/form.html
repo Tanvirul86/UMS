@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Imp Event</title>
+</head>
+<body>
+<!-- Add or change an important event (ImpEventController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary" style="max-width: 640px">
+			<div class="card-header"><h3 class="card-title" th:text="${event.id == null} ? 'Add Event' : 'Edit Event'">Add Event</h3></div>
+			<form th:action="@{/imp-events/save}" method="post">
+				<input type="hidden" name="id" th:value="${event.id}"/>
+				<div class="card-body">
+					<div class="form-group">
+						<label for="ie-title">Event<span class="required">*</span></label>
+						<input id="ie-title" type="text" name="title" maxlength="200" class="form-control" required
+							   th:value="${event.title}" placeholder="e.g. Coord Conf"/>
+					</div>
+					<div class="row">
+						<div class="col-md-5">
+							<div class="form-group">
+								<label for="ie-date">Date<span class="required">*</span></label>
+								<input id="ie-date" type="date" name="eventDate" class="form-control" required th:value="${event.eventDate}"/>
+							</div>
+						</div>
+						<div class="col-md-7">
+							<div class="form-group">
+								<label for="ie-time">Time</label>
+								<input id="ie-time" type="text" name="eventTime" maxlength="40" class="form-control"
+									   th:value="${event.eventTime}" placeholder="e.g. 1000 hrs"/>
+							</div>
+						</div>
+					</div>
+					<div class="form-group">
+						<label for="ie-venue">Venue</label>
+						<input id="ie-venue" type="text" name="venue" maxlength="150" class="form-control"
+							   th:value="${event.venue}" placeholder="e.g. Offrs Mess C"/>
+					</div>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/imp-events}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

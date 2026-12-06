@@ -53,18 +53,6 @@ ums:
     auth: 447
     held: 406
     present: 270
-    # Unit Strength (By Category). Leave "ors" out to use Held minus the other categories.
-    strength:
-      officers: 17
-      jcos: 19
-      nce: 9
-      ncu: 3
-
-  # Unit Duty card on the dashboard (today's duty personnel).
-  duty:
-    officer: Capt Tanvir
-    jco: WO Golam Nobi
-    nco: Sgt Atik
 
 
 

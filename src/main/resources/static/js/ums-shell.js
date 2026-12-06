@@ -1,15 +1,7 @@
-/* UMS shell (loaded on every page by main.html): today's date in the top bar, the active menu entry (sidebar,
-   top menu or the user menu under My Profile), the module sections of the user menu, and the top menu's "More". */
+/* UMS shell (loaded on every page by main.html): the active menu entry (sidebar, top menu or the user menu under
+   My Profile), the module sections of the user menu, and keeping the top menu on one line. */
 (function () {
     'use strict';
-
-    // "04 Dec 2026, Fri" in the browser's time zone (the server-rendered text is only a fallback)
-    var today = document.getElementById('ums-today');
-    if (today) {
-        var d = new Date();
-        today.textContent = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
-            ', ' + d.toLocaleDateString('en-GB', { weekday: 'short' });
-    }
 
     // ------------------------------------------------------------ user menu: module sections under My Profile
     // A section opens and closes in place. The click must not reach Bootstrap, which would close the dropdown.
@@ -111,45 +103,42 @@
         }
     }
 
-    // ------------------------------------------------------------ top menu: what does not fit goes under More
+    // ------------------------------------------------------------ bell: refresh the unread count every minute
+    var bell = document.getElementById('ums-bell');
+    var bellCount = bell ? bell.querySelector('.ums-bell-count') : null;
+    if (bell && bellCount && window.fetch) {
+        window.setInterval(function () {
+            fetch(bell.getAttribute('data-count-url'), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    if (!data || typeof data.unread !== 'number') return;
+                    bellCount.textContent = data.unread > 99 ? '99+' : String(data.unread);
+                    bellCount.hidden = data.unread === 0;
+                    bell.title = data.unread ? data.unread + ' unread notifications' : 'No new notifications';
+                })
+                .catch(function () { /* offline or signed out: keep the last count */ });
+        }, 60000);
+    }
+
+    // ------------------------------------------------------------ top menu: always one line
+    // Every menu stays visible. When they do not fit, step by step: hide the menu icons, and as a last resort
+    // let the menu scroll sideways (ums-shell.css: .ums-tb-compact / .ums-tb-scroll).
     var topnav = document.getElementById('ums-topnav');
-    var more = topnav ? topnav.querySelector('.ums-tn-more') : null;
-    if (!more) {
+    var topbar = topnav ? topnav.closest('.ums-topbar') : null;
+    if (!topbar) {
         return;
     }
-    var topbar = topnav.closest('.ums-topbar');
-    var items = [].slice.call(topnav.querySelectorAll('.ums-tn-item'));
-    var sections = [].slice.call(more.querySelectorAll('.ums-tn-more-sec'));
+    var steps = ['ums-tb-compact', 'ums-tb-scroll'];
 
-    function fits(element) {
-        return element.getBoundingClientRect().right <= topnav.getBoundingClientRect().right + 0.5;
+    function fits() {
+        return topnav.scrollWidth <= topnav.clientWidth + 1;
     }
 
     function fitTopnav() {
-        items.forEach(function (item) { item.classList.remove('ums-tn-off'); });
-        more.classList.add('ums-tn-off');
-        topbar.classList.remove('ums-tb-tight');
-        var hidden = {};
-        if (items.length && !fits(items[items.length - 1])) {
-            more.classList.remove('ums-tn-off');
-            for (var i = items.length - 1; i >= 0 && !fits(more); i--) {
-                items[i].classList.add('ums-tn-off');
-                hidden[items[i].getAttribute('data-tn')] = items[i];
-            }
-            if (!fits(more)) {
-                topbar.classList.add('ums-tb-tight'); // no room even for More: hide the date
-            }
+        steps.forEach(function (step) { topbar.classList.remove(step); });
+        for (var i = 0; i < steps.length && !fits(); i++) {
+            topbar.classList.add(steps[i]);
         }
-        var currentHidden = false;
-        sections.forEach(function (section) {
-            var item = hidden[section.getAttribute('data-tn')];
-            section.hidden = !item;
-            if (item && item.classList.contains('is-current')) {
-                currentHidden = true;
-            }
-        });
-        more.classList.toggle('is-current', currentHidden);
-        topnav.classList.add('is-fitted');
     }
 
     var pending = false;
@@ -163,7 +152,7 @@
         }
     }
     fitTopnav();
-    // the top bar changes size with the window and when the sidebar is shown or hidden
+    // the space changes with the window width and when the sidebar is shown or hidden
     if (window.ResizeObserver) {
         new ResizeObserver(scheduleFit).observe(topbar);
     } else {

@@ -120,6 +120,15 @@ public class OutPass {
         return isOverdue(now) ? java.time.Duration.between(LocalDateTime.of(outDate, expectedReturn), now).toMinutes() : 0;
     }
 
+    /** How long the member is out, e.g. "3 h 30 min" or "45 min". */
+    public String getDurationLabel() {
+        if (outTime == null || expectedReturn == null) return "";
+        long minutes = java.time.Duration.between(outTime, expectedReturn).toMinutes();
+        if (minutes <= 0) return "";
+        long h = minutes / 60, m = minutes % 60;
+        return h == 0 ? m + " min" : (m == 0 ? h + " h" : h + " h " + m + " min");
+    }
+
     public String getDisplayName() {
         return requesterRank == null || requesterRank.isBlank() ? requesterName : requesterRank + " " + requesterName;
     }

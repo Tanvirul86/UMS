@@ -152,29 +152,70 @@ public class  Home extends Collective {
     }
 
 
+    /**
+     * First-login profile page (/redirect) submit. Saves the profile fields; when a password is entered it must be
+     * correct (old) and confirmed, at least 6 characters. Photo and signature are optional. On success the user goes
+     * to the dashboard; once the password has been changed the page no longer opens after login.
+     */
     @RequestMapping(value = "/password", method = RequestMethod.POST)
-    public String password(@ModelAttribute("AuthUser") AuthUser authUser, HttpSession session) {
-        try {
-                if(authUser.getSignature()!=""){
-                    AuthUser auth = this.authUserService.findById(new Long(session.getAttribute("userId").toString()));
-                    auth.setBaNo(authUser.getBaNo());
-                    auth.setRankId(authUser.getRankId());
-                    auth.setFullName(authUser.getFullName());
-                    auth.setPhotos(authUser.getPhotos());
-                    auth.setSignature(authUser.getSignature());
+    public String password(@ModelAttribute("AuthUser") AuthUser authUser, Model model, HttpSession session) {
+        Object userId = session.getAttribute("userId");
+        if (userId == null) {
+            return "redirect:/login";
+        }
+        AuthUser auth = this.authUserService.findById(Long.valueOf(userId.toString()));
 
-                    if (BCrypt.checkpw(authUser.getOldPassword(),auth.getPassword())) {
-                        if (authUser.getPassword().equals(authUser.getRePassword())){
-                            auth.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
-                            this.authUserService.save(auth);
-                        }
-                    }
+        String oldPassword = authUser.getOldPassword();
+        String newPassword = authUser.getPassword();
+        String rePassword = authUser.getRePassword();
+        boolean changePassword = hasText(oldPassword) || hasText(newPassword) || hasText(rePassword);
+        String error = null;
+        if (!hasText(authUser.getFullName())) {
+            error = "Enter your name.";
+        } else if (changePassword) {
+            if (!hasText(oldPassword) || !BCrypt.checkpw(oldPassword, auth.getPassword())) {
+                error = "The old password is not correct.";
+            } else if (!hasText(newPassword) || newPassword.length() < 6) {
+                error = "The new password must be at least 6 characters.";
+            } else if (!newPassword.equals(rePassword)) {
+                error = "The new password and the confirmation do not match.";
+            } else if (newPassword.equals(oldPassword)) {
+                error = "Choose a new password that is different from the old one.";
+            }
+        }
+        if (error != null) {
+            authUser.setId(auth.getId());
+            authUser.setOldPassword("");
+            authUser.setPassword("");
+            authUser.setRePassword("");
+            model.addAttribute("AuthUser", authUser);
+            model.addAttribute("RankList", this.rankService.findAll());
+            model.addAttribute("mode", "password");
+            Message(error, false, model);
+            return "password";
+        }
 
-                    return "login";
-                }
+        if (hasText(authUser.getBaNo())) auth.setBaNo(authUser.getBaNo().trim());
+        if (authUser.getRankId() != null) auth.setRankId(authUser.getRankId());
+        auth.setFullName(authUser.getFullName().trim());
+        if (hasText(authUser.getPhotos())) auth.setPhotos(authUser.getPhotos());
+        if (hasText(authUser.getSignature())) auth.setSignature(authUser.getSignature());
+        if (changePassword) {
+            auth.setPassword(new BCryptPasswordEncoder().encode(newPassword));
+            if (auth.getSignature() == null) {
+                auth.setSignature(""); // marks the first-login step as done (AuthenticationSuccessHandlerImpl)
+            }
+        }
+        this.authUserService.save(auth);
 
-        } catch (Exception ex) {  }
-        return "login";
+        session.setAttribute("userName", auth.getFullName());
+        session.setAttribute("photos", auth.getPhotos());
+        session.setAttribute("userRank", dashboardService.rankLabel(auth.getRankId()));
+        return "redirect:/main";
+    }
+
+    private static boolean hasText(String s) {
+        return s != null && !s.trim().isEmpty();
     }
 
 
