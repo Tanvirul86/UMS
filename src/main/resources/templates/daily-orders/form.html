@@ -1,34 +1,115 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
 <head>
-	<title>Post Daily Orders</title>
+	<title>Daily Orders Part-1</title>
 </head>
 <body>
-<!-- Paste the CO's Daily Orders Part-1 (DailyOrderController.save) -->
+<!-- Write the Daily Orders Part-1 in the paper's format (DailyOrderController.save; fields read by DailyOrderService.fromForm) -->
 <div layout:fragment="content">
 	<div class="col-md-12">
 		<div th:if="${error != null}" class="alert alert-danger">
 			<a href="#" class="close" data-dismiss="alert">&times;</a>
 			<strong th:text="${error}">Error</strong>
 		</div>
-		<div class="card card-primary">
-			<div class="card-header"><h3 class="card-title">Post Daily Orders Part-1</h3></div>
+		<div class="card card-primary ums-do-form">
+			<div class="card-header"><h3 class="card-title">দৈনিক আদেশাবলী ১ম খন্ড</h3></div>
 			<form th:action="@{/daily-orders/edit}" method="post">
 				<div class="card-body">
-					<div class="form-group" style="max-width: 240px">
-						<label for="do-date">Date<span class="required">*</span></label>
-						<input id="do-date" type="date" name="date" class="form-control" required th:value="${day}"/>
+					<div class="alert alert-info py-2" th:if="${isNew}">
+						New order: the header, signature, next issue no / serial and the duty already detailed for the coming days
+						are taken from the last order. Check them before saving.
+					</div>
+
+					<h5 class="ums-do-sec">Header</h5>
+					<div class="form-row">
+						<div class="form-group col-md-3">
+							<label for="do-date">তারিখ (Date)<span class="required">*</span></label>
+							<input id="do-date" type="date" name="date" class="form-control" required th:value="${day}"/>
+						</div>
+						<div class="form-group col-md-3">
+							<label for="do-issue">প্রকাশনার সংখ্যা</label>
+							<input id="do-issue" type="text" name="issueNo" maxlength="20" class="form-control" th:value="${order.issueNo}" placeholder="২২১"/>
+						</div>
+						<div class="form-group col-md-6">
+							<label for="do-place">স্থান</label>
+							<input id="do-place" type="text" name="place" maxlength="200" class="form-control" th:value="${order.place}" placeholder="সেনানিবাস"/>
+						</div>
 					</div>
 					<div class="form-group">
-						<label for="do-text">CO's orders</label>
-						<textarea id="do-text" name="text" class="form-control" rows="22" maxlength="30000"
-								  style="font-family: Consolas, 'Courier New', monospace; font-size: 14px"
-								  placeholder="Paste the Daily Orders Part-1 here." th:text="${text}"></textarea>
-						<small class="text-muted">
-							Shown as it is pasted, line by line. Text between stars (<code>*Orders*</code>) is shown in bold.
-							Clear the box and save to remove the orders for this date.
-						</small>
+						<label for="do-header">আদেশক্রমে (CO line)</label>
+						<input id="do-header" type="text" name="headerLine" maxlength="500" class="form-control" th:value="${order.headerLine}"
+							   placeholder="বিএ-xxxx পদবী নাম, ..., অধিনায়ক, ১০ সিগন্যাল ব্যাটালিয়ন"/>
 					</div>
+
+					<h5 class="ums-do-sec">পাহারা এবং কর্তব্য</h5>
+					<div class="form-group" style="max-width: 200px">
+						<label for="do-dserial">ক্রমিক</label>
+						<input id="do-dserial" type="text" name="dutySerial" maxlength="20" class="form-control" th:value="${order.dutySerial}" placeholder="১২৬৭"/>
+					</div>
+					<div class="table-responsive">
+						<table class="table table-sm table-bordered ums-no-pager ums-do-dform">
+							<thead>
+							<tr><th style="width: 200px">কর্তব্য</th><th style="width: 170px">তারিখ</th><th style="width: 200px">পদবী</th><th>নাম</th></tr>
+							</thead>
+							<tbody>
+							<th:block th:each="c : ${categories}">
+								<tr th:each="d, st : ${order.dutyRows(c[0])}">
+									<th th:if="${st.first}" th:rowspan="${st.size}" th:text="${c[1]}">কর্তব্যরত অফিসার</th>
+									<td><input type="date" class="form-control form-control-sm" th:name="|duty.${c[0]}.${st.index}.date|" th:value="${d.dutyDate}"/></td>
+									<td><input type="text" class="form-control form-control-sm" maxlength="100" th:name="|duty.${c[0]}.${st.index}.rank|" th:value="${d.rankLabel}"/></td>
+									<td><input type="text" class="form-control form-control-sm" maxlength="200" th:name="|duty.${c[0]}.${st.index}.name|" th:value="${d.name}"/></td>
+								</tr>
+							</th:block>
+							</tbody>
+						</table>
+					</div>
+
+					<h5 class="ums-do-sec">অনুচ্ছেদ (Paragraphs)</h5>
+					<p class="text-muted small">
+						For a table, write each row on its own line between bars, first row is the header:
+						<code>| ক্রমিক | নাম | পদোন্নতি |</code>. Text between stars (<code>*text*</code>) is bold.
+						A paragraph with no heading and no text is dropped.
+					</p>
+					<div id="do-paras">
+						<div class="ums-do-pform" th:each="p : ${order.paras}">
+							<div class="form-row">
+								<div class="form-group col-md-2">
+									<label>ক্রমিক</label>
+									<input type="text" name="paraSerial" maxlength="20" class="form-control do-serial" th:value="${p.serialNo}"/>
+								</div>
+								<div class="form-group col-md-7">
+									<label>শিরোনাম</label>
+									<input type="text" name="paraHeading" maxlength="300" class="form-control" th:value="${p.heading}"/>
+								</div>
+								<div class="form-group col-md-3 text-right ums-do-pbtns">
+									<button type="button" class="btn btn-sm btn-outline-secondary" data-act="up" title="Move up"><i class="fas fa-arrow-up"></i></button>
+									<button type="button" class="btn btn-sm btn-outline-secondary" data-act="down" title="Move down"><i class="fas fa-arrow-down"></i></button>
+									<button type="button" class="btn btn-sm btn-outline-danger" data-act="del" title="Remove"><i class="fas fa-trash"></i></button>
+								</div>
+							</div>
+							<div class="form-group">
+								<textarea name="paraBody" class="form-control" rows="4" th:text="${p.body}"></textarea>
+							</div>
+						</div>
+					</div>
+					<button type="button" class="btn btn-sm btn-success" id="do-add"><i class="fas fa-plus"></i> Add paragraph</button>
+
+					<h5 class="ums-do-sec mt-4">স্বাক্ষর (Signature)</h5>
+					<div class="form-row">
+						<div class="form-group col-md-5">
+							<label for="do-sname">নাম</label>
+							<input id="do-sname" type="text" name="signName" maxlength="200" class="form-control" th:value="${order.signName}"/>
+						</div>
+						<div class="form-group col-md-3">
+							<label for="do-srank">পদবী</label>
+							<input id="do-srank" type="text" name="signRank" maxlength="100" class="form-control" th:value="${order.signRank}" placeholder="ক্যাপ্টেন"/>
+						</div>
+						<div class="form-group col-md-4">
+							<label for="do-sappt">নিয়োগ</label>
+							<input id="do-sappt" type="text" name="signAppt" maxlength="100" class="form-control" th:value="${order.signAppt}" placeholder="এ্যাডজুটেন্ট"/>
+						</div>
+					</div>
+					<small class="text-muted">Empty the duty roster and every paragraph, then save, to remove the order for this date.</small>
 				</div>
 				<div class="card-footer">
 					<button type="submit" class="btn btn-success">Save</button>
@@ -37,6 +118,40 @@
 			</form>
 		</div>
 	</div>
+	<script>
+		(function () {
+			var box = document.getElementById('do-paras');
+			var bn = '০১২৩৪৫৬৭৮৯';
+			function num(s) {
+				var d = (s || '').replace(/[০-৯]/g, function (c) { return bn.indexOf(c); }).replace(/\D/g, '');
+				return d ? parseInt(d, 10) : null;
+			}
+			function toBn(n) { return String(n).replace(/\d/g, function (c) { return bn[c]; }); }
+			document.getElementById('do-add').addEventListener('click', function () {
+				var items = box.querySelectorAll('.ums-do-pform');
+				var last = items[items.length - 1];
+				var copy = last.cloneNode(true);
+				copy.querySelectorAll('input, textarea').forEach(function (f) { f.value = ''; });
+				var n = num(last.querySelector('.do-serial').value);
+				if (n == null && items.length === 1) n = num(document.getElementById('do-dserial').value);
+				if (n != null) copy.querySelector('.do-serial').value = toBn(n + 1);
+				box.appendChild(copy);
+				copy.querySelector('input[name=paraHeading]').focus();
+			});
+			box.addEventListener('click', function (e) {
+				var btn = e.target.closest('[data-act]');
+				if (!btn) return;
+				var item = btn.closest('.ums-do-pform');
+				var act = btn.getAttribute('data-act');
+				if (act === 'up' && item.previousElementSibling) box.insertBefore(item, item.previousElementSibling);
+				if (act === 'down' && item.nextElementSibling) box.insertBefore(item.nextElementSibling, item);
+				if (act === 'del') {
+					if (box.querySelectorAll('.ums-do-pform').length > 1) item.remove();
+					else item.querySelectorAll('input, textarea').forEach(function (f) { f.value = ''; });
+				}
+			});
+		})();
+	</script>
 </div>
 </body>
 </html>

@@ -4,7 +4,7 @@
 	<title>Daily Orders Part-1</title>
 </head>
 <body>
-<!-- Daily Orders Part-1 for one date (DailyOrderController.index). orderHtml is escaped text with *bold* / _italic_ only. -->
+<!-- Daily Orders Part-1 for one date (DailyOrderController.index). Structured orders render from DailyOrder; old pasted ones from orderHtml (escaped). -->
 <div class="right_col" role="main" layout:fragment="content">
 	<section class="content">
 		<div class="container-fluid">
@@ -23,11 +23,12 @@
 							<strong th:text="${flash}">Saved</strong>
 						</div>
 						<div class="card-body">
-							<form class="form-inline mb-3" th:action="@{/daily-orders}" method="get">
+							<form class="form-inline mb-3 ums-no-print" th:action="@{/daily-orders}" method="get">
 								<label class="mr-2" for="do-date">Date</label>
 								<input id="do-date" type="date" name="date" class="form-control form-control-sm mr-2" th:value="${day}"/>
 								<button type="submit" class="btn btn-sm btn-success mr-2">Show</button>
-								<a class="btn btn-sm btn-secondary" th:href="@{/daily-orders}">Today</a>
+								<a class="btn btn-sm btn-secondary mr-2" th:href="@{/daily-orders}">Today</a>
+								<button type="button" class="btn btn-sm btn-outline-dark" th:if="${order != null}" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
 							</form>
 
 							<div th:if="${order == null}" class="text-muted">
@@ -36,14 +37,62 @@
 							</div>
 
 							<th:block th:if="${order != null}">
-								<div class="ums-do-text" th:utext="${orderHtml}">Orders</div>
-								<p class="text-muted small mt-3 mb-0" th:if="${order.updatedByName != null}"
+								<div class="ums-do-sheet" th:if="${order.structured}">
+									<div class="ums-do-title">
+										<div class="ums-do-u"><b>দৈনিক আদেশাবলী ১ম খন্ড</b></div>
+										<div class="ums-do-u">আদেশক্রমে</div>
+										<div class="ums-do-u" th:if="${order.headerLine != null}"><b th:text="${order.headerLine}">CO</b></div>
+									</div>
+									<table class="ums-do-head">
+										<tr>
+											<td>ক্রমিক</td>
+											<td>প্রকাশনার সংখ্যাঃ <span th:text="${order.issueLabel}">২২১</span></td>
+											<td>তারিখঃ <span th:text="${order.dateLabel}">০২ ডিসেম্বর ২০২৬</span></td>
+											<td>স্থানঃ <span th:text="${order.place}">সেনানিবাস</span></td>
+										</tr>
+									</table>
+
+									<div class="ums-do-para" th:if="${order.hasDuty}">
+										<span class="ums-do-sn" th:text="${order.dutySerialLabel != null} ? ${order.dutySerialLabel} + '।' : ''">১২৬৭।</span>
+										<div class="ums-do-pbody">
+											<div class="ums-do-h">পাহারা এবং কর্তব্য</div>
+											<th:block th:each="c : ${categories}" th:with="rows=${order.dutyRows(c[0])}">
+												<th:block th:if="${!#lists.isEmpty(rows)}">
+													<div class="ums-do-h ums-do-sub" th:text="${c[1]} + '।'">কর্তব্যরত অফিসার।</div>
+													<table class="ums-do-duty">
+														<tr th:each="d : ${rows}" th:if="${d.filled}">
+															<td th:text="${d.dateLabel}">০৩ ডিসেম্বর ২০২৬</td>
+															<td th:text="${d.rankLabel}">ক্যাপ্টেন</td>
+															<td th:text="${d.name}">নাম</td>
+														</tr>
+													</table>
+												</th:block>
+											</th:block>
+										</div>
+									</div>
+
+									<div class="ums-do-para" th:each="p : ${order.paras}">
+										<span class="ums-do-sn" th:text="${p.serialLabel != null} ? ${p.serialLabel} + '।' : ''">১২৬৮।</span>
+										<div class="ums-do-pbody">
+											<span class="ums-do-h" th:if="${p.heading != null}" th:text="${p.heading} + '।'">শিরোনাম।</span>
+											<div th:utext="${p.bodyHtml}">Text</div>
+										</div>
+									</div>
+
+									<div class="ums-do-sign" th:if="${order.signName != null or order.signRank != null}">
+										<div th:text="${order.signName}">নাম</div>
+										<div th:text="${order.signRank}">ক্যাপ্টেন</div>
+										<div th:text="${order.signAppt}">এ্যাডজুটেন্ট</div>
+									</div>
+								</div>
+								<div class="ums-do-text" th:unless="${order.structured}" th:utext="${orderHtml}">Orders</div>
+								<p class="text-muted small mt-3 mb-0 ums-no-print" th:if="${order.updatedByName != null}"
 								   th:text="'Updated by ' + ${order.updatedByName} + ', ' + ${#temporals.format(order.updatedAt, 'dd MMM yyyy HH:mm')}">Updated by</p>
 							</th:block>
 						</div>
 					</div>
 				</div>
-				<div class="col-lg-3">
+				<div class="col-lg-3 ums-no-print">
 					<div class="card">
 						<div class="card-header"><h3 class="custom-title">Previous days</h3></div>
 						<div class="card-body p-0">

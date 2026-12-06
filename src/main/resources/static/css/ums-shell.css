@@ -1094,3 +1094,36 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 .ums-ps-form input { width: 46px; padding: 1px 2px; border: 1px solid #cfd8d2; border-radius: 4px; font-size: 13px; text-align: center; -moz-appearance: textfield; }
 .ums-ps-form input::-webkit-outer-spin-button, .ums-ps-form input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
 .ums-ps-form input:focus { border-color: #1f7a3a; outline: 2px solid rgba(31, 122, 58, 0.25); }
+
+/* ===== Daily Orders Part-1: paper-style sheet (daily-orders/index.html) and form ===== */
+.ums-do-sheet { max-width: 900px; margin: 0 auto; padding: 22px 30px; background: #fff; color: #111; border: 1px solid #dcdcdc; font-size: 15px; line-height: 1.6; }
+.ums-do-title { text-align: center; margin-bottom: 8px; }
+.ums-do-u { text-decoration: underline; }
+.ums-do-head { width: 100%; margin: 6px 0 14px; border-collapse: collapse; }
+.ums-do-head td { border: 1px solid #333; padding: 2px 8px; }
+.ums-do-head td:first-child { width: 70px; }
+.ums-do-para { display: flex; gap: 10px; margin-bottom: 10px; }
+.ums-do-sn { flex: none; width: 58px; }
+.ums-do-pbody { flex: 1; min-width: 0; }
+.ums-do-h { font-weight: 700; text-decoration: underline; }
+.ums-do-sub { margin-top: 4px; }
+.ums-do-p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ums-do-pbody .ums-do-h + div > .ums-do-p:first-child { display: inline; }
+.ums-do-duty { margin: 0 0 4px; border-collapse: collapse; width: 100%; }
+.ums-do-duty td { padding: 1px 8px 1px 0; vertical-align: top; }
+.ums-do-duty td:first-child { width: 34%; }
+.ums-do-duty td:nth-child(2) { width: 28%; }
+.ums-do-table { margin: 6px 0; border-collapse: collapse; }
+.ums-do-table th, .ums-do-table td { border: 1px solid #333; padding: 2px 10px; }
+.ums-do-table th { text-align: center; font-weight: 600; }
+.ums-do-sign { margin: 34px 0 0 auto; width: 260px; }
+.ums-do-sec { margin: 18px 0 10px; padding-bottom: 4px; border-bottom: 1px solid #e3e3e3; font-weight: 600; }
+.ums-do-dform th, .ums-do-dform td { vertical-align: middle; }
+.ums-do-pform { padding: 10px 12px 2px; margin-bottom: 10px; border: 1px solid #e3e3e3; border-radius: 4px; background: #fafafa; }
+.ums-do-pbtns { padding-top: 30px; }
+@media print {
+    .main-header, .main-sidebar, .main-footer, .ums-no-print, .card-header, .alert { display: none !important; }
+    .content-wrapper { margin: 0 !important; }
+    .card { border: 0; box-shadow: none; }
+    .ums-do-sheet { border: 0; padding: 0; max-width: none; }
+}
