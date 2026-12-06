@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+    <head>
+        <title>User Profile</title>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <div class="col-md-12">
+                <div class="ums-form-card">
+                    <!-- general form elements -->
+                    <div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'}" >
+                        <a href="#" class="close" data-dismiss="alert">&times;</a>
+                        <strong th:text="${msg.message}"></strong>
+                    </div>
+                    <div class="card card-primary">
+                        <div class="card-header">
+                            <h3 class="card-title" th:if="${mode=='create'}">Create New User</h3>
+                            <h3 class="card-title" th:if="${mode=='edit'}">Update User</h3>
+                        </div>
+                        <!-- form start -->
+                        <form th:action="@{/profile/}+${mode}" th:object="${AuthUser}" method="POST" autocomplete="off">
+                            <input type="hidden" th:field="*{id}"/>
+                            <div class="card-body">
+
+                                <div class="ums-form-section">
+                                    <div class="ums-section-title">Account Credentials</div>
+
+                                    <div class="col-md-12">
+                                        <div class="form-group">
+                                            <label>User Name<span class="required">*</span></label>
+                                            <input type="text" class="form-control" tabindex="3" th:field="*{username}"  placeholder="Enter Your User Name" required="required"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Password<span th:if="${mode=='create'}" class="required">*</span></label>
+                                            <input type="password" th:if="${mode=='create'}"  class="form-control" tabindex="5" required="required" th:field="*{password}"  placeholder="Enter Your Password" AUTOCOMPLETE="off"/>
+                                            <input type="password" th:if="${mode=='edit'}" class="form-control" tabindex="5" th:field="*{password}"  placeholder="Enter Your Password" AUTOCOMPLETE="off"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Confirm Password<span class="required" th:if="${mode=='create'}">*</span></label>
+                                            <input type="password" th:if="${mode=='create'}" class="form-control" required="required" tabindex="6" th:field="*{rePassword}"  placeholder="Enter Your Confirm Password" AUTOCOMPLETE="off"/>
+                                            <input type="password" th:if="${mode=='edit'}" class="form-control" tabindex="6" th:field="*{rePassword}"  placeholder="Enter Your Confirm Password" AUTOCOMPLETE="off"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="ums-form-section">
+                                    <div class="ums-section-title">Personal Details</div>
+
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Full Name<span class="required">*</span></label>
+                                            <input type="text" class="form-control" tabindex="4" th:field="*{fullName}" placeholder="Enter Your Full Name" required="required" autocomplete="off"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Email<span class="required">*</span></label>
+                                            <input type="email" class="form-control" tabindex="7" th:field="*{email}" placeholder="Enter Your Email Address" autocomplete="off" required="required"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label>Mobile No.<span class="required">*</span></label>
+                                            <input type="text" class="form-control" tabindex="8" th:field="*{mobile}" placeholder="Enter Your Mobile Number." required="required"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="ums-label-spacer">&nbsp;</label>
+                                            <div class="form-check">
+                                                <input type="checkbox" id="checkboxPrimary1" class="form-check-input" tabindex="9" th:field="*{enabled}" />
+                                                <label class="form-check-label" for="checkboxPrimary1">Active</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                            <div class="card-footer">
+                                <button type="submit" tabindex="10" class="btn btn-success" th:if="${mode=='create'}" th:text="#{default.button.create.label}">Save</button>
+                                <button type="submit" tabindex="10" class="btn btn-success" th:if="${mode=='edit'}" th:text="#{default.button.update.label}">Update</button>
+                                <a class="btn btn-secondary" tabindex="11" th:href="@{/profile}" th:text="#{default.button.cancel.label}">Cancel</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,209 @@
+/*! Auth Name: Chowdhury Muhammad Mehdi Hasan Mobile: +88 01711972985 Email:mehdi.uiu@gmail.com */
+.btn-waiting {
+    padding: 5px 65px;
+    position: relative;
+    border: none;
+    border-top: 7px solid #f6bb42;
+    color: #fff;
+    background-color: #ffce54;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-family: monospace;
+    letter-spacing: -1px;
+}
+.btn-waiting [class^="btn__text"] {
+    font-size: 14px;
+}
+.btn-waiting .btn__text-dynamic, .btn-waiting .btn__text-dynamic-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transition: all ease 0.5s;
+}
+.btn-waiting .btn__text-dynamic {
+    background-color: #fff;
+    color: #ffce54;
+    overflow: hidden;
+}
+.btn-waiting:hover .btn__text-dynamic {
+    transform: translateX(-100%);
+}
+.btn-waiting:hover .btn__text-dynamic-inner {
+    transform: translateX(100%);
+}
+.btn-approval {
+    padding: 5px 65px;
+    position: relative;
+    border: none;
+    border-top: 7px solid #4a89dc;
+    color: #fff;
+    background-color: #5d9cec;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-family: monospace;
+    letter-spacing: -1px;
+}
+.btn-approval [class^="btn__text"] {
+    font-size: 14px;
+}
+.btn-approval .btn__text-dynamic, .btn-approval .btn__text-dynamic-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transition: all ease 0.5s;
+}
+.btn-approval .btn__text-dynamic {
+    background-color: #fff;
+    color: #5d9cec;
+    overflow: hidden;
+}
+.btn-approval:hover .btn__text-dynamic {
+    transform: translateX(-100%);
+}
+.btn-approval:hover .btn__text-dynamic-inner {
+    transform: translateX(100%);
+}
+.btn-approved {
+    padding: 5px 65px;
+    position: relative;
+    border: none;
+    border-top: 7px solid #8cc152;
+    color: #fff;
+    background-color: #a0d468;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-family: monospace;
+    letter-spacing: -1px;
+}
+.btn-approved [class^="btn__text"] {
+    font-size: 14px;
+}
+.btn-approved .btn__text-dynamic, .btn-approved .btn__text-dynamic-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transition: all ease 0.5s;
+}
+.btn-approved .btn__text-dynamic {
+    background-color: #fff;
+    color: #a0d468;
+    overflow: hidden;
+}
+.btn-approved:hover .btn__text-dynamic {
+    transform: translateX(-100%);
+}
+.btn-approved:hover .btn__text-dynamic-inner {
+    transform: translateX(100%);
+}
+.btn-decline {
+    padding: 5px 65px;
+    position: relative;
+    border: none;
+    border-top: 7px solid #da4453;
+    color: #fff;
+    background-color: #ed5565;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-family: monospace;
+    letter-spacing: -1px;
+}
+.btn-decline [class^="btn__text"] {
+    font-size: 14px;
+}
+.btn-decline .btn__text-dynamic, .btn-decline .btn__text-dynamic-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transition: all ease 0.5s;
+}
+.btn-decline .btn__text-dynamic {
+    background-color: #fff;
+    color: #ed5565;
+    overflow: hidden;
+}
+.btn-decline:hover .btn__text-dynamic {
+    transform: translateX(-100%);
+}
+.btn-decline:hover .btn__text-dynamic-inner {
+    transform: translateX(100%);
+}
+.btn--animation-from-right:hover .btn__text-dynamic {
+    transform: translateX(100%);
+}
+.btn--animation-from-right:hover .btn__text-dynamic-inner {
+    transform: translateX(-100%);
+}
+/*-----------------------------------------------------*/
+.btn-not-availed {
+    padding: 5px 65px;
+    position: relative;
+    border: none;
+    /*border-top: 7px solid #71c5a9;*/
+    border-top: 7px solid #37aeae;
+    color: #fff;
+    background-color: #7fc7af;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-family: monospace;
+    letter-spacing: -1px;
+}
+.btn-not-availed [class^="btn__text"] {
+    font-size: 14px;
+}
+.btn-not-availed .btn__text-dynamic, .btn-not-availed .btn__text-dynamic-inner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    transition: all ease 0.5s;
+}
+.btn-not-availed .btn__text-dynamic {
+    background-color: #fff;
+    color: #7fc7af;
+    overflow: hidden;
+}
+.btn-not-availed:hover .btn__text-dynamic {
+    transform: translateX(-100%);
+}
+.btn-not-availed:hover .btn__text-dynamic-inner {
+    transform: translateX(100%);
+}

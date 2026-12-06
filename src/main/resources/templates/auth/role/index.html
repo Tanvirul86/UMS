@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Role List</title>
+</head>
+<body>
+<div class="right_col" role="main" layout:fragment="content">
+	<div class="panel panel-success rfidpanel">
+		<section class="content">
+			<div class="container-fluid">
+				<div class="row">
+					<div class="col-md-12">
+						<div class="card" th:with="canAdd=${@userAuthorizationService.isAccess('role','ADD')},canEdit=${@userAuthorizationService.isAccess('role','EDIT')},canDelete=${@userAuthorizationService.isAccess('role','DELETE')}">
+							<div class="card-header">
+								<h3 class="custom-title">Role List <a th:if="${canAdd}" th:href="@{/role/create}" class="btn btnadd"><i class="far fa-plus-square"></i></a></h3>
+							</div>
+							<div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'} + ' fade in'" >
+								<a href="#" class="close" data-dismiss="alert">&times;</a>
+								<strong th:text="${msg.message}"></strong>
+							</div>
+							<!-- /.card-header -->
+							<div class="card-body">
+								<table class="table table-sm table-striped">
+									<thead>
+										<tr>
+											<th class="ums-col-shrink">#</th>
+											<th>English Name</th>
+											<th>Bangla Name</th>
+											<th class="col-md-1 ums-col-center">Status</th>
+											<th class="col-md-1 ums-col-center" th:if="${canEdit or canDelete}">Action</th>
+										</tr>
+									</thead>
+									<tbody>
+										<tr th:if="${!RoleList.isEmpty()}" th:each="Role,RoleStat : ${RoleList}">
+											<td th:text="${RoleStat.count}"></td>
+											<td th:text="${Role.getAuthority()}"></td>
+											<td th:text="${Role.getBnAuthority()}"></td>
+											<td class="ums-col-center" th:text="${Role.getIsActive()==true?'Active':'Deactive'}"></td>
+											<td class="ums-col-center" th:if="${canEdit or canDelete}">
+												<a th:if="${canEdit}" th:href="@{'/role/edit/'+${Role.getId()}}" class="btn btnedit"><i class="far fa-edit"></i></a>
+												<a th:if="${canDelete}" href="#roleDeleteModal" class="btn btndanger" data-toggle="modal" th:attr="data-href=@{'/role/delete/'+${Role.getId()}}"><i class="fas fa-trash"></i></a>
+											</td>
+										</tr>
+
+										<tr th:if="${#lists.isEmpty(RoleList)}">
+											<td colspan="5">No Role exists!</td>
+										</tr>
+									</tbody>
+								</table>
+
+								<!-- Delete confirmation -->
+								<div class="modal fade" id="roleDeleteModal" tabindex="-1" role="dialog" aria-labelledby="roleDeleteModalLabel" aria-hidden="true">
+									<div class="modal-dialog modal-dialog-centered" role="document">
+										<div class="modal-content">
+											<div class="modal-header">
+												<h5 class="modal-title" id="roleDeleteModalLabel">Are you sure?</h5>
+												<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+											</div>
+											<div class="modal-body">Do you really want to delete this role? This process cannot be undone.</div>
+											<div class="modal-footer">
+												<button type="button" class="btn btn-secondary" data-dismiss="modal" th:text="#{default.button.cancel.label}">Cancel</button>
+												<a class="btn btn-danger" id="role-delete-confirm" href="#" th:text="#{default.button.delete.label}">Delete</a>
+											</div>
+										</div>
+									</div>
+								</div>
+								<script>
+									$(function () {
+										$('#roleDeleteModal').on('show.bs.modal', function (event) {
+											document.getElementById('role-delete-confirm').setAttribute('href', event.relatedTarget.getAttribute('data-href'));
+										});
+									});
+								</script>
+							</div>
+							<!-- /.card-body -->
+						</div>
+					</div>
+				</div>
+			</div><!-- /.container-fluid -->
+		</section>
+	</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+    <title>Profile List</title>
+<!--    <link rel="stylesheet" type="text/css" th:href="@{/css/pg-table.css}"/>-->
+</head>
+<body>
+<div class="right_col" role="main" layout:fragment="content">
+    <div class="panel panel-success rfidpanel">
+        <section class="content">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card" th:with="canAdd=${@userAuthorizationService.isAccess('profile','ADD')},canEdit=${@userAuthorizationService.isAccess('profile','EDIT')},canDelete=${@userAuthorizationService.isAccess('profile','DELETE')}">
+                            <div class="card-header">
+                                <h3 class="custom-title">User List <a th:if="${canAdd}" th:href="@{/profile/create}" class="btn btnadd"><i class="far fa-plus-square"></i></a></h3>
+                            </div>
+                            <div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'} + ' in'" >
+                                <!--<strong>Oh snap!</strong> <a href="#" class="alert-link">Change a few things up</a> and try submitting again.-->
+                                <a href="#" class="close" data-dismiss="alert">&times;</a>
+                                <strong th:text="${msg.message}"></strong>
+                            </div>
+                            <!-- /.card-header -->
+                            <div class="card-body">
+                                <table class="table table-sm table-striped">
+                                    <thead>
+                                    <tr>
+                                        <th class="ums-col-shrink">Serial</th>
+                                        <th>Emp. No</th>
+                                        <th>User Name</th>
+                                        <th>Name</th>
+                                        <th>Mobile</th>
+                                        <th class="col-md-1 ums-col-center" th:if="${canEdit or canDelete}">Action</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <div th:if="${!#lists.isEmpty(AuthUserList)}">
+                                        <tr th:each="AuthUser,iterator : ${AuthUserList}">
+                                            <td th:text="${iterator.index+1}"></td>
+                                            <td th:text="${AuthUser.getBaNo()}"></td>
+                                            <td th:text="${AuthUser.getUsername()}"></td>
+                                            <td th:text="${AuthUser.getFullName()}"></td>
+                                            <td th:text="${AuthUser.getMobile()}"></td>
+                                            <td class="ums-col-center" th:if="${canEdit or canDelete}">
+                                                <a th:if="${canEdit}" th:href="@{/profile/edit/} + ${AuthUser.getId()}" class="btn btnedit"><i class="fas fa-edit"></i></a>
+                                                <a th:if="${canDelete}" th:href="@{/profile/delete/} + ${AuthUser.getId()}" class="btn btndanger"><i class="fas fa-trash"></i></a>
+                                            </td>
+                                        </tr>
+                                    </div>
+
+                                    <div th:if="${#lists.isEmpty(AuthUserList)}">
+                                        <tr>
+                                            <td colspan="6">No User exists!</td>
+                                        </tr>
+                                    </div>
+
+                                    </tbody>
+                                    <tfoot class="panel-footer ums-pagination-footer">
+                                    <tr>
+                                        <td colspan="6">
+                                            <div class="ums-pagination-bar">
+                                                <span class="ums-pagination-summary" th:text="${'Total Items: '+totalItems+' : Page '+currentPage+' of '+ totalPages}"></span>
+                                                <nav aria-label="Pagination" class="ums-pagination-nav">
+                                                    <ul class="pagination pagination-sm mb-0">
+
+                                                        <li th:class="'page-item '+ ${(currentPage > 1)?'':' disabled'} ">
+                                                            <a class="page-link" th:href="@{${pagingURL} + 1}" >First</a>
+                                                        </li>
+                                                        <li th:class="'page-item '+ ${(currentPage > 1) ? '' : ' disabled'} ">
+                                                            <a class="page-link" th:href="@{${pagingURL + (currentPage - 1)}}" >Previous</a>
+                                                        </li>
+
+                                                        <th:block th:each="i: ${#numbers.sequence(start, end)}">
+
+                                                            <li th:class="'page-item '+${(currentPage == i) ? 'active' : ''}" >
+                                                                <a class="page-link"  th:href="@{${pagingURL + i}}" th:text="${i}"></a>
+                                                            </li>
+
+                                                        </th:block>
+
+
+                                                        <li th:class="'page-item '+ ${(currentPage &lt; totalPages) ? '' : ' disabled'}">
+                                                            <a class="page-link" th:href="@{${pagingURL + (currentPage + 1)}}">Next</a>
+                                                        </li>
+                                                        <li th:class="'page-item '+ ${(currentPage &lt; totalPages) ? '' : ' disabled'}">
+                                                            <a class="page-link" th:href="@{${pagingURL + totalPages}}" >Last</a>
+                                                        </li>
+                                                    </ul>
+                                                </nav>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div><!-- /.container-fluid -->
+        </section>
+    </div>
+</div>
+</body>
+</html>

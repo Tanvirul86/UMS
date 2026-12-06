@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+    <head>
+        <title>Menu</title>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <div class="col-md-12">
+                <!-- general form elements -->
+                <div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'}" >
+                    <a href="#" class="close" data-dismiss="alert">&times;</a>
+                    <strong th:text="${msg.message}"></strong>
+                </div>
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title" th:if="${mode=='create'}">Create Menu</h3>
+                        <h3 class="card-title" th:if="${mode=='edit'}">Update Menu</h3>
+                    </div>
+                    <!-- form start -->
+                    <form th:action="@{'/menu/'+${mode}}" th:object="${Menu}" method="POST">
+                        <input type="hidden" th:field="*{id}"/>
+                        <div class="card-body">
+                            <div class="col-md-3">
+                                <div class="form-group">
+                                    <label>Menu Type<span class="required">*</span></label>
+                                    <select class="form-control" th:field="*{menuType}" id="menuType" tabindex="1">
+                                        <option value="">Select Type</option>
+                                        <option value="module">Module (Level 0)</option>
+                                        <option value="submodule">Sub-Module (Level 1)</option>
+                                        <option value="menu">Menu (Level 2)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Parent Module (for Sub-Modules) -->
+                            <div class="col-md-4" id="moduleGroup" style="display: none;">
+                                <div class="form-group">
+                                    <label>Parent Module<span class="required">*</span></label>
+                                    <select class="form-control" id="moduleSelect" tabindex="2">
+                                        <option value="">Select Module</option>
+                                        <option th:each="m : ${ModuleList}" th:value="${m.id}"
+                                                th:text="${m.enName} + ' (' + ${m.bnName} + ')'"
+                                                th:selected="${Menu.PId == m.id}"></option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Parent Sub-Module (for Menus) -->
+                            <div class="col-md-4" id="subModuleGroup" style="display: none;">
+                                <div class="form-group">
+                                    <label>Parent Sub-Module</label>
+                                    <select class="form-control" id="subModuleSelect" tabindex="3">
+                                        <option value="">Select Sub-Module (leave blank for direct Module child)</option>
+                                        <option th:each="sm : ${SubModuleList}" th:value="${sm.id}"
+                                                th:text="${sm.enName} + ' (' + ${sm.bnName} + ')'"
+                                                th:attr="data-pid=${sm.PId}" th:selected="${Menu.PId == sm.id}"></option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Where a top-level menu is shown (only for an entry without a parent) -->
+                            <div id="positionGroup">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="menuPosition">Show In</label>
+                                        <select class="form-control" th:field="*{menuPosition}" id="menuPosition" tabindex="3">
+                                            <option value="SIDE">Side Menu (left sidebar)</option>
+                                            <option value="TOP">Top Menu (top bar)</option>
+                                            <option value="PROFILE">My Profile Menu (user menu)</option>
+                                        </select>
+                                        <small class="form-text text-muted">Its sub-modules and menus are shown with it.</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <input type="hidden" th:field="*{PId}" id="pIdHidden" />
+
+                            <div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Name (English)<span class="required">*</span></label>
+                                        <input type="text" class="form-control" th:field="*{enName}" placeholder="Enter Menu Name" required tabindex="4"/>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Name (Bangla)<span class="required">*</span></label>
+                                        <input type="text" class="form-control" th:field="*{bnName}" placeholder="Enter Menu Name in Bangla" required tabindex="5"/>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group">
+                                        <label>Priority</label>
+                                        <input type="number" class="form-control" th:field="*{priority}" placeholder="Priority" tabindex="6"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>URL</label>
+                                        <input type="text" class="form-control" th:field="*{url}" placeholder="e.g. role" tabindex="7"/>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label>Icon (FontAwesome)</label>
+                                        <input type="text" class="form-control" th:field="*{icon}" placeholder="e.g. fas fa-user" tabindex="8"/>
+                                    </div>
+                                </div>
+                                <div class="col-md-2">
+                                    <div class="form-group">
+                                        <label>Color Code</label>
+                                        <input type="text" class="form-control" th:field="*{colorCode}" placeholder="e.g. #1F4D3A" tabindex="9"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="form-group form-check">
+                                <input class="form-check-input" type="checkbox" id="isActive" tabindex="10" th:field="*{isActive}"/>
+                                <label class="form-check-label" for="isActive">Active</label>
+                            </div>
+                            <div class="form-group form-check">
+                                <input class="form-check-input" type="checkbox" id="isHide" tabindex="11" th:field="*{isHide}"/>
+                                <label class="form-check-label" for="isHide">Hide</label>
+                            </div>
+                        </div>
+
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-success" th:if="${mode=='create'}" th:text="#{default.button.create.label}">Save</button>
+                            <button type="submit" class="btn btn-success" th:if="${mode=='edit'}" th:text="#{default.button.update.label}">Update</button>
+                            <a class="btn btn-secondary" th:href="@{/menu}" th:text="#{default.button.cancel.label}">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <script th:inline="javascript">
+                $(document).ready(function () {
+                    const $menuType = $('#menuType');
+                    const $moduleGroup = $('#moduleGroup');
+                    const $subModuleGroup = $('#subModuleGroup');
+                    const $moduleSelect = $('#moduleSelect');
+                    const $subModuleSelect = $('#subModuleSelect');
+                    const $pIdHidden = $('#pIdHidden');
+                    const $positionGroup = $('#positionGroup');
+                    const $position = $('#menuPosition');
+
+                    // "Show In" only applies to a top-level entry (no parent); a child is shown with its module,
+                    // so the field is not sent for it
+                    function updatePosition() {
+                        const topLevel = !$pIdHidden.val();
+                        $positionGroup.toggle(topLevel);
+                        $position.prop('disabled', !topLevel);
+                    }
+
+                    // Server-side values for edit mode pre-selection
+                    const parentModuleId = /*[[${parentModuleId}]]*/ null;
+                    const currentPId = /*[[${Menu.PId}]]*/ null;
+                    const currentMenuType = /*[[${Menu.menuType}]]*/ '';
+                    let initializing = true;
+
+                    function updateVisibility() {
+                        const type = $menuType.val();
+                        if (type === 'module') {
+                            $moduleGroup.hide();
+                            $subModuleGroup.hide();
+                            $pIdHidden.val('');
+                        } else if (type === 'submodule') {
+                            $moduleGroup.show();
+                            $subModuleGroup.hide();
+                            $pIdHidden.val($moduleSelect.val());
+                        } else if (type === 'menu') {
+                            $moduleGroup.show();
+                            $subModuleGroup.show();
+                            if (!initializing) {
+                                filterSubModules($moduleSelect.val());
+                            }
+                            $pIdHidden.val($subModuleSelect.val() || $moduleSelect.val());
+                        }
+                        updatePosition();
+                    }
+
+                    function filterSubModules(moduleId) {
+                        const mid = String(moduleId);
+                        $subModuleSelect.find('option').each(function () {
+                            const pid = $(this).attr('data-pid');
+                            if (!pid || pid === mid) {
+                                $(this).show();
+                            } else {
+                                $(this).hide();
+                            }
+                        });
+                        if ($subModuleSelect.find(':selected').is(':hidden')) {
+                            $subModuleSelect.val('');
+                            $pIdHidden.val('');
+                        }
+                    }
+
+                    $menuType.on('change', updateVisibility);
+
+                    $moduleSelect.on('change', function () {
+                        if ($menuType.val() === 'submodule') {
+                            $pIdHidden.val($(this).val());
+                        } else if ($menuType.val() === 'menu') {
+                            filterSubModules($(this).val());
+                            $pIdHidden.val($subModuleSelect.val() || $(this).val());
+                        }
+                        updatePosition();
+                    });
+
+                    $subModuleSelect.on('change', function () {
+                        if ($menuType.val() === 'menu') {
+                            $pIdHidden.val($(this).val() || $moduleSelect.val());
+                        }
+                        updatePosition();
+                    });
+
+                    // Initialize - handle edit mode pre-selection
+                    if (currentMenuType === 'submodule' && currentPId) {
+                        $moduleSelect.val(String(currentPId));
+                    } else if (currentMenuType === 'menu' && currentPId) {
+                        if ($moduleSelect.find('option[value="' + currentPId + '"]').length) {
+                            // Menu is parented directly to a Module
+                            $moduleSelect.val(String(currentPId));
+                            filterSubModules(currentPId);
+                            $subModuleSelect.val('');
+                        } else if (parentModuleId) {
+                            // Menu is parented to a Sub-Module
+                            $moduleSelect.val(String(parentModuleId));
+                            filterSubModules(parentModuleId);
+                            $subModuleSelect.val(String(currentPId));
+                        }
+                    }
+
+                    updateVisibility();
+                    initializing = false;
+                });
+            </script>
+        </div>
+    </body>
+</html>

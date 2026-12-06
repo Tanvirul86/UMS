@@ -1,0 +1,270 @@
+/* Auth module tree components (Menu tree + Access tree). Colours come from ums-theme.css variables. */
+
+/* ---------- Menu tree ---------- */
+.tree-stats {
+    display: flex;
+    gap: 1.5rem;
+    padding: 0.25rem 0 0.5rem;
+    font-size: 0.8rem;
+    color: var(--ums-muted);
+}
+.tree-stats strong { color: var(--ums-army-green); }
+
+.tree-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem 0 0.9rem;
+}
+.tree-toolbar .btn-tree {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 1rem;
+    background: var(--ums-card);
+    border: 1px solid var(--ums-border);
+    border-radius: 8px;
+    color: var(--ums-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.tree-toolbar .btn-tree:hover {
+    background: rgba(31, 77, 58, 0.08);
+    border-color: var(--ums-army-green);
+    color: var(--ums-army-green);
+}
+
+.menu-tree,
+.access-tree {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.menu-tree .tree-node { position: relative; margin-bottom: 0.35rem; padding: 0; cursor: default; }
+.menu-tree .tree-children { display: block; }
+
+.node-card,
+.access-node-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background: var(--ums-card);
+    border: 1px solid var(--ums-border);
+    border-radius: 10px;
+    transition: all 0.22s ease;
+}
+.node-card:hover,
+.access-node-card:hover {
+    border-color: var(--ums-army-green);
+    box-shadow: var(--ums-shadow);
+}
+
+.node-toggle,
+.access-toggle {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 6px;
+    background: rgba(31, 77, 58, 0.08);
+    color: var(--ums-army-green);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.node-toggle:hover,
+.access-toggle:hover { background: var(--ums-army-green); color: #fff; }
+.node-toggle i,
+.access-toggle i { transition: transform 0.25s ease; }
+.node-toggle.expanded i,
+.access-toggle.expanded i { transform: rotate(90deg); }
+.node-toggle-placeholder,
+.access-toggle-ph { width: 28px; height: 28px; flex-shrink: 0; }
+
+.node-icon,
+.access-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 0.9rem;
+}
+.module-icon,
+.access-icon-module { background: linear-gradient(135deg, var(--ums-army-green), var(--ums-olive)); }
+.submodule-icon,
+.access-icon-submodule { background: linear-gradient(135deg, var(--ums-olive), var(--ums-olive-soft)); }
+.menu-icon,
+.access-icon-menu,
+.tree-menu-card .node-icon { background: linear-gradient(135deg, var(--ums-muted), #9aa39d); }
+
+.node-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+.access-node-info { flex: 1; min-width: 0; }
+.node-name { min-width: 180px; }
+.node-name-en,
+.access-node-name {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--ums-text);
+    line-height: 1.3;
+}
+.node-name-bn,
+.access-node-bn {
+    font-size: 0.76rem;
+    color: var(--ums-muted);
+    line-height: 1.3;
+}
+
+.node-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.badge-priority,
+.badge-url,
+.badge-module,
+.badge-submodule,
+.badge-menu,
+.badge-position {
+    border-radius: 6px;
+    padding: 0.15rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    border: 1px solid transparent;
+}
+.badge-module { background: rgba(31, 77, 58, 0.1); color: var(--ums-army-green-dark); border-color: rgba(31, 77, 58, 0.25); text-transform: uppercase; }
+.badge-submodule { background: rgba(102, 115, 74, 0.12); color: var(--ums-olive); border-color: rgba(102, 115, 74, 0.3); text-transform: uppercase; }
+.badge-menu { background: rgba(107, 117, 111, 0.12); color: var(--ums-muted); border-color: var(--ums-border); text-transform: uppercase; }
+.badge-priority { background: rgba(184, 134, 45, 0.12); color: var(--ums-warning); border-color: rgba(184, 134, 45, 0.35); }
+/* where a top-level menu is shown (Menu "Show In") */
+.badge-position { background: rgba(46, 125, 91, 0.1); color: var(--ums-success); border-color: rgba(46, 125, 91, 0.3); }
+.badge-position.pos-top { background: rgba(47, 111, 168, 0.1); color: #2b6496; border-color: rgba(47, 111, 168, 0.3); }
+.badge-position.pos-profile { background: rgba(106, 82, 179, 0.1); color: #5a449e; border-color: rgba(106, 82, 179, 0.3); }
+.badge-url {
+    background: rgba(181, 163, 106, 0.15);
+    color: var(--ums-army-green-dark);
+    border-color: rgba(181, 163, 106, 0.4);
+    font-weight: 500;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.node-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.node-card:hover .node-actions { opacity: 1; }
+.node-actions .btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0.82rem;
+}
+.node-actions .btnedit { background: rgba(46, 125, 91, 0.12); color: var(--ums-success); }
+.node-actions .btndanger { background: rgba(185, 74, 72, 0.12); color: var(--ums-danger); }
+
+.tree-children,
+.access-children {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 2.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.25s ease;
+}
+.tree-children.collapsed,
+.access-children.collapsed { max-height: 0 !important; opacity: 0; pointer-events: none; }
+.tree-children.expanded,
+.access-children.expanded { opacity: 1; pointer-events: auto; }
+
+.tree-children::before,
+.access-children::before {
+    content: '';
+    position: absolute;
+    left: 1.2rem;
+    top: 0;
+    bottom: 0.9rem;
+    width: 2px;
+    background: var(--ums-border);
+    border-radius: 1px;
+}
+.tree-child,
+.access-child { position: relative; margin-bottom: 0.25rem; }
+.tree-child::before,
+.access-child::before {
+    content: '';
+    position: absolute;
+    left: -1.3rem;
+    top: 50%;
+    width: 1.3rem;
+    height: 2px;
+    background: var(--ums-border);
+}
+.tree-child:last-child::after,
+.access-child:last-child::after {
+    content: '';
+    position: absolute;
+    left: -1.3rem;
+    top: 50%;
+    bottom: 0;
+    width: 2px;
+    background: var(--ums-card);
+}
+.tree-child .node-card,
+.access-child .access-node-card { background: #fbfcfb; }
+.tree-child .node-card:hover,
+.access-child .access-node-card:hover { background: var(--ums-card); }
+
+.node-inactive { opacity: 0.55; }
+.node-inactive > .node-card { border-color: rgba(185, 74, 72, 0.35); background: rgba(185, 74, 72, 0.05); }
+
+.tree-empty { text-align: center; padding: 2.5rem 1rem; color: var(--ums-muted); }
+.tree-empty i { display: block; margin-bottom: 0.75rem; font-size: 2.5rem; color: var(--ums-border); }
+
+/* ---------- Access tree ---------- */
+.access-actions-group { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
+.access-action-item {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ums-text);
+}
+.access-action-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--ums-army-green);
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .node-info { flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+    .tree-children,
+    .access-children { padding-left: 1.5rem; }
+    .node-actions { opacity: 1; }
+    .access-node-card { flex-wrap: wrap; }
+}

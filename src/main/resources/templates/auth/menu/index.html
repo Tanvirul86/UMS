@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+	<head>
+		<title>Menu Tree</title>
+		<link rel="stylesheet" type="text/css" th:href="@{/css/auth/auth-tree.css}"/>
+	</head>
+	<body>
+		<div class="right_col" role="main" layout:fragment="content">
+			<div class="panel panel-success rfidpanel">
+				<section class="content">
+					<div class="container-fluid">
+						<div class="row">
+							<div class="col-md-12">
+								<div class="card" th:with="canAdd=${@userAuthorizationService.isAccess('menu','ADD')},canEdit=${@userAuthorizationService.isAccess('menu','EDIT')},canDelete=${@userAuthorizationService.isAccess('menu','DELETE')}">
+									<div class="card-header">
+										<h3 class="custom-title">Menu Tree <a th:if="${canAdd}" th:href="@{/menu/create}" class="btn btnadd" title="Add New Menu"><i class="far fa-plus-square"></i></a></h3>
+									</div>
+									<div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'}">
+										<a href="#" class="close" data-dismiss="alert">&times;</a>
+										<strong th:text="${msg.message}"></strong>
+									</div>
+									<!-- /.card-header -->
+									<div class="card-body">
+
+										<!-- Stats Bar -->
+										<div class="tree-stats">
+											<span><strong th:text="${#lists.size(ModuleList)}">0</strong> Modules</span>
+											<span><strong th:text="${#lists.size(AllChildren)}">0</strong> Sub-Modules &amp; Menus</span>
+										</div>
+
+										<!-- Toolbar -->
+										<div class="tree-toolbar">
+											<button type="button" class="btn-tree" onclick="expandAll();" title="Expand All">
+												<i class="fa fa-angle-double-down"></i> Expand All
+											</button>
+											<button type="button" class="btn-tree" onclick="collapseAll();" title="Collapse All">
+												<i class="fa fa-angle-double-up"></i> Collapse All
+											</button>
+										</div>
+
+										<!-- Tree View -->
+										<ul class="menu-tree" th:if="${!#lists.isEmpty(ModuleList)}">
+											<!-- Level 0: Modules -->
+											<th:block th:each="Module : ${ModuleList}">
+												<li class="tree-node" th:classappend="${Module.isActive != null and !Module.isActive} ? 'node-inactive' : ''">
+
+													<!-- Module Card -->
+													<div class="node-card module-card">
+														<button type="button" th:if="${idsWithChildren.contains(Module.id)}" class="node-toggle expanded" onclick="toggleNode(this);">
+															<i class="fa fa-chevron-right"></i>
+														</button>
+														<div th:unless="${idsWithChildren.contains(Module.id)}" class="node-toggle-placeholder"></div>
+
+														<div class="node-icon module-icon">
+															<i th:class="${Module.icon != null and Module.icon != ''} ? ${Module.icon} : 'fa fa-layer-group'"></i>
+														</div>
+
+														<div class="node-info">
+															<div class="node-name">
+																<div class="node-name-en" th:text="${Module.enName}">Module Name</div>
+																<div class="node-name-bn" th:text="${Module.bnName}">Module</div>
+															</div>
+															<div class="node-badges">
+																<span class="badge-module">Module</span>
+																<span class="badge-priority" th:text="${Module.priority}">0</span>
+																<span th:with="pos=${Module.shownIn}" title="Show In"
+																	  th:class="'badge-position pos-' + ${#strings.toLowerCase(pos)}"
+																	  th:text="${pos == 'TOP'} ? 'Top Menu' : (${pos == 'PROFILE'} ? 'My Profile menu' : 'Side Menu')">Side Menu</span>
+															</div>
+														</div>
+
+														<div class="node-actions" th:if="${canEdit or canDelete}">
+															<a th:if="${canEdit}" th:href="@{/menu/edit/{id}/1(id=${Module.id})}" class="btn btnedit" title="Edit"><i class="far fa-edit"></i></a>
+															<a th:if="${canDelete}" href="#menuDeleteModal" class="btn btndanger" data-toggle="modal" title="Delete"
+															   th:attr="data-href=@{/menu/delete/{id}/1(id=${Module.id})},data-message='Deleting a parent will NOT delete its children. You will not be able to recover this record!'"><i class="fas fa-trash"></i></a>
+														</div>
+													</div>
+
+													<!-- Level 1: Sub Modules -->
+													<ul class="tree-children expanded" th:if="${idsWithChildren.contains(Module.id)}">
+														<th:block th:each="SubModule : ${AllChildren}" th:if="${SubModule.PId != null and SubModule.PId.equals(Module.id)}">
+															<li class="tree-child">
+																<div th:class="${SubModule.menuType == 'menu'} ? 'node-card tree-menu-card' : 'node-card submodule-card'">
+																	<button type="button" th:if="${idsWithChildren.contains(SubModule.id)}" class="node-toggle expanded" onclick="toggleNode(this);">
+																		<i class="fa fa-chevron-right"></i>
+																	</button>
+																	<div th:unless="${idsWithChildren.contains(SubModule.id)}" class="node-toggle-placeholder"></div>
+
+																	<div th:class="${SubModule.menuType == 'menu'} ? 'node-icon menu-icon' : 'node-icon submodule-icon'">
+																		<i th:if="${SubModule.menuType == 'menu'}" th:class="${SubModule.icon != null and SubModule.icon != ''} ? ${SubModule.icon} : 'fa fa-file-alt'"></i>
+																		<i th:unless="${SubModule.menuType == 'menu'}" th:class="${SubModule.icon != null and SubModule.icon != ''} ? ${SubModule.icon} : 'fa fa-folder-open'"></i>
+																	</div>
+
+																	<div class="node-info">
+																		<div class="node-name">
+																			<div class="node-name-en" th:text="${SubModule.enName}">Sub Module</div>
+																			<div class="node-name-bn" th:text="${SubModule.bnName}">Sub Module</div>
+																		</div>
+																		<div class="node-badges">
+																			<th:block th:if="${SubModule.menuType == 'menu'}">
+																				<span class="badge-menu">Menu</span>
+																				<span class="badge-url" th:text="${SubModule.url}">/url</span>
+																			</th:block>
+																			<th:block th:unless="${SubModule.menuType == 'menu'}">
+																				<span class="badge-submodule">Sub Module</span>
+																				<span class="badge-priority" th:text="${SubModule.priority}">0</span>
+																			</th:block>
+																		</div>
+																	</div>
+
+																	<div class="node-actions" th:if="${canEdit or canDelete}">
+																		<a th:if="${canEdit}" th:href="@{/menu/edit/{id}/1(id=${SubModule.id})}" class="btn btnedit" title="Edit"><i class="far fa-edit"></i></a>
+																		<a th:if="${canDelete}" href="#menuDeleteModal" class="btn btndanger" data-toggle="modal" title="Delete"
+																		   th:attr="data-href=@{/menu/delete/{id}/1(id=${SubModule.id})},data-message=${SubModule.menuType == 'menu' ? 'You will not be able to recover this record!' : 'Deleting a parent will NOT delete its children. You will not be able to recover this record!'}"><i class="fas fa-trash"></i></a>
+																	</div>
+																</div>
+
+																<!-- Level 2: Menus -->
+																<ul class="tree-children expanded" th:if="${idsWithChildren.contains(SubModule.id)}">
+																	<th:block th:each="Menu : ${AllChildren}" th:if="${Menu.PId != null and Menu.PId.equals(SubModule.id)}">
+																		<li class="tree-child">
+																			<div class="node-card tree-menu-card">
+																				<div class="node-toggle-placeholder"></div>
+																				<div class="node-icon menu-icon">
+																					<i th:class="${Menu.icon != null and Menu.icon != ''} ? ${Menu.icon} : 'fa fa-file-alt'"></i>
+																				</div>
+																				<div class="node-info">
+																					<div class="node-name">
+																						<div class="node-name-en" th:text="${Menu.enName}">Menu</div>
+																						<div class="node-name-bn" th:text="${Menu.bnName}">Menu</div>
+																					</div>
+																					<div class="node-badges">
+																						<span class="badge-menu">Menu</span>
+																						<span class="badge-url" th:text="${Menu.url}">/url</span>
+																					</div>
+																				</div>
+																				<div class="node-actions" th:if="${canEdit or canDelete}">
+																					<a th:if="${canEdit}" th:href="@{/menu/edit/{id}/1(id=${Menu.id})}" class="btn btnedit" title="Edit"><i class="far fa-edit"></i></a>
+																					<a th:if="${canDelete}" href="#menuDeleteModal" class="btn btndanger" data-toggle="modal" title="Delete"
+																					   th:attr="data-href=@{/menu/delete/{id}/1(id=${Menu.id})},data-message='You will not be able to recover this record!'"><i class="fas fa-trash"></i></a>
+																				</div>
+																			</div>
+																		</li>
+																	</th:block>
+																</ul>
+															</li>
+														</th:block>
+													</ul>
+												</li>
+											</th:block>
+										</ul>
+
+										<!-- Empty State -->
+										<div class="tree-empty" th:if="${#lists.isEmpty(ModuleList)}">
+											<i class="fa fa-sitemap"></i>
+											<p>No menus found. Click the <strong>+</strong> button above to create one.</p>
+										</div>
+
+										<!-- Delete confirmation -->
+										<div class="modal fade" id="menuDeleteModal" tabindex="-1" role="dialog" aria-labelledby="menuDeleteModalLabel" aria-hidden="true">
+											<div class="modal-dialog modal-dialog-centered" role="document">
+												<div class="modal-content">
+													<div class="modal-header">
+														<h5 class="modal-title" id="menuDeleteModalLabel">Are you sure?</h5>
+														<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+													</div>
+													<div class="modal-body" id="menu-delete-message">You will not be able to recover this record!</div>
+													<div class="modal-footer">
+														<button type="button" class="btn btn-secondary" data-dismiss="modal" th:text="#{default.button.cancel.label}">Cancel</button>
+														<a class="btn btn-danger" id="menu-delete-confirm" href="#">Yes, delete it!</a>
+													</div>
+												</div>
+											</div>
+										</div>
+
+										<script th:src="@{/js/auth/menu-tree.js}"></script>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div><!-- /.container-fluid -->
+				</section>
+			</div>
+		</div>
+	</body>
+</html>

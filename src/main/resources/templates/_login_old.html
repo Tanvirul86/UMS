@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+
+<html class="loaded" lang="en" data-textdirection="ltr" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui"/>
+  <meta name="description" content="Army FI Software"/>
+  <meta name="keywords" content="Army FI Software"/>
+  <meta name="author" content="AHQ, GS Br, IT Dte."/>
+
+  <title>Login</title>
+
+  <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet"/>
+  <link th:href="@{/font-awesome/css/font-awesome.min.css}" rel="stylesheet" type="text/css"/>
+  <link th:href="@{/css/components.min.css}" rel="stylesheet"/>
+  <link th:href="@{/css/login.css}" rel="stylesheet"/>
+  <link th:href="@{/css/ums-theme.css}" rel="stylesheet"/>
+</head>
+
+<body>
+  <main class="login-shell">
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-intro">
+        <div class="login-intro-topline"><span></span> Official unit management portal</div>
+        <img class="login-brand" th:src="@{/images/company-logo.png}" alt="Unit Management System"/>
+        <p class="login-kicker">Unit Management System</p>
+        <h1 id="login-title" class="login-title">Make your unit<br/><em>work better.</em></h1>
+        <p class="login-intro-copy">One secure place to manage personnel, records, and daily work across your unit.</p>
+        <div class="login-intro-footer"><i class="fa fa-shield" aria-hidden="true"></i><span>Protected administrative access</span></div>
+      </div>
+
+      <div class="login-panel">
+        <div class="login-panel-heading">
+          <p class="login-eyebrow">Welcome back</p>
+          <h2>Sign in to continue</h2>
+          <p>Use your registered account details.</p>
+        </div>
+
+        <div th:if="${errorMessage!=null}" class="alert alert-danger" role="alert">
+          <i class="fa fa-exclamation-circle" aria-hidden="true"></i><span th:text="${errorMessage}"></span>
+        </div>
+        <div th:if="${message!=null}" class="alert alert-success" role="alert">
+          <i class="fa fa-check-circle" aria-hidden="true"></i><span th:text="${message}"></span>
+        </div>
+
+        <form th:action="@{/login}" method="POST" th:object="${AuthUser}">
+          <div class="login-field">
+            <label class="form-label" for="username">User ID or name</label>
+            <div class="login-input-wrap">
+              <i class="fa fa-user-o" aria-hidden="true"></i>
+              <input id="username" name="username" type="text" class="form-control" required="required" autocomplete="username" placeholder="Enter your user ID"/>
+            </div>
+          </div>
+          <div class="login-field">
+            <label class="form-label" for="password">Password</label>
+            <div class="login-input-wrap">
+              <i class="fa fa-lock" aria-hidden="true"></i>
+              <input id="password" name="password" type="password" class="form-control" required="required" autocomplete="current-password" placeholder="Enter your password"/>
+              <button class="login-password-toggle" type="button" aria-label="Show password" title="Show password"><i class="fa fa-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary login-submit"><span>Sign in securely</span><i class="fa fa-arrow-right" aria-hidden="true"></i></button>
+        </form>
+
+        <p class="login-note"><i class="fa fa-lock" aria-hidden="true"></i> Your connection is private and secure</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var toggle = document.querySelector('.login-password-toggle');
+      var password = document.getElementById('password');
+      if (!toggle || !password) return;
+      toggle.addEventListener('click', function () {
+        var showing = password.type === 'text';
+        password.type = showing ? 'password' : 'text';
+        toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+        toggle.setAttribute('title', showing ? 'Show password' : 'Hide password');
+        toggle.querySelector('i').className = showing ? 'fa fa-eye' : 'fa fa-eye-slash';
+      });
+    }());
+  </script>
+</body>
+
+</html>

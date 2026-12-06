@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+    <title>Personal Leave Application List</title>
+<!--    <link rel="stylesheet" type="text/css" th:href="@{/css/pg-table.css}"/>-->
+    <style>
+        .rejected{
+            font-size: larger;
+            font-weight: bold;
+            color: red;
+        }
+        .rejected-not-availed{
+            font-size: larger;
+            font-weight: bold;
+            color: red;
+        }
+        .not-availed{
+            font-size: larger;
+            font-weight: bold;
+            color: #37aeae;
+        }
+
+        .approved{
+            font-size: larger;
+            font-weight: bold;
+            color: green;
+        }
+        .pending{
+            font-size: larger;
+            font-weight: bold;
+            color: #ffc107;
+        }
+        .both-center{
+            text-align: center;
+            vertical-align: middle;
+        }
+        .both-side-margin{
+            margin-left: 32px;
+            margin-right: 32px;
+        }
+    </style>
+</head>
+<body>
+<div class="right_col" role="main" layout:fragment="content">
+    <div class="panel panel-success rfidpanel">
+        <section class="content">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="custom-title">User List</h3>
+                            </div>
+                            <div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'} + ' in'" >
+                                <!--<strong>Oh snap!</strong> <a href="#" class="alert-link">Change a few things up</a> and try submitting again.-->
+                                <a href="#" class="close" data-dismiss="alert">&times;</a>
+                                <strong th:text="${msg.message}"></strong>
+                            </div>
+<!--                            <form th:action="@{/leaveApplication/searchLeaveApplicationListByApplicant}" th:object="${LeaveApplication}" method="POST" autocomplete="off">-->
+                            <form th:action="@{'/profile/'+${mode}}" th:object="${AuthUser}" method="POST" autocomplete="off">
+                                <div class="form-group">
+                                    <label>User Name</label>
+                                    <select class="form-control select2 required" tabindex="5" id="id" name="id" style="width: 100%;" data-select2-id="1" aria-hidden="true" required="required">
+                                        <option selected="selected" value="0">Please Choose The Applicants Name</option>
+                                        <option th:each="AuthUser:${AuthUserList}" th:value="${AuthUser.getId()}" th:text="${AuthUser.getUsername()+' ('+AuthUser.getBaNo()+')'}"></option>
+                                    </select>
+                                    <button type="submit" class="btn btn-success"  th:text="#{default.button.search.label}">Search</button>
+                                </div>
+                                <script>
+                                    $(document).ready(function() {
+                                        $('#id').select2();
+                                    })
+                                </script>
+                            </form>
+
+                            <!-- /.card-header -->
+                            <div class="card-body">
+                                <table class="table table-sm table-striped">
+                                    <thead>
+                                        <tr>
+                                        <th>Serial</th>
+                                        <th>BA No</th>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Mobile</th>
+                                        <th colspan="1">Action/Status</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+<!--                                    <div th:if="${#lists.isEmpty(UserList)}">-->
+                                        <tr th:each="User,iterator : ${UserList}">
+                                            <td th:text="${iterator.count}"></td>
+                                            <td th:text="${User.getBaNo()}"></td>
+                                            <td th:text="${User.getUsername()}"></td>
+                                            <td th:text="${User.getEmail()}"></td>
+<!--                                            <td th:text="${#dates.format(LeaveApplication.getFromDate(), 'dd-MM-yyyy')}"></td>-->
+<!--                                            <td th:text="${#dates.format(LeaveApplication.getToDate(), 'dd-MM-yyyy')}"></td>-->
+                                            <td th:text="${User.getMobile()}"></td>
+                                            <td style="text-align: right; vertical-align: middle;" >
+                                                <a th:href="@{'user/'+ ${User.getId()}} " class="btn btnedit"><i class="far fa-edit"></i></a>
+                                            </td>
+                                        </tr>
+<!--                                    </div>-->
+
+                                    <div th:if="${#lists.isEmpty(UserList)}">
+                                        <tr>
+                                            <td colspan="7">No User exists!</td>
+                                        </tr>
+                                    </div>
+
+                                    </tbody>
+                                </table>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div><!-- /.container-fluid -->
+        </section>
+    </div>
+</div>
+</body>
+</html>

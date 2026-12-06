@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+    <head>
+        <title>Notice Page</title>
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous"/>
+        <style>
+            body {
+                background: #dedede;
+            }
+            .page-wrap {
+                min-height: 100vh;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="right_col" role="main" layout:fragment="content">
+                <div class="page-wrap d-flex flex-row align-items-center">
+                    <div class="container">
+                        <div class="row justify-content-center">
+                            <div class="col-md-12 text-center">
+                                <span class="display-1 d-block" th:text="${Header}">404</span>
+                                <div class="mb-4 lead" th:text="${Message}">The page you are looking for was not found.</div>
+                                <a th:href="@{/main}" class="btn btn-link">Back to Home</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+        </div>
+    </body>
+</html>

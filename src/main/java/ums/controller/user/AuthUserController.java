@@ -1,0 +1,556 @@
+package ums.controller.user;
+import ums.model.*;
+import ums.model.auth.AuthRole;
+import ums.model.auth.AuthUser;
+import ums.service.*;
+import ums.service.auth.AuthRoleService;
+import ums.service.auth.AuthUserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.bcrypt.BCrypt;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.*;
+import ums.supplemental.Collective;
+
+import javax.imageio.ImageIO;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.sql.Timestamp;
+import java.util.*;
+
+@Controller
+@RequestMapping("profile")
+public class AuthUserController extends Collective {
+    //region Autowired
+    @Autowired
+    private AuthUserService authUserService;
+
+    @Autowired
+    private AuthRoleService authRoleService;
+
+    @Autowired
+    private RankService rankService;
+    //endregion
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','VIEW')")
+    @GetMapping(value = {""})
+    public String defaultIndex() {
+        return "redirect:/profile/1";
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','VIEW')")
+    @GetMapping(value = { "/{currentPage}", "/index/{currentPage}"})
+    public String index(Model model, HttpSession session, @PathVariable int currentPage) {
+//        model.addAttribute("AuthUserList", authUserService.findByCreatedBy((Long) session.getAttribute("userId")));
+
+        Page<AuthUser> page = authUserService.findByCreatedBy(new Long(session.getAttribute("userId").toString()), Pageable(currentPage));
+        if (page.getTotalElements()!=0){
+            model.addAttribute("AuthUserList",page.getContent());
+            model.addAttribute(Paging(model,page,currentPage,"/profile/"));
+        }else{
+            model.addAttribute("AuthUserList",page.getContent());
+
+            model.addAttribute("start",1);
+            model.addAttribute("end",5);
+            model.addAttribute("currentPage",1);
+            model.addAttribute("totalPages",5);
+            model.addAttribute("totalItems",0);
+            model.addAttribute("pagingURL","");
+            model.addAttribute("serial",1*(2-1));
+        }
+
+        Message("", false, model);
+        return "user/index";
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','ADD')")
+    @GetMapping(value = "/create")
+    public String create(Model model, HttpSession session) {
+        model.addAttribute("AuthUser", new AuthUser());
+//        roleList.remove(0);
+        model.addAttribute("RoleList", roleList(session));
+
+        model.addAttribute("mode", "create");
+        Message("", false, model);
+        return "user/form";
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','ADD')")
+    @PostMapping(value = "/create")
+    public String save(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
+        if (!bindingResult.hasErrors()) {
+//            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
+                try {
+                    authUser.setCreatedBy(new Long(session.getAttribute("userId").toString()));
+                    authUser.setCreatedDate(new Timestamp(System.currentTimeMillis()));
+                    authUser.setGender("MALE");
+
+                    //region For Password
+                    if (authUser.getPassword().equals(authUser.getRePassword())) {
+                        authUser.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
+                    } else {
+                        create(model, session);
+                        model.addAttribute("AuthUser", authUser);
+                        Message(authUser.getFullName() + " User is not Save. Because Password not match. Please Try Again.", false, model);
+                        return "user/form";
+                    }
+                    //endregion
+
+                    //region For Role
+                    if (session.getAttribute("roleId").toString().equals("2")) {
+                        Set<AuthRole> authRoles = new HashSet<>();
+                        AuthRole authRole = this.authRoleService.findById(3L);
+                        authRoles.add(authRole);
+                        authUser.setAuthRoles(authRoles);
+                        authUser.setOrganizationId(sessionOrganizationId(session));
+                    } else if (session.getAttribute("roleId").toString().equals("1")) {
+                        authUser.setAppointmentId(null);
+                        Set<AuthRole> authRoles = new HashSet<>();
+                        AuthRole authRole = this.authRoleService.findById(2L);
+                        authRoles.add(authRole);
+                        authUser.setAuthRoles(authRoles);
+
+                    } else {
+                        authUser.setOrganizationId(sessionOrganizationId(session));
+                    }
+                    //endregion
+
+                    authUser.setOwnOrganizationParentId(0L);
+
+                    if(new Long(session.getAttribute("roleId").toString()).compareTo(1L)!=0){
+                        authUser.setOrganizationId(sessionOrganizationId(session));
+                    }
+                    this.authUserService.save(authUser);
+                    create(model, session);
+                    Message("Successfully Inserted. Welcome to " + authUser.getFullName() + " as a new Login User.", true, model);
+                    return "user/form";
+                } catch (Exception ex) {
+                    create(model, session);
+                    Message(ex.getCause().getCause().getMessage(), false, model);
+                    return "user/form";
+                }
+//            }
+//            else{
+//                create(model, session);
+//                Message("Not a Image", false, model);
+//                return "user/form";
+//            }
+        }
+        return "user/index";
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','EDIT')")
+    @GetMapping(value = "/edit/{id}")
+    public String edit(@PathVariable Long id, Model model, HttpSession session) {
+        try {
+            AuthUser authUser = this.authUserService.findById(id);
+            authUser.setPassword("");
+            model.addAttribute("AuthUser", authUser);
+//            List<AuthRole> roleList = authRoleService.findAll();
+//            roleList.remove(0);
+//            model.addAttribute("RoleList", roleList);
+
+            model.addAttribute("RoleList", roleList(session));
+
+
+//            model.addAttribute("RankList", this.rankService.findAll());
+//            model.addAttribute("ServiceList", this.dServiceService.findAll());
+//            List<AuthRole> roleList = authRoleService.findAll();
+//            roleList.remove(0);
+//            model.addAttribute("RoleList",roleList);
+            model.addAttribute("mode", "edit");
+            Message("", true, model);
+            return "user/form";
+
+        } catch (Exception ex) {
+            Message(ex.getCause().getCause().getMessage(), false, model);
+            return "user/form";
+        }
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','EDIT')")
+    @PostMapping(value = "/edit")
+    public String update(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
+//        if (!bindingResult.hasErrors()) {
+//            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
+                try {
+//                if (authUser.getPassword()!=null || authUser.getPassword()!="")
+//                    authUser.setPassword(this.authUserService.findById(authUser.getId()).getPassword());
+                    AuthUser au = this.authUserService.findById(authUser.getId());
+                    authUser.setBaNo(au.getBaNo());
+                    authUser.setRankId(au.getRankId());
+                    if (authUser.getAuthRoles().size() > 0) {
+                        if (getUserRole(authUser.getAuthRoles()).getId() == 2) {
+                            authUser.setOrganizationId(au.getOrganizationId());
+                        }
+                    }
+                    authUser.setCreatedBy(au.getCreatedBy());
+                    authUser.setCreatedDate(au.getCreatedDate());
+                    authUser.setGender("MALE");
+                    authUser.setAuthorityId(au.getAuthorityId());
+                    authUser.setPhotos(au.getPhotos());
+                    authUser.setSignature(au.getSignature());
+                    keepUnitFields(authUser, au);
+
+                    //region For Password
+                    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+                    if (authUser.getPassword() == null && authUser.getRePassword() == null) {
+                        authUser.setPassword(this.authUserService.findById(authUser.getId()).getPassword());
+                    } else if (authUser.getPassword().equals(authUser.getRePassword())) {
+                        authUser.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
+                    } else if (!authUser.getPassword().equals(authUser.getRePassword())) {
+                        edit(authUser.getId(), model, session);
+                        Message(authUser.getFullName() + " User is not Update. Because Password not match. Please Try Again.", false, model);
+                        return "user/form";
+                    }
+                    //endregion
+
+                    //region For Role
+                    if (session.getAttribute("roleId").toString().equals("2")) {
+                        Set<AuthRole> authRoles = new HashSet<>();
+                        AuthRole authRole = this.authRoleService.findById(3L);
+                        authRoles.add(authRole);
+                        authUser.setAuthRoles(authRoles);
+                    } else if (session.getAttribute("roleId").toString().equals("1")) {
+                        Set<AuthRole> authRoles = new HashSet<>();
+                        AuthRole authRole = this.authRoleService.findById(2L);
+                        authRoles.add(authRole);
+                        authUser.setAuthRoles(authRoles);
+                    }
+                    //endregion
+
+                    if(new Long(session.getAttribute("roleId").toString()).compareTo(1L)!=0){
+                        authUser.setOrganizationId(sessionOrganizationId(session));
+                    }
+
+                    this.authUserService.save(authUser);
+                    edit(authUser.getId(), model, session);
+                    Message("Successfully Update " + authUser.getFullName(), true, model);
+                    return "user/form";
+                } catch (Exception ex) {
+                    Message(ex.getCause().getCause().getMessage(), false, model);
+                    return "user/form";
+                }
+//            }
+//            else{
+//                create(model, session);
+//                Message("Not a Image", false, model);
+//                return "user/form";
+//            }
+//        }
+//        return "user/index";
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('profile','DELETE')")
+    @GetMapping(value = "/delete/{id}")
+    public String delete(@PathVariable Long id, Model model, HttpSession session) {
+        try {
+            this.authUserService.delete(id);
+            index(model, session, 1);
+            Message("Successfully Deleted ", false, model);
+            return "user/index";
+        } catch (Exception ex) {
+            model.addAttribute("AuthUserList", authUserService.findAll());
+            Message(ex.getCause().getCause().getMessage(), false, model);
+            return "user/index";
+        }
+    }
+
+//    @PreAuthorize("hasAnyRole('ADMIN')")
+//    @GetMapping(value = "/cpmapping")
+//    public String mappingList(Model model) {
+//        Object obj = authUserService.getCandidateMapList();
+//        model.addAttribute("AuthUserList", obj);
+//        Message("", false, model);
+//        return "mapping/index";
+//    }
+//
+//    @PreAuthorize("hasAnyRole('ADMIN')")
+//    @GetMapping(value = "/cpmapping/create")
+//    public String mapping(Model model) {
+//        model.addAttribute("AuthUser", new AuthUser());
+//        model.addAttribute("AuthUserList", this.authUserService.findAll());
+//        model.addAttribute("PostList", this.postService.findAll());
+//        model.addAttribute("mode", "create");
+//        Message("", false, model);
+//        return "mapping/form";
+//    }
+//
+//    @PreAuthorize("hasAnyRole('ADMIN')")
+//    @PostMapping(value = "/cpmapping/create")
+//    public String save(@ModelAttribute("AuthUser") UserPost userPost, Model model, HttpSession session) {
+//            try {
+////                AuthUser authUser1 = this.authUserService.findById(authUser.getId());
+////                if (authUser1!=null){
+////                    authUser.setUsername(authUser1.getUsername());
+////                    authUser.setFullName(authUser1.getFullName());
+////                    authUser.setGender(authUser1.getGender());
+////                    authUser.setServiceId(authUser1.getServiceId());
+////                    authUser.setRankId(authUser1.getRankId());
+////                    authUser.setEmail(authUser1.getEmail());
+////                    authUser.setMobile(authUser1.getMobile());
+////                    authUser.setNid(authUser1.getNid());
+////                    authUser.setIsblock(authUser1.getIsblock());
+////                    authUser.setEnabled(authUser1.getEnabled());
+////                    authUser.setCredentialsExpired(authUser1.getCredentialsExpired());
+////                    authUser.setPassword(authUser1.getPassword());
+////                    authUser.setAccountLocked(authUser1.getAccountLocked());
+////                    authUser.setAccountExpired(authUser1.getAccountExpired());
+////                    authUser.setAuthRoles(authUser1.getAuthRoles());
+////                }
+////                this.authUserService.save(authUser);
+//                this.userPostService.save(userPost);
+//                create(model, session);
+//                Message("Successfully Inserted. Welcome to " + this.authUserService.findById(userPost.getUserId()).getFullName() + " as a new Candidate.", true, model);
+//                return "mapping/form";
+//            } catch (Exception ex) {
+//                mapping(model);
+//                Message(ex.getCause().getCause().getMessage(), false, model);
+//                return "mapping/form";
+//            }
+//    }
+
+
+//    @PreAuthorize("hasAnyRole('ADMIN')")
+//    @PostMapping(value = "/password")
+//    public String password(@ModelAttribute("AuthUser") AuthUser authUser, Model model, HttpSession session) {
+//        try {
+//            BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder();
+//            AuthUser authUser1 = this.authUserService.findById(authUser.getId());
+//            if (authUser.getRePassword()==authUser.getPostName())
+//                authUser1.setPassword(bCryptPasswordEncoder.encode(authUser.getRePassword()));
+//            this.authUserService.save(authUser);
+//            create(model, session);
+//            Message("Successfully Inserted. Welcome to " + authUser.getFullName() + " as a new Candidate.", true, model);
+//            return "password";
+//        } catch (Exception ex) {   }
+//        return "login";
+//    }
+
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','USER')")
+    @GetMapping(value = "/account/{id}")
+    public String account(@PathVariable Long id, Model model, HttpSession session) {
+        try {
+            AuthUser authUser = this.authUserService.findById(id);
+            authUser.setOldPassword("");
+            authUser.setPassword("");
+            authUser.setRePassword("");
+            model.addAttribute("AuthUser", authUser);
+            model.addAttribute("RankList", this.rankService.findAll());
+            model.addAttribute("mode", "account");
+            model.addAttribute("photos", authUser.getPhotos());
+            model.addAttribute("signature", authUser.getSignature());
+            Message("", true, model);
+            return "master/profile/form";
+        } catch (Exception ex) {
+            Message(ex.getCause().getCause().getMessage(), false, model);
+            return "master/profile/form";
+        }
+    }
+
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','USER')")
+    @PostMapping(value = "/account")
+    public String updateAccount(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
+        if (!bindingResult.hasErrors()) {
+            if(checkImage(authUser.getPhotos())) {
+                try {
+                    if ( authUser.getId().compareTo(new Long(session.getAttribute("userId").toString()))!=0 ){
+                        account(authUser.getId(), model, session);
+                        Message("Successfully Update " + authUser.getFullName(), true, model);
+                        return "master/profile/form";
+                    }
+
+                    if (authUser.getSignature() == null || authUser.getSignature().trim() == "" || authUser.getSignature().trim().isEmpty()) {
+                        account(authUser.getId(), model, session);
+                        Message("Please Upload Your Own Digital Signature." + authUser.getFullName(), false, model);
+                        return "master/profile/form";
+                    } else {
+
+                        AuthUser user = this.authUserService.findById(authUser.getId());
+                        user.setBaNo(authUser.getBaNo());
+                        user.setRankId(authUser.getRankId());
+                        user.setFullName(authUser.getFullName());
+                        user.setPhotos(authUser.getPhotos());
+                        user.setSignature(authUser.getSignature());
+
+                        if (authUser.getPassword() != null && authUser.getPassword() != "") {
+                            if (BCrypt.checkpw(authUser.getOldPassword(), user.getPassword())) {
+                                if (authUser.getPassword().equals(authUser.getRePassword())) {
+                                    user.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
+                                    this.authUserService.save(user);
+                                }
+                            }
+                        } else {
+                            this.authUserService.save(user);
+                        }
+
+                        account(authUser.getId(), model, session);
+                        Message("Successfully Update " + authUser.getFullName(), true, model);
+                        return "master/profile/form";
+                    }
+                } catch (Exception ex) {
+                    account(authUser.getId(), model, session);
+                    Message(ex.getCause().getCause().getMessage(), false, model);
+                    return "master/profile/form";
+                }
+            }
+            else{
+                account(authUser.getId(), model, session);
+                Message("Not a Image", false, model);
+                return "master/profile/form";
+            }
+        }
+        return "master/profile/form";
+    }
+
+    //region User Update For SUPERADMIN
+    @PreAuthorize("hasAnyRole('SUPERADMIN')")
+    @RequestMapping(value={"/user-list", "/user-list"}, method = { RequestMethod.GET,RequestMethod.POST })
+    public String userList(@ModelAttribute("AuthUser") AuthUser authUser, Model model, HttpSession session) {
+        try {
+            List<AuthUser> authUserList = this.authUserService.findAll();
+            List<AuthUser> users = new ArrayList<AuthUser>();
+            if (authUser.getId()!=null)
+                users.add(this.authUserService.findById(authUser.getId()));
+            model.addAttribute("AuthUserList", authUserList);
+            model.addAttribute("AuthUser", authUser);
+            model.addAttribute("UserList", users);
+            model.addAttribute("mode", "user-list");
+            Message("", true, model);
+            return "master/admin/user/index";
+        } catch (Exception ex) {
+            Message(ex.getCause().getCause().getMessage(), false, model);
+            return "master/admin/user/index";
+        }
+    }
+
+    @PreAuthorize("hasAnyRole('SUPERADMIN')")
+    @GetMapping(value = "/user/{id}")
+    public String user(@PathVariable Long id, Model model, HttpSession session) {
+        try {
+            model.addAttribute("RankList", this.rankService.findAll());
+            model.addAttribute("AuthUser", this.authUserService.findById(id));
+            model.addAttribute("mode", "user");
+            Message("", true, model);
+            return "master/admin/user/form";
+        } catch (Exception ex) {
+            Message(ex.getCause().getCause().getMessage(), false, model);
+            return "master/admin/user/form";
+        }
+    }
+
+    @PreAuthorize("hasAnyRole('SUPERADMIN')")
+    @PostMapping(value = "/user")
+    public String user(@ModelAttribute("AuthUser") AuthUser authUser, Model model, HttpSession session) {
+        try {
+            AuthUser user=this.authUserService.findById(authUser.getId());
+            authUser.setGender(user.getGender());
+            authUser.setCreatedDate(user.getCreatedDate());
+            authUser.setCreatedBy(user.getCreatedBy());
+            keepUnitFields(authUser, user);
+            authUser = this.authUserService.save(authUser);
+            user(authUser.getId(), model, session);
+            model.addAttribute("mode", "user");
+            Message("Successfully Update User Profile", true, model);
+            return "master/admin/user/form";
+        } catch (Exception ex) {
+            Message(ex.getCause().getCause().getMessage(), false, model);
+            return "master/admin/user/form";
+        }
+    }
+
+
+    //endregion
+
+    /** Roles the signed-in user may give: every role for SUPERADMIN, otherwise USER only. */
+    private List<AuthRole> roleList(HttpSession session) {
+        if (session.getAttribute("roleId").toString().equals("1")) {
+            return authRoleService.findAll();
+        }
+        List<AuthRole> roleList = new ArrayList<>();
+        roleList.add(authRoleService.findById(3L));
+        return roleList;
+    }
+
+    private static Long sessionOrganizationId(HttpSession session) {
+        Object organizationId = session.getAttribute("organizationId");
+        return organizationId == null ? null : Long.valueOf(organizationId.toString());
+    }
+
+    /** The user forms no longer have the organization / appointment fields: keep what the user already had. */
+    private static void keepUnitFields(AuthUser target, AuthUser saved) {
+        if (target.getOrganizationId() == null) {
+            target.setOrganizationId(saved.getOrganizationId());
+        }
+        if (target.getOwnOrganizationId() == null) {
+            target.setOwnOrganizationId(saved.getOwnOrganizationId());
+        }
+        if (target.getAppointmentId() == null) {
+            target.setAppointmentId(saved.getAppointmentId());
+        }
+        if (target.getOwnOrganizationParentId() == null) {
+            target.setOwnOrganizationParentId(saved.getOwnOrganizationParentId());
+        }
+    }
+
+    /*private boolean checkImage(String photo){
+        //Boolean isSucess=false;
+
+        try {
+            String data=photo;
+            String base64Image = data.split(",")[1];
+            byte[] imageBytes = javax.xml.bind.DatatypeConverter.parseBase64Binary(base64Image);
+            BufferedImage img = ImageIO.read(new ByteArrayInputStream(imageBytes));
+            if (img!=null) {
+                return true;
+            }
+        }catch (Exception ex){
+            return false;
+        }
+
+//        int length = photo.length();
+//        photo = photo.replace("data:image/jpeg;base64","");
+//        photo = photo.replace("data:image/png;base64","");
+//        if(length!=photo.length()){
+//            isSucess=true;
+//        }
+
+
+
+        return false;
+    }*/
+    private boolean checkImage(String photo) {
+
+        try {
+            if (photo == null || photo.isBlank()) {
+                return false;
+            }
+
+            String base64Image = photo.contains(",")
+                    ? photo.substring(photo.indexOf(",") + 1)
+                    : photo;
+
+            byte[] imageBytes =
+                    Base64.getDecoder().decode(base64Image);
+
+            BufferedImage img =
+                    ImageIO.read(
+                            new ByteArrayInputStream(imageBytes)
+                    );
+
+            return img != null;
+
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+}

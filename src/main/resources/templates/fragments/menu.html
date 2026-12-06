@@ -1,0 +1,242 @@
+<!-- Top bar + sidebar, shared by every page that decorates main.html.
+     Icons are line icons from static/images/ums-icons.svg (crisp at any size).
+     The modules come from the Menu table (UserAuthorizationService.navigation()); "Show In" on the Menu screen
+     decides where a top-level menu goes: sidebar (module card), top bar, or the user menu under My Profile. -->
+<div class="top-header" th:fragment="top-header" xmlns:th="http://www.thymeleaf.org"
+     th:with="ico=@{/images/ums-icons.svg},
+              defaultAvatar=@{/images/avatar-default.svg},
+              avatar=${session.photos == null or session.photos == '' ? defaultAvatar : session.photos},
+              displayName=${session.userRank != null ? session.userRank + ' ' + session.userName : session.userName},
+              nav=${@userAuthorizationService.navigation()}">
+
+    <!-- ===================== Top bar ===================== -->
+    <nav class="main-header navbar navbar-expand navbar-dark ums-topbar">
+        <ul class="navbar-nav ums-topbar-left">
+            <li class="nav-item">
+                <a class="nav-link ums-burger" data-widget="pushmenu" href="#" role="button" aria-label="Show or hide the menu">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-menu|"/></svg>
+                </a>
+            </li>
+        </ul>
+
+        <!-- Top menu: modules with "Show In: Top Menu". The ones that do not fit go under the last button (ums-shell.js). -->
+        <ul class="navbar-nav ums-topnav" id="ums-topnav" th:unless="${#lists.isEmpty(nav.top)}">
+            <li th:each="module, st : ${nav.top}" th:attr="data-tn=${st.index}"
+                th:class="${module.group} ? |nav-item dropdown ums-tn-item ums-tone-${module.toneIndex}| : |nav-item ums-tn-item ums-tone-${module.toneIndex}|"
+                th:style="${module.tone != null} ? |--mod: ${module.tone}|">
+                <a th:unless="${module.group}" class="ums-tn-link" th:href="@{${module.link}}">
+                    <span class="ums-tn-tile" aria-hidden="true"><th:block th:replace="~{fragments/menu :: module-icon(${module})}"/></span>
+                    <span class="ums-tn-name" th:text="${module.enName}">Module</span>
+                </a>
+                <th:block th:if="${module.group}">
+                    <a class="ums-tn-link" href="#" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                       th:id="|ums-tn-${module.id}|">
+                        <span class="ums-tn-tile" aria-hidden="true"><th:block th:replace="~{fragments/menu :: module-icon(${module})}"/></span>
+                        <span class="ums-tn-name" th:text="${module.enName}">Module</span>
+                        <svg class="ums-ico ums-tn-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                    </a>
+                    <div class="dropdown-menu ums-tn-menu" th:attr="aria-labelledby=|ums-tn-${module.id}|">
+                        <th:block th:replace="~{fragments/menu :: module-links(${module})}"/>
+                    </div>
+                </th:block>
+            </li>
+            <li class="nav-item dropdown ums-tn-more ums-tn-off">
+                <a class="ums-tn-link" href="#" id="ums-tn-more" role="button" data-toggle="dropdown" aria-haspopup="true"
+                   aria-expanded="false" title="More menus" aria-label="More menus">
+                    <svg class="ums-ico ums-tn-more-ico" aria-hidden="true"><use th:href="|${ico}#i-grid|"/></svg>
+                    <svg class="ums-ico ums-tn-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                </a>
+                <div class="dropdown-menu ums-tn-menu" aria-labelledby="ums-tn-more">
+                    <div class="ums-tn-more-sec" th:each="module, st : ${nav.top}" th:attr="data-tn=${st.index}" hidden>
+                        <a th:unless="${module.group}" class="dropdown-item" th:href="@{${module.link}}" th:text="${module.enName}">Module</a>
+                        <th:block th:if="${module.group}">
+                            <h6 class="dropdown-header" th:text="${module.enName}">Module</h6>
+                            <th:block th:replace="~{fragments/menu :: module-links(${module})}"/>
+                        </th:block>
+                    </div>
+                </div>
+            </li>
+        </ul>
+
+        <ul class="navbar-nav ml-auto ums-topbar-right">
+            <li class="nav-item d-none d-md-flex ums-date-item">
+                <span class="ums-date-pill">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-calendar|"/></svg>
+                    <span id="ums-today" th:text="${#dates.format(#dates.createNow(), 'dd MMM yyyy, EEE')}">04 Dec 2026, Fri</span>
+                </span>
+            </li>
+            <li class="nav-item">
+                <a class="ums-bell" href="#" title="No new notifications" aria-label="Notifications">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-bell|"/></svg>
+                </a>
+            </li>
+            <li class="nav-item dropdown ums-user-menu">
+                <a class="ums-user-pill" href="#" id="ums-user-menu" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <span class="ums-avatar">
+                        <img th:src="${avatar}" alt=""/>
+                        <i class="ums-online" aria-hidden="true"></i>
+                    </span>
+                    <span class="ums-user-text d-none d-sm-flex">
+                        <strong th:text="${displayName}">Maj Nowsher Ali</strong>
+                        <small th:text="${session.userDesignation}">Unit Adjutant</small>
+                    </span>
+                    <svg class="ums-ico ums-user-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                </a>
+                <div class="dropdown-menu dropdown-menu-right ums-user-dropdown" aria-labelledby="ums-user-menu">
+                    <a class="dropdown-item" th:if="${session.userId != null}" th:href="@{/profile/account/{id}(id=${session.userId})}">
+                        <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user|"/></svg>My Profile
+                    </a>
+                    <!-- Modules with "Show In: My Profile menu". Each one opens in place (ums-shell.js). -->
+                    <div class="ums-pm-list" th:unless="${#lists.isEmpty(nav.profile)}">
+                        <div th:each="module : ${nav.profile}" th:class="|ums-pm ums-tone-${module.toneIndex}|"
+                             th:style="${module.tone != null} ? |--mod: ${module.tone}|">
+                            <button th:if="${module.group}" type="button" class="dropdown-item ums-pm-head" aria-expanded="false"
+                                    th:attr="aria-controls=|ums-pm-${module.id}|">
+                                <span class="ums-pm-tile" aria-hidden="true"><th:block th:replace="~{fragments/menu :: module-icon(${module})}"/></span>
+                                <span class="ums-pm-name" th:text="${module.enName}">Master Setup</span>
+                                <span class="ums-pm-count" th:text="${module.linkCount}" th:title="|${module.linkCount} menus|">9</span>
+                                <svg class="ums-ico ums-pm-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                            </button>
+                            <div th:if="${module.group}" class="ums-pm-links" th:id="|ums-pm-${module.id}|">
+                                <th:block th:replace="~{fragments/menu :: module-links(${module})}"/>
+                            </div>
+                            <a th:unless="${module.group}" class="dropdown-item ums-pm-head" th:href="@{${module.link}}">
+                                <span class="ums-pm-tile" aria-hidden="true"><th:block th:replace="~{fragments/menu :: module-icon(${module})}"/></span>
+                                <span class="ums-pm-name" th:text="${module.enName}">Module</span>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item ums-logout-item" th:href="@{/login?logout=true}">
+                        <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-logout|"/></svg>Logout
+                    </a>
+                </div>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- ===================== Sidebar ===================== -->
+    <aside class="main-sidebar ums-sidebar">
+        <a th:href="@{/main}" class="ums-brand">
+            <img class="ums-brand-logo" th:src="@{/images/army-logo.png}"
+                 th:attr="data-fallback=@{/images/army-emblem.svg}"
+                 onerror="this.onerror=null;this.src=this.getAttribute('data-fallback');"
+                 alt="Bangladesh Army emblem"/>
+            <span class="ums-brand-text">
+                <strong>Bangladesh Army</strong>
+                <small>Unit Management System</small>
+            </span>
+        </a>
+
+        <div class="sidebar ums-sidebar-menu">
+            <nav aria-label="Main menu">
+                <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+                    <li class="nav-item">
+                        <a th:href="@{/main}" class="nav-link" th:classappend="${bodyClass == 'ums-dash-page'} ? 'active'">
+                            <svg class="nav-icon ums-ico" aria-hidden="true"><use th:href="|${ico}#i-home|"/></svg>
+                            <p>Dashboard</p>
+                        </a>
+                    </li>
+
+                    <!-- Modules ("Show In: Side Menu"): the Menu tree filtered by the Access table (VIEW) for the current
+                         user's role; SUPERADMIN sees every active menu. Nothing here is decided by role id. -->
+                    <li class="nav-header ums-nav-label" th:unless="${#lists.isEmpty(nav.side)}">Modules</li>
+                    <li th:each="module : ${nav.side}"
+                        th:class="${module.group} ? |nav-item has-treeview ums-module ums-tone-${module.toneIndex}| : |nav-item ums-module ums-tone-${module.toneIndex}|"
+                        th:style="${module.tone != null} ? |--mod: ${module.tone}|">
+                        <a class="nav-link ums-mod-head" th:href="${module.group} ? '#' : @{${module.link}}" th:title="${module.enName}">
+                            <span class="ums-mod-tile" aria-hidden="true"><th:block th:replace="~{fragments/menu :: module-icon(${module})}"/></span>
+                            <p class="ums-mod-text">
+                                <span class="ums-mod-name" th:text="${module.enName}">Module</span>
+                                <small class="ums-mod-sub" th:unless="${#strings.isEmpty(module.bnName)}" th:text="${module.bnName}">মডিউল</small>
+                            </p>
+                            <svg th:if="${module.group}" class="ums-ico ums-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                            <svg th:unless="${module.group}" class="ums-ico ums-mod-go" aria-hidden="true"><use th:href="|${ico}#i-chevron-right|"/></svg>
+                        </a>
+                        <ul th:if="${module.group}" class="nav nav-treeview ums-mod-links">
+                            <th:block th:each="sub : ${module.children}">
+                                <!-- Level 1 link -->
+                                <li class="nav-item" th:unless="${sub.group}">
+                                    <a th:href="@{${sub.link}}" class="nav-link">
+                                        <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
+                                        <p th:text="${sub.enName}"></p>
+                                    </a>
+                                </li>
+                                <!-- Level 1 sub-group -->
+                                <li class="nav-item has-treeview" th:if="${sub.group}">
+                                    <a href="#" class="nav-link">
+                                        <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
+                                        <p>
+                                            <span th:text="${sub.enName}"></span>
+                                            <svg class="ums-ico ums-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                                        </p>
+                                    </a>
+                                    <ul class="nav nav-treeview">
+                                        <li class="nav-item" th:each="leaf : ${sub.children}">
+                                            <a th:href="@{${leaf.link}}" class="nav-link">
+                                                <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
+                                                <p th:text="${leaf.enName}"></p>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            </th:block>
+                        </ul>
+                    </li>
+
+                    <!-- Self-service: every USER edits their own profile (not a module permission, see UserAuthorization docs) -->
+                    <li class="nav-header ums-nav-label" th:if="${session.roleId==3}">Self Service</li>
+                    <li class="nav-item has-treeview" th:if="${session.roleId==3}">
+                        <a href="#" class="nav-link">
+                            <svg class="nav-icon ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user|"/></svg>
+                            <p>
+                                <span>Profile Setup</span>
+                                <svg class="ums-ico ums-chev" aria-hidden="true"><use th:href="|${ico}#i-chevron-down|"/></svg>
+                            </p>
+                        </a>
+                        <ul class="nav nav-treeview">
+                            <li class="nav-item">
+                                <a th:href="@{/profile/account/}+${session.userId}" class="nav-link">
+                                    <svg class="nav-icon ums-ico ums-ico-dot" aria-hidden="true"><use th:href="|${ico}#i-dot|"/></svg>
+                                    <p>Update Profile</p>
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Signed-in user -->
+        <div class="ums-sidebar-user">
+            <span class="ums-avatar ums-avatar-lg">
+                <img th:src="${avatar}" alt=""/>
+                <i class="ums-online" aria-hidden="true"></i>
+            </span>
+            <span class="ums-user-text">
+                <strong th:text="${displayName}">Maj Nowsher Ali</strong>
+                <small th:text="${session.userDesignation}">Unit Adjutant</small>
+            </span>
+            <a class="ums-sidebar-logout" th:href="@{/login?logout=true}" title="Logout" aria-label="Logout">
+                <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-logout|"/></svg>
+            </a>
+        </div>
+    </aside>
+</div>
+
+<!-- Icon of a module (NavItem): its line icon, or the Font Awesome icon chosen on the Menu screen when there is no line icon for it -->
+<th:block th:fragment="module-icon(module)" xmlns:th="http://www.thymeleaf.org">
+    <svg th:if="${module.svgIcon != null}" class="ums-ico" aria-hidden="true"><use th:href="|${ico}#${module.svgIcon}|"/></svg>
+    <i th:if="${module.svgIcon == null}" th:class="${module.icon}" aria-hidden="true"></i>
+</th:block>
+
+<!-- A module's menus as dropdown items (top menu, More, My Profile menu); a sub-module becomes a heading -->
+<th:block th:fragment="module-links(module)" xmlns:th="http://www.thymeleaf.org">
+    <th:block th:each="sub : ${module.children}">
+        <a th:unless="${sub.group}" class="dropdown-item" th:href="@{${sub.link}}" th:text="${sub.enName}">Menu</a>
+        <th:block th:if="${sub.group}">
+            <h6 class="dropdown-header" th:text="${sub.enName}">Sub-module</h6>
+            <a th:each="leaf : ${sub.children}" class="dropdown-item ums-dd-deep" th:href="@{${leaf.link}}" th:text="${leaf.enName}">Menu</a>
+        </th:block>
+    </th:block>
+</th:block>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+    <head>
+        <title>User Profile</title>
+        <style>
+            .file-profile,.file-signature {
+                visibility: hidden;
+                position: absolute;
+            }
+        </style>
+    </head>
+    <body>
+        <div layout:fragment="content">
+            <div class="col-md-12">
+                <!-- general form elements -->
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title" th:if="${mode=='account'}">Update User Profile</h3>
+                    </div>
+                    <div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'} " >
+                        <a href="#" class="close" data-dismiss="alert">&times;</a>
+                        <strong th:text="${msg.message}"></strong>
+                    </div>
+                    <!-- form start -->
+                    <form th:action="@{/profile/}+${mode}" th:object="${AuthUser}" method="POST" autocomplete="off">
+                        <input type="hidden" th:field="*{id}"/>
+                        <div class="card-body">
+                            <div class="col-md-6" style="float:left;">
+                                <div class="form-group">
+                                    <label>Emp No<span class="required">*</span></label>
+                                    <input type="text" class="form-control" tabindex="1" th:field="*{baNo}"  placeholder="Exm: NSC-xxxx, No-xxxx"/>
+                                </div>
+                                <div class="form-group">
+                                    <label>Rank<span class="required">*</span></label>
+                                    <select class="select2 form-control" th:field="*{rankId}" required="required" tabindex="3">
+                                        <option th:each="Rank:${RankList}" th:value="${Rank.id}" th:text="${Rank.enName}"></option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Name<span class="required">*</span></label>
+                                    <input type="text" class="form-control" tabindex="2" th:field="*{fullName}"  placeholder="Enter Your Name"/>
+                                </div>
+
+
+                                <div class="form-group">
+                                    <label>Old Password</label>
+                                    <input type="password" class="form-control" tabindex="2" th:field="*{oldPassword}"  placeholder="Enter Your Name" AUTOCOMPLETE="off"/>
+                                </div>
+                                <div class="form-group">
+                                    <label>Password</label>
+                                    <input type="password" class="form-control" tabindex="2" th:field="*{password}"  placeholder="Enter Your Name" AUTOCOMPLETE="off"/>
+                                </div>
+                                <div class="form-group">
+                                    <label>Confirm Password</label>
+                                    <input type="password" class="form-control" tabindex="2" th:field="*{rePassword}"  placeholder="Enter Your Name" AUTOCOMPLETE="off"/>
+                                </div>
+                            </div>
+                            <div class="col-md-6" style="float: right">
+                                <div class="row">
+                                    <!--Start Profile image upload-->
+                                    <div class="col-md-3">
+                                        <div class="ml-2 col-sm-12">
+                                            <img th:src="${photos == null || photos == '' ?session.contextPath+'/images/sample-user.jpg':photos}" id="preview-profile" style="height: 210px; width: 472px;" class="img-thumbnail"/>
+                                            <input type="hidden" th:field="*{photos}" />
+                                        </div>
+
+                                        <div class="ml-2 col-sm-12">
+                                            <div id="msg"></div>
+                                            <!--<form method="post" id="image-form">-->
+                                            <input type="file" name="img[]" class="file-profile" accept="image/*" onchange="preview_image(this, 'photos', 'preview-profile');"/>
+                                            <div class="input-group my-3">
+                                                <input type="text" class="form-control" disabled="disabled" placeholder="Upload File" id="file-profile"/>
+                                                <div class="input-group-append">
+                                                    <button type="button" class="browse-profile btn btn-primary">Browse...</button>
+                                                </div>
+                                            </div>
+                                            <!--</form>-->
+                                        </div>
+                                    </div>
+                                    <!--End Profile image upload-->
+
+                                    <!--Start Signature image upload-->
+                                    <div class="col-md-3">
+                                        <div class="ml-2 col-sm-12">
+                                            <img th:src="${signature == null || signature == '' ?session.contextPath+'/images/sample-signature.png':signature}" id="preview-signature" style="height: 110px; width: 775px;" class="img-thumbnail"/>
+                                            <input type="hidden" th:field="*{signature}"/>
+                                        </div>
+
+                                        <div class="ml-2 col-sm-12">
+                                            <div id="msg-signature"></div>
+                                            <!--<form method="post" id="image-form">-->
+                                            <input type="file" name="img[]" class="file-signature" accept="image/*" onchange="preview_image(this, 'signature', 'preview-signature');"/>
+                                            <div class="input-group my-3">
+                                                <input type="text" class="form-control" disabled="disabled" placeholder="Upload File" id="file-signature"/>
+                                                <div class="input-group-append">
+                                                    <button type="button" class="browse-signature btn btn-primary">Browse...</button>
+                                                </div>
+                                            </div>
+                                            <!--</form>-->
+                                        </div>
+                                    </div>
+                                    <!--End Signature image upload-->
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" tabindex="10" class="btn btn-success" th:if="${mode=='create'}" th:text="#{default.button.create.label}">Save</button>
+                            <button type="submit" tabindex="10" class="btn btn-success" th:if="${mode=='account'}" th:text="#{default.button.update.label}">Update</button>
+                            <a class="btn btn-primary" tabindex="11" th:href="@{/main}" th:text="#{default.button.cancel.label}">Cancel</a>
+                        </div>
+                        <script th:src="@{/js/profile-photo.js}" ></script>
+                        <script>
+                            $(document).on("click", ".browse-profile", function() {
+                                var file = $(this).parents().find(".file-profile");
+                                file.trigger("click");
+                            });
+
+                            $(document).on("click", ".browse-signature", function() {
+                                var file = $(this).parents().find(".file-signature");
+                                file.trigger("click");
+                            });
+
+                            $(document).ready(function() {
+                                $('#rankId').select2();
+                            });
+                        </script>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

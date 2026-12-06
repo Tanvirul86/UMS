@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+  <meta charset="UTF-8"/>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Bangladesh Army - Unit Management System"/>
+  <meta name="author" content="AHQ, GS Br, IT Dte."/>
+
+  <title>Login | Unit Management System</title>
+
+  <link th:href="@{/font-awesome/css/font-awesome.min.css}" rel="stylesheet" type="text/css"/>
+  <link th:href="@{/css/login-army.css}" rel="stylesheet"/>
+</head>
+
+<body class="ums-login">
+  <main class="ums-login-shell">
+
+    <!-- ===== Header ===== -->
+    <header class="ums-header">
+      <!-- Put the official emblem at static/images/army-logo.png; falls back to the SVG placeholder -->
+      <img class="ums-emblem"
+           th:src="@{/images/army-logo.png}"
+           th:attr="data-fallback=@{/images/army-emblem.svg}"
+           onerror="this.onerror=null;this.src=this.getAttribute('data-fallback');"
+           alt="Bangladesh Army emblem"/>
+      <h2 class="ums-org">Bangladesh Army</h2>
+      <h1 class="ums-title">Unit Management System</h1>
+      <!--<p class="ums-subtitle">Personnel | Operations | Logistics | Administration</p>-->
+      <p class="ums-subtitle">10 Signal Bn</p>
+      <div class="ums-divider" aria-hidden="true"><span></span></div>
+    </header>
+
+    <!-- ===== Login card (the scene image is anchored to it) ===== -->
+    <div class="ums-stage">
+    <!-- decorative scene: sky, clouds, flag, soldier, helicopter, tank, ground.
+         Rendered photo-style at 1.5x / 2x of its CSS size, so it stays sharp on normal and high-DPI screens. -->
+    <img class="ums-scene" th:src="@{/images/login-scene.webp}"
+         th:srcset="|@{/images/login-scene.webp} 1.5x, @{/images/login-scene-2x.webp} 2x|"
+         src="" alt="" aria-hidden="true" fetchpriority="high"/>
+    <section class="ums-card" aria-labelledby="login-heading">
+      <h3 id="login-heading" class="ums-card-title"><i class="fa fa-user-o" aria-hidden="true"></i>System Login</h3>
+
+      <div th:if="${errorMessage != null}" class="ums-alert ums-alert-error" role="alert">
+        <i class="fa fa-exclamation-circle" aria-hidden="true"></i><span th:text="${errorMessage}"></span>
+      </div>
+      <div th:if="${message != null}" class="ums-alert ums-alert-success" role="status">
+        <i class="fa fa-check-circle" aria-hidden="true"></i><span th:text="${message}"></span>
+      </div>
+      <div th:if="${param.logout != null and message == null}" class="ums-alert ums-alert-success" role="status">
+        <i class="fa fa-check-circle" aria-hidden="true"></i><span>You have been logged out successfully.</span>
+      </div>
+
+      <!-- th:action adds the CSRF hidden field automatically -->
+      <form id="loginForm" th:action="@{/login}" method="post" autocomplete="on" novalidate="novalidate">
+        <div class="ums-field">
+          <i class="fa fa-user-o ums-icon" aria-hidden="true"></i>
+          <label for="username" class="sr-only" style="position:absolute;left:-9999px;">User ID / Army No.</label>
+          <input id="username" name="username" type="text" class="ums-input"
+                 placeholder="User ID / Army No." autocomplete="username"
+                 maxlength="50" required="required" autofocus="autofocus"/>
+        </div>
+
+        <div class="ums-field">
+          <i class="fa fa-lock ums-icon" aria-hidden="true"></i>
+          <label for="password" class="sr-only" style="position:absolute;left:-9999px;">Password</label>
+          <input id="password" name="password" type="password" class="ums-input"
+                 placeholder="Password" autocomplete="current-password"
+                 maxlength="100" required="required"/>
+          <button type="button" class="ums-eye" id="togglePassword"
+                  aria-label="Show password" title="Show password">
+            <i class="fa fa-eye" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="ums-row">
+          <label class="ums-check">
+            <!-- name must match rememberMeParameter("remember-me") in ConfigAuth -->
+            <input type="checkbox" name="remember-me" id="rememberMe"/>
+            <span>Remember Me</span>
+          </label>
+          <button type="button" class="ums-forgot" id="forgotLink">Forgot Password?</button>
+        </div>
+        <p class="ums-hint" id="forgotHint" role="status">
+          <i class="fa fa-info-circle" aria-hidden="true"></i>
+          Please contact your unit System Administrator to reset your password.
+        </p>
+
+        <button type="submit" class="ums-btn" id="loginBtn">
+          <i class="fa fa-sign-in" aria-hidden="true"></i><span>Login</span>
+        </button>
+      </form>
+    </section>
+    </div>
+
+    <!-- ===== Authorized access note ===== -->
+    <div class="ums-authorized">
+      <strong><i class="fa fa-shield" aria-hidden="true"></i>Authorized Access Only</strong>
+      <small>This system is for official use of Bangladesh Army.</small>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var pwd = document.getElementById('password');
+      var eye = document.getElementById('togglePassword');
+      eye.addEventListener('click', function () {
+        var show = pwd.type === 'password';
+        pwd.type = show ? 'text' : 'password';
+        var label = show ? 'Hide password' : 'Show password';
+        eye.setAttribute('aria-label', label);
+        eye.setAttribute('title', label);
+        eye.querySelector('i').className = show ? 'fa fa-eye-slash' : 'fa fa-eye';
+      });
+
+      document.getElementById('forgotLink').addEventListener('click', function () {
+        document.getElementById('forgotHint').classList.toggle('show');
+      });
+
+      var form = document.getElementById('loginForm');
+      var btn = document.getElementById('loginBtn');
+      form.addEventListener('submit', function (e) {
+        var user = document.getElementById('username');
+        user.value = user.value.trim();
+        if (!user.value) { e.preventDefault(); user.focus(); return; }
+        if (!pwd.value) { e.preventDefault(); pwd.focus(); return; }
+        // prevent double submit
+        btn.disabled = true;
+        btn.querySelector('span').textContent = 'Signing in...';
+      });
+    }());
+  </script>
+</body>
+
+</html>

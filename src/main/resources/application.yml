@@ -1,0 +1,64 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /ums
+    session:
+      cookie:
+        same-site: strict
+        secure: false
+
+spring:
+  thymeleaf:
+    cache: false
+
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
+  data:
+    jpa:
+      repositories:
+        enabled: true
+
+  jpa:
+    generate-ddl: false
+    show-sql: false
+    hibernate:
+      ddl-auto: update
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    properties:
+      hibernate:
+        default_schema: ums
+        format_sql: true
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/ums?zeroDateTimeBehavior=convertToNull&useLegacyDatetimeCode=false&serverTimezone=UTC
+    username: root
+    # Set the DB_PASSWORD environment variable to the MySQL root password.
+    password: ${DB_PASSWORD}
+
+  messages:
+    always-use-message-format: false
+    basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: true
+
+# Unit manpower shown on the dashboard cards (Auth / Held / Present / Absent = Held - Present).
+# Update these until the Parade State module records them.
+ums:
+  manpower:
+    auth: 447
+    held: 406
+    present: 270
+    # Unit Strength (By Category). Leave "ors" out to use Held minus the other categories.
+    strength:
+      officers: 17
+      jcos: 19
+      nce: 9
+      ncu: 3
+
+
+

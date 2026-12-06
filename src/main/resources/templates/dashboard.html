@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+    <title>Dashboard | Unit Management System</title>
+</head>
+<body>
+<!-- Home dashboard (/main). Data: Home.welcome() -> DashboardService -> model "dash". Styles: css/ums-shell.css -->
+<div class="ums-dash" layout:fragment="content" th:with="ico=@{/images/ums-icons.svg}">
+
+    <!-- backdrop: dark green sky + misty hills / tank strip (vector, stays sharp) -->
+    <div class="ums-dash-bg" aria-hidden="true"><div class="ums-dash-scene"></div></div>
+
+    <!-- ===== Page header ===== -->
+    <header class="ums-dash-head">
+        <span class="ums-dash-head-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-home|"/></svg></span>
+        <div>
+            <h1>Dashboard</h1>
+            <p>Unit Overview &amp; Operational Readiness</p>
+        </div>
+    </header>
+
+    <!-- ===== Stat cards ===== -->
+    <section class="ums-stats" aria-label="Summary">
+        <article class="ums-stat ums-stat-green">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-users-3|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">Auth</span>
+                <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.manpowerAuth}">447</span></span>
+            </div>
+        </article>
+        <article class="ums-stat ums-stat-blue">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-users|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">Held</span>
+                <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.manpowerHeld}">406</span></span>
+            </div>
+        </article>
+        <article class="ums-stat ums-stat-orange">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user-check|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">Present</span>
+                <span class="ums-stat-row">
+                    <span class="ums-stat-value" th:text="${dash.presentToday}">270</span>
+                    <span class="ums-stat-pill" th:text="${dash.presentPercentLabel}" title="Present as a share of Held">66.5%</span>
+                </span>
+            </div>
+        </article>
+        <article class="ums-stat ums-stat-purple">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-clipboard-x|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">Absent</span>
+                <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.manpowerAbsent}">136</span></span>
+            </div>
+        </article>
+    </section>
+
+    <!-- ===== Unit strength + operational readiness ===== -->
+    <section class="ums-row ums-row-mid">
+        <article class="ums-card ums-strength">
+            <h2 class="ums-card-title">Unit Strength (By Category)</h2>
+            <div class="ums-strength-body">
+                <div class="ums-donut">
+                    <svg viewBox="0 0 140 140" aria-hidden="true">
+                        <circle class="ums-donut-track" cx="70" cy="70" r="59.5"/>
+                        <circle th:each="s : ${dash.strength}" th:if="${s.dash > 0}"
+                                class="ums-donut-seg" cx="70" cy="70" r="59.5" pathLength="100"
+                                th:attr="stroke=${s.color},
+                                         stroke-dasharray=${#numbers.formatDecimal(s.dash, 1, 3, 'POINT')} + ' 100',
+                                         stroke-dashoffset=${#numbers.formatDecimal(-s.offset, 1, 3, 'POINT')}"/>
+                    </svg>
+                    <div class="ums-donut-center">
+                        <strong th:text="${dash.totalPersonnel}">517</strong>
+                        <span>Total</span>
+                    </div>
+                </div>
+                <ul class="ums-legend">
+                    <li th:each="s : ${dash.strength}">
+                        <i th:style="'background:' + ${s.color}"></i>
+                        <span th:text="${s.label}">Officers</span>
+                        <b th:text="${s.count}">28</b>
+                    </li>
+                </ul>
+            </div>
+        </article>
+
+        <article class="ums-card ums-readiness">
+            <h2 class="ums-card-title">Operational Readiness</h2>
+            <div class="ums-readiness-body">
+                <div class="ums-gauge" th:title="${'Manpower available today: ' + dash.readiness + '%'}">
+                    <!-- 199 degree arc: centre (95,95), r 83, from 189.5 to -9.5 degrees -->
+                    <svg viewBox="0 0 190 112" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="ums-gauge-grad" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0" stop-color="#0ba836"/>
+                                <stop offset="0.55" stop-color="#3ad45a"/>
+                                <stop offset="1" stop-color="#6be47b"/>
+                            </linearGradient>
+                        </defs>
+                        <path class="ums-gauge-track" d="M13.14 108.7 A83 83 0 1 1 176.86 108.7" pathLength="100"/>
+                        <path class="ums-gauge-fill" d="M13.14 108.7 A83 83 0 1 1 176.86 108.7" pathLength="100" stroke="url(#ums-gauge-grad)"
+                              th:attr="stroke-dasharray=${dash.readiness} + ' 100'"/>
+                    </svg>
+                    <div class="ums-gauge-text">
+                        <strong th:text="${dash.readiness} + '%'">92%</strong>
+                        <span>Ready</span>
+                    </div>
+                </div>
+                <ul class="ums-checklist">
+                    <li th:each="c : ${dash.checklist}" th:class="'ums-check-' + ${c.state}">
+                        <span th:text="${c.label}">Manpower</span>
+                        <i class="ums-check-icon" th:title="${c.title}">
+                            <svg th:if="${c.state == 'ok'}" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.6 12.4 3.6 3.6 7.3-7.5"/></svg>
+                            <svg th:if="${c.state == 'warn'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.8v6.4M12 17.2v.1"/></svg>
+                            <svg th:if="${c.state == 'none'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 12h8.8"/></svg>
+                        </i>
+                    </li>
+                </ul>
+            </div>
+        </article>
+    </section>
+
+    <!-- ===== Recent activities + quick actions ===== -->
+    <section class="ums-row ums-row-bottom">
+        <article class="ums-card ums-activities">
+            <div class="ums-card-head">
+                <h2 class="ums-card-title">Recent Activities</h2>
+                <button type="button" class="ums-viewall" aria-expanded="false" th:if="${dash.activities.size() > 4}">
+                    <span>View All</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </button>
+            </div>
+            <ul class="ums-activity-list">
+                <li th:each="a, st : ${dash.activities}" th:classappend="${st.index >= 4} ? 'ums-more'">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#${a.icon}|"/></svg>
+                    <span class="ums-activity-title" th:text="${a.title}" th:title="${a.title}">Company Training (Field)</span>
+                    <time th:text="${a.when}">Today, 10:00</time>
+                </li>
+                <li class="ums-activity-empty" th:if="${dash.activities.isEmpty()}">No recent activity yet.</li>
+            </ul>
+        </article>
+
+        <article class="ums-card ums-quick"
+                 th:with="canAddUser=${@userAuthorizationService.isAccess('profile','ADD')},
+                          canViewUsers=${@userAuthorizationService.isAccess('profile','VIEW')}">
+            <h2 class="ums-card-title">Quick Actions</h2>
+            <div class="ums-quick-grid">
+                <a class="ums-qa" th:href="${canAddUser} ? @{/profile/create} : '#'"
+                   th:data-ums-note="${canAddUser} ? null : 'You do not have permission to add personnel.'"
+                   th:aria-disabled="${canAddUser} ? null : 'true'">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user-plus|"/></svg>
+                    <span>Add Personnel</span>
+                </a>
+                <a class="ums-qa" th:href="${canViewUsers} ? @{/profile} : '#'"
+                   th:data-ums-note="${canViewUsers} ? null : 'You do not have permission to view the unit roster.'"
+                   th:aria-disabled="${canViewUsers} ? null : 'true'">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-users-3|"/></svg>
+                    <span>Unit Roster</span>
+                </a>
+                <a class="ums-qa" href="#" aria-disabled="true" data-ums-note="The Leave module is not available yet.">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-calendar|"/></svg>
+                    <span>Leave Request</span>
+                </a>
+                <a class="ums-qa ums-qa-gold" href="#" aria-disabled="true" data-ums-note="The Inventory module is not available yet.">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-box|"/></svg>
+                    <span>Inventory</span>
+                </a>
+                <a class="ums-qa" href="#" aria-disabled="true" data-ums-note="The Task module is not available yet.">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-check-circle|"/></svg>
+                    <span>Create Task</span>
+                </a>
+                <a class="ums-qa" href="#" aria-disabled="true" data-ums-note="The Reports module is not available yet.">
+                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-chart|"/></svg>
+                    <span>Generate Report</span>
+                </a>
+            </div>
+        </article>
+    </section>
+
+    <div class="ums-toast" id="ums-toast" role="status" aria-live="polite"></div>
+    <script th:src="@{/js/ums-dashboard.js}"></script>
+</div>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+
+<html xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/xhtml" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+
+    <head>
+      <meta charset="utf-8"/>
+      <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <!--  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>-->
+      <meta name="description" content=""/>
+      <meta name="author" content=""/>
+      <meta http-equiv="Content-Security-Policy" content="" />
+
+
+    <!--  <title>Demo Army Project</title>-->
+    <!--  &lt;!&ndash; Bootstrap core CSS&ndash;&gt;-->
+      <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet"/>
+    <!--  &lt;!&ndash; Custom fonts for this template&ndash;&gt;-->
+    <!--  <link th:href="@{/font-awesome/css/font-awesome.min.css}" rel="stylesheet" type="text/css"/>-->
+    <!--  &lt;!&ndash; Custom styles for this template&ndash;&gt;-->
+    <!--  <link th:href="@{/css/custom.css}" rel="stylesheet"/>-->
+
+
+    <!--    Template Start-->
+
+        <!-- Tell the browser to be responsive to screen width -->
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <!-- Font Awesome -->
+    <!--    <link rel="stylesheet" th:href="@{/css/sample-color.scss}"/>-->
+        <!-- Font Awesome -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/fontawesome-free/css/all.min.css}"/>
+        <!-- Ionicons -->
+        <!--<link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css"/>-->
+        <link th:href="@{/css/ionicons.min.css}" rel="stylesheet"/>
+
+
+        <!-- Tempusdominus Bbootstrap 4 -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/tempusdominus-bootstrap-4/css/tempusdominus-bootstrap-4.min.css}"/>
+        <!-- iCheck -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/icheck-bootstrap/icheck-bootstrap.min.css}"/>
+        <!-- Bootstrap Color Picker -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/bootstrap-colorpicker/css/bootstrap-colorpicker.min.css}"/>
+        <!-- Select2 -->
+        <link rel="stylesheet" type="text/css" th:href="@{/css/select2.min.css}" />
+    <!--    <link rel="stylesheet" th:href="@{/templates/plugins/select2/css/select2.min.css}"/>-->
+
+        <!-- Bootstrap4 Duallistbox -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/bootstrap4-duallistbox/bootstrap-duallistbox.min.css}"/>
+        <!-- JQVMap -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/jqvmap/jqvmap.min.css}"/>
+        <!-- Theme style -->
+        <link rel="stylesheet" th:href="@{/templates/dist/css/adminlte.min.css}"/>
+        <link rel="stylesheet" th:href="@{/css/ums-theme.css}"/>
+        <!-- Sidebar / top bar / dashboard (army theme) -->
+        <link rel="stylesheet" th:href="@{/css/ums-shell.css}"/>
+        <!-- overlayScrollbars -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/overlayScrollbars/css/OverlayScrollbars.min.css}"/>
+        <!-- Daterange picker -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/daterangepicker/daterangepicker.css}"/>
+        <!-- summernote -->
+        <link rel="stylesheet" th:href="@{/templates/plugins/summernote/summernote-bs4.css}"/>
+        <!-- Google Font: Source Sans Pro -->
+    <!--    <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet"/>-->
+    <!--    <link rel="stylesheet" type="text/css" th:href="@{/css/fonts.google.css}" />-->
+
+        <!-- jQuery UI 1.11.4 -->
+    <!--    <script th:src="@{/templates/plugins/jquery-ui/jquery-ui.min.js}"></script>-->
+
+        <!-- jQuery -->
+        <script th:src="@{/templates/plugins/jquery/jquery.min.js}"></script>
+
+        <style>
+            /*.center{*/
+            /*    text-align: center;*/
+            /*    align-items: center;*/
+            /*    align-content: center;*/
+            /*}*/
+            /*thead{*/
+            /*    background-color: #3c8dbc;*/
+            /*    color: #ffffff;*/
+            /*}*/
+
+            /*a.btn.btnadd img {*/
+            /*    filter: invert(1);*/
+            /*}*/
+            /*.card {*/
+            /*    box-shadow: none;*/
+            /*    margin-bottom: 1rem;*/
+            /*    margin-top:10px;*/
+            /*}*/
+            /*.custom-title{*/
+            /*    font-weight: bold;*/
+            /*    font-size: 18px;*/
+            /*}*/
+            .required {
+                color: red;
+            }
+            .red{
+                color: red;
+            }
+        </style>
+
+    <!--    Template End-->
+
+
+
+
+
+
+    </head>
+
+    <!-- bodyClass: optional per-page class set by the controller (the dashboard uses "ums-dash-page") -->
+    <body class="ums-app" th:classappend="${bodyClass}">
+
+        <header>
+            <div th:replace="fragments/menu :: top-header"></div>
+        </header>
+
+        <main class="content-wrapper ums-workspace" id="ums-workspace">
+            <div class="container-fluid ums-workspace-container">
+                <div class="row ums-workspace-body" layout:fragment="content"></div>
+            </div>
+            <div th:replace="fragments/footer :: app-footer"></div>
+
+            <!--        &lt;!&ndash; Scroll to Top Button&ndash;&gt;-->
+            <!--        <a class="scroll-to-top rounded" href="#page-top">-->
+            <!--            <i class="fa fa-angle-up"></i>-->
+            <!--        </a>-->
+            <!-- Logout Modal-->
+            <div class="modal fade" id="exampleModal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                <div class="modal-dialog" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <input type="hidden" id="base-path" th:value="${session.base}"/>
+                            <h5 class="modal-title" id="exampleModalLabel">Ready to Leave?</h5>
+                            <button class="close" type="button" data-dismiss="modal" aria-label="Close">
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">Select "Logout" below if you are ready to end your current session.</div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" type="button" data-dismiss="modal">Cancel</button>
+                            <a class="btn btn-primary" th:href="@{/logout?logout=true}">Logout</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Bootstrap core JavaScript-->
+            <!--    <script th:src="@{/js/jquery.min.js}"></script>-->
+            <!--    <script th:src="@{/js/bootstrap.bundle.min.js}"></script>-->
+            <!--    <script th:src="@{/js/pdf.js}"></script>-->
+            <!--	<script th:src="@{/js/custom.js}"></script>-->
+
+        </main>
+        <!--    &lt;!&ndash; jQuery &ndash;&gt;-->
+        <!--    <script th:src="@{/templates/plugins/jquery/jquery.min.js}"></script>-->
+        <!-- jQuery UI 1.11.4 -->
+        <script th:src="@{/templates/plugins/jquery-ui/jquery-ui.min.js}"></script>
+        <!-- Resolve conflict in jQuery UI tooltip with Bootstrap tooltip (must run after jQuery UI, before Bootstrap) -->
+        <script>
+            $.widget.bridge('uibutton', $.ui.button);
+        </script>
+
+        <!-- Bootstrap 4 -->
+        <script th:src="@{/templates/plugins/bootstrap/js/bootstrap.bundle.min.js}"></script>
+
+        <!-- Select2 -->
+        <script th:src="@{/js/select2.min.js}" ></script>
+    <!--    <script th:src="@{/templates/plugins/select2/js/select2.full.min.js}"></script>-->
+    <!--    <script th:src="@{/templates/plugins/select2/js/select2.js}"></script>-->
+
+        <!-- ChartJS -->
+        <script th:src="@{/templates/plugins/chart.js/Chart.min.js}"></script>
+        <!-- Sparkline -->
+        <script th:src="@{/templates/plugins/sparklines/sparkline.js}"></script>
+        <!-- JQVMap -->
+        <script th:src="@{/templates/plugins/jqvmap/jquery.vmap.min.js}"></script>
+        <script th:src="@{/templates/plugins/jqvmap/maps/jquery.vmap.usa.js}"></script>
+        <!-- jQuery Knob Chart -->
+        <script th:src="@{/templates/plugins/jquery-knob/jquery.knob.min.js}"></script>
+        <!-- daterangepicker -->
+        <script th:src="@{/templates/plugins/moment/moment.min.js}"></script>
+        <script th:src="@{/templates/plugins/inputmask/min/jquery.inputmask.bundle.min.js}"></script>
+        <script th:src="@{/templates/plugins/daterangepicker/daterangepicker.js}"></script>
+        <!-- bootstrap color picker -->
+        <script th:src="@{/templates/plugins/bootstrap-colorpicker/js/bootstrap-colorpicker.min.js}"></script>
+        <!-- Bootstrap Switch -->
+        <script th:src="@{/templates/plugins/bootstrap-switch/js/bootstrap-switch.min.js}"></script>
+        <!-- Tempusdominus Bootstrap 4 -->
+        <script th:src="@{/templates/plugins/tempusdominus-bootstrap-4/js/tempusdominus-bootstrap-4.min.js}"></script>
+        <!-- Summernote -->
+        <script th:src="@{/templates/plugins/summernote/summernote-bs4.min.js}"></script>
+        <!-- overlayScrollbars -->
+        <script th:src="@{/templates/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js}"></script>
+        <!-- AdminLTE App -->
+        <script th:src="@{/templates/dist/js/adminlte.js}"></script>
+        <!-- AdminLTE dashboard demo (This is only for demo purposes) -->
+        <script th:src="@{/templates/dist/js/pages/dashboard.js}"></script>
+        <!-- AdminLTE for demo purposes -->
+        <script th:src="@{/templates/dist/js/demo.js}"></script>
+        <!-- Sidebar active item, today's date in the top bar -->
+        <script th:src="@{/js/ums-shell.js}"></script>
+
+
+        <script>
+        (function () {
+            'use strict';
+            document.querySelectorAll('.ums-workspace table').forEach(function (table) {
+                var tbody = table.tBodies[0];
+                var card = table.closest('.card');
+                if (!tbody || table.closest('form') || table.closest('.fc') || table.closest('.dataTables_wrapper') ||
+                    (card && card.querySelector('.pagination'))) return;
+
+                var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+                if (rows.length === 0) return;
+
+                var pageSize = 10;
+                var pageCount = Math.ceil(rows.length / pageSize);
+                var currentPage = 1;
+                var pager = document.createElement('nav');
+                pager.className = 'ums-client-pagination';
+                pager.setAttribute('aria-label', 'Table pagination');
+                table.insertAdjacentElement('afterend', pager);
+
+                function makeButton(label, page, disabled, active) {
+                    var item = document.createElement('li');
+                    item.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'page-link';
+                    button.textContent = label;
+                    button.disabled = disabled;
+                    button.addEventListener('click', function () { currentPage = page; render(); });
+                    item.appendChild(button);
+                    return item;
+                }
+
+                function render() {
+                    var first = (currentPage - 1) * pageSize;
+                    rows.forEach(function (row, index) { row.hidden = index < first || index >= first + pageSize; });
+                    pager.replaceChildren();
+                    var summary = document.createElement('span');
+                    summary.className = 'ums-pagination-summary';
+                    summary.textContent = 'Showing ' + (first + 1) + '–' + Math.min(first + pageSize, rows.length) + ' of ' + rows.length;
+                    var list = document.createElement('ul');
+                    list.className = 'pagination pagination-sm';
+                    list.appendChild(makeButton('Previous', currentPage - 1, currentPage === 1, false));
+                    for (var page = 1; page <= pageCount; page += 1) list.appendChild(makeButton(String(page), page, false, page === currentPage));
+                    list.appendChild(makeButton('Next', currentPage + 1, currentPage === pageCount, false));
+                    pager.appendChild(summary);
+                    pager.appendChild(list);
+                }
+                render();
+            });
+        }());
+    </script>
+</body>
+
+</html>

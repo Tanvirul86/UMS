@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+	<head>
+		<title>Access List</title>
+		<link rel="stylesheet" type="text/css" th:href="@{/css/auth/auth-tree.css}"/>
+	</head>
+	<body>
+		<div class="right_col" role="main" layout:fragment="content">
+			<div class="panel panel-success rfidpanel">
+				<section class="content">
+					<div class="container-fluid">
+						<div class="row">
+							<div class="col-md-12">
+								<div class="card">
+									<div class="card-header">
+										<h3 class="custom-title">Access List</h3>
+									</div>
+									<div th:if="${msg.getDisplay()}" th:class="'alert '+${msg.getSuccess() ?'alert-success':' alert-danger'}" >
+										<a href="#" class="close" data-dismiss="alert">&times;</a>
+										<strong th:text="${msg.message}"></strong>
+									</div>
+									<div class="card-body">
+										<div class="form-group">
+											<select class="select2 form-control" id="role" style="width: 100%;">
+												<option value="0">Please Select Role</option>
+												<option th:each="Role:${RoleList}" th:value="${Role.getId()}" th:text="${Role.getAuthority()}"></option>
+											</select>
+										</div>
+
+										<!-- Access Tree View -->
+										<ul class="access-tree" id="body">
+											<!-- Level 0: Modules -->
+											<th:block th:each="Module : ${HeadList}">
+												<li class="access-node">
+													<div class="access-node-card">
+														<button type="button" class="access-toggle expanded" onclick="toggleAccessNode(this);">
+															<i class="fa fa-chevron-right"></i>
+														</button>
+														<div class="access-icon access-icon-module">
+															<i th:class="${Module.icon != null and Module.icon != ''} ? ${Module.icon} : 'fa fa-layer-group'"></i>
+														</div>
+														<input type="hidden" class="form-id" th:value="${Module.id}"/>
+														<div class="access-node-info">
+															<div class="access-node-name" th:text="${Module.enName}">Module</div>
+															<div class="access-node-bn" th:text="${Module.bnName}">Module</div>
+														</div>
+														<div class="access-actions-group">
+															<th:block th:each="Action : ${ActionList}" th:if="${Action.enName.toUpperCase() == 'VIEW'}">
+																<div class="access-action-item">
+																	<input type="hidden" class="action-id" th:value="${Action.id}"/>
+																	<input type="hidden" class="id"/>
+																	<input type="checkbox" class="action-value" onclick="getValue(this);" />
+																	<span>View</span>
+																</div>
+															</th:block>
+														</div>
+													</div>
+
+													<!-- Level 1: Sub Modules -->
+													<ul class="access-children expanded">
+														<th:block th:each="SubModule : ${ChildList}" th:if="${SubModule.PId == Module.id}">
+
+															<!-- Direct Module child that is itself a leaf Menu (no Sub-Module level) -->
+															<li class="access-child" th:if="${SubModule.menuType == 'menu'}">
+																<div class="access-node-card">
+																	<div class="access-toggle-ph"></div>
+																	<div class="access-icon access-icon-menu">
+																		<i th:class="${SubModule.icon != null and SubModule.icon != ''} ? ${SubModule.icon} : 'fa fa-file-alt'"></i>
+																	</div>
+																	<input type="hidden" class="form-id" th:value="${SubModule.id}"/>
+																	<div class="access-node-info">
+																		<div class="access-node-name" th:text="${SubModule.enName}">Menu Item</div>
+																		<div class="access-node-bn" th:text="${SubModule.bnName}">Menu Item</div>
+																	</div>
+																	<div class="access-actions-group">
+																		<th:block th:each="Action : ${ActionList}">
+																			<div class="access-action-item">
+																				<input type="hidden" class="action-id" th:value="${Action.id}"/>
+																				<input type="hidden" class="id"/>
+																				<input type="checkbox" class="action-value" onclick="getValue(this);" />
+																				<span th:text="${Action.enName}">Action</span>
+																			</div>
+																		</th:block>
+																	</div>
+																</div>
+															</li>
+
+															<!-- True Sub-Module: View-only here, full actions on its nested Menus -->
+															<li class="access-child" th:unless="${SubModule.menuType == 'menu'}">
+																<div class="access-node-card">
+																	<button type="button" class="access-toggle expanded" onclick="toggleAccessNode(this);">
+																		<i class="fa fa-chevron-right"></i>
+																	</button>
+																	<div class="access-icon access-icon-submodule">
+																		<i th:class="${SubModule.icon != null and SubModule.icon != ''} ? ${SubModule.icon} : 'fa fa-folder-open'"></i>
+																	</div>
+																	<input type="hidden" class="form-id" th:value="${SubModule.id}"/>
+																	<div class="access-node-info">
+																		<div class="access-node-name" th:text="${SubModule.enName}">Sub Module</div>
+																		<div class="access-node-bn" th:text="${SubModule.bnName}">Sub Module</div>
+																	</div>
+																	<div class="access-actions-group">
+																		<th:block th:each="Action : ${ActionList}" th:if="${Action.enName.toUpperCase() == 'VIEW'}">
+																			<div class="access-action-item">
+																				<input type="hidden" class="action-id" th:value="${Action.id}"/>
+																				<input type="hidden" class="id"/>
+																				<input type="checkbox" class="action-value" onclick="getValue(this);" />
+																				<span>View</span>
+																			</div>
+																		</th:block>
+																	</div>
+																</div>
+
+																<!-- Level 2: Menus -->
+																<ul class="access-children expanded">
+																	<th:block th:each="Menu : ${ChildList}" th:if="${Menu.PId == SubModule.id}">
+																		<li class="access-child">
+																			<div class="access-node-card">
+																				<div class="access-toggle-ph"></div>
+																				<div class="access-icon access-icon-menu">
+																					<i th:class="${Menu.icon != null and Menu.icon != ''} ? ${Menu.icon} : 'fa fa-file-alt'"></i>
+																				</div>
+																				<input type="hidden" class="form-id" th:value="${Menu.id}"/>
+																				<div class="access-node-info">
+																					<div class="access-node-name" th:text="${Menu.enName}">Menu Item</div>
+																					<div class="access-node-bn" th:text="${Menu.bnName}">Menu Item</div>
+																				</div>
+																				<div class="access-actions-group">
+																					<th:block th:each="Action : ${ActionList}">
+																						<div class="access-action-item">
+																							<input type="hidden" class="action-id" th:value="${Action.id}"/>
+																							<input type="hidden" class="id"/>
+																							<input type="checkbox" class="action-value" onclick="getValue(this);" />
+																							<span th:text="${Action.enName}">Action</span>
+																						</div>
+																					</th:block>
+																				</div>
+																			</div>
+																		</li>
+																	</th:block>
+																</ul>
+															</li>
+														</th:block>
+													</ul>
+												</li>
+											</th:block>
+										</ul>
+
+									</div>
+								</div>
+							</div>
+						</div>
+					</div><!-- /.container-fluid -->
+				</section>
+			</div>
+
+			<script>
+				/* --- Access Tree Toggle --- */
+				function toggleAccessNode(btn) {
+					var node = btn.closest('.access-node');
+					var children = node.querySelector('.access-children');
+					if (!children) return;
+
+					var isExpanded = btn.classList.contains('expanded');
+					if (isExpanded) {
+						children.style.maxHeight = children.scrollHeight + 'px';
+						children.offsetHeight;
+						children.style.maxHeight = '0px';
+						children.classList.remove('expanded');
+						children.classList.add('collapsed');
+						btn.classList.remove('expanded');
+					} else {
+						children.classList.remove('collapsed');
+						children.classList.add('expanded');
+						children.style.maxHeight = children.scrollHeight + 'px';
+						btn.classList.add('expanded');
+						children.addEventListener('transitionend', function handler() {
+							if (children.classList.contains('expanded')) {
+								children.style.maxHeight = 'none';
+							}
+							children.removeEventListener('transitionend', handler);
+						});
+					}
+				}
+
+				/* --- Init access tree heights --- */
+				document.addEventListener('DOMContentLoaded', function() {
+					document.querySelectorAll('.access-children.expanded').forEach(function(ul) {
+						ul.style.maxHeight = ul.scrollHeight + 'px';
+						setTimeout(function() { ul.style.maxHeight = 'none'; }, 400);
+					});
+				});
+
+				/*Role Selection*/
+				$(document).ready(function() {
+					$('#role').select2();
+
+					$('#role').on('change', function() {
+						$.ajax({
+							type: "GET",
+							url: $('#base-path').val() + "/com/access/" + this.value,
+							success: function (data) {
+								/*<![CDATA[*/
+								// First uncheck all
+								$(".access-tree .action-value").prop('checked', false);
+								$(".access-tree .id").val('');
+
+								if (Array.isArray(data.data) && data.data.length>0){
+									jQuery.each(data.data, function(index, head ) {
+										$(".access-tree li").each(function() {
+											var $li = $(this);
+											var $card = $li.children(".access-node-card");
+											if(head.formId == $card.find(".form-id").first().val()){
+												$card.find(".access-action-item").each(function() {
+													if (head.actionId == $(this).find(".action-id").val()) {
+														$(this).find(".id").val(head.id);
+														if (head.status) {
+															$(this).find(".action-value").prop('checked', true);
+														} else {
+															$(this).find(".action-value").prop('checked', false);
+														}
+													}
+												});
+											}
+										});
+									});
+								} // data.data.length>0
+								/*]]>*/
+							},
+							error: function (jqXHR, status, err) {
+								var logErr = jqXHR.statusText + "Status = " + status + " Error = " + err;
+								console.log(logErr);
+							},
+							complete: function (jqXHR, status) {
+								console.log(jqXHR.statusText + " = " + status);
+							}
+						});
+
+					});
+				});
+
+				function getValue(event){
+
+					if ($('#role :selected').val()==0){
+						alert("Please Select Your Role First.");
+						$(event).prop('checked', !$(event).is(":checked"));
+						return;
+					}
+
+					let roleId= $('#role :selected').val();
+					let $actionItem = $(event).closest('.access-action-item');
+					let $node = $(event).closest('li');
+					let $nodeCard = $node.children('.access-node-card');
+					let formId= $nodeCard.find('.form-id').first().val();
+					let actionId= $actionItem.find('.action-id').val();
+					let actionValue= $(event).is(":checked");
+					let id= $actionItem.find(".id").val();
+					let param=id+","+roleId+","+formId+","+actionId+","+actionValue;
+					$.ajax({
+						type: "GET",
+						url: $('#base-path').val() + "/com/access/" + param +"/save",
+						success: function (data) {
+							$actionItem.find(".id").val(data.data.id);
+						},
+						error: function (jqXHR, status, err) {
+							var logErr = jqXHR.statusText + "Status = " + status + " Error = " + err;
+							console.log(logErr);
+						},
+						complete: function (jqXHR, status) {
+							console.log(jqXHR.statusText + " = " + status);
+						}
+					});
+				}
+			</script>
+		</div>
+	</body>
+</html>
