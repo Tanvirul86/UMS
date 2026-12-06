@@ -1,0 +1,24 @@
+<!-- Event Update list (EventUpdateParser.Event), shared by the dashboard card and the Event Update page.
+     open = details shown from the start (page) or folded until clicked (dashboard). Styles: css/ums-shell.css (.ums-ev). -->
+<ol class="ums-ev-list" th:fragment="event-list(events, open)" xmlns:th="http://www.thymeleaf.org">
+    <li th:each="e : ${events}" th:class="|ums-ev ums-ev-${e.state}|">
+        <details th:attr="open=${open} ? 'open'">
+            <summary>
+                <span class="ums-ev-time" th:text="${e.shortTime != null} ? ${e.shortTime} : '—'"
+                      th:title="${e.time != null} ? ${e.time} : 'No time given'">0700</span>
+                <span class="ums-ev-title" th:text="${e.title}">CO's Parade Final</span>
+                <span class="ums-ev-tag" th:if="${e.state == 'now'}">Now</span>
+                <span class="ums-ev-tag" th:if="${e.state == 'next'}">Next</span>
+            </summary>
+            <dl class="ums-ev-details" th:if="${e.timeNote != null or !#lists.isEmpty(e.details)}">
+                <th:block th:if="${e.timeNote != null}">
+                    <dt>Time</dt><dd th:text="${e.timeNote}">1130 hrs (To be atnd 1120 hrs)</dd>
+                </th:block>
+                <th:block th:each="d : ${e.details}">
+                    <dt th:text="${d.key != null} ? ${d.key} : ''">RV</dt>
+                    <dd th:text="${d.value}">Trg Grd</dd>
+                </th:block>
+            </dl>
+        </details>
+    </li>
+</ol>

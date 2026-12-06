@@ -102,6 +102,9 @@ public class NavItem {
         if (name.contains("setup") || name.contains("setting") || name.contains("config")) return "i-gear";
         if (name.contains("auth") || name.contains("role") || name.contains("access") || name.contains("permission")) return "i-shield";
         if (name.contains("report") || name.contains("analytic")) return "i-chart";
+        if (name.contains("event")) return "i-bell";
+        if (name.contains("order")) return "i-file";
+        if (name.contains("history")) return "i-folder";
         if (name.contains("parade")) return "i-user-check";
         if (name.contains("outpass") || name.contains("out pass")) return "i-clipboard-check";
         if (name.contains("vehicle") || name.contains("transport")) return "i-truck";

@@ -185,8 +185,8 @@
                     </li>
 
                     <!-- Self-service: every USER edits their own profile (not a module permission, see UserAuthorization docs) -->
-                    <li class="nav-header ums-nav-label" th:if="${session.roleId==3}">Self Service</li>
-                    <li class="nav-item has-treeview" th:if="${session.roleId==3}">
+                    <li class="nav-header ums-nav-label" th:if="${#authorization.expression('hasAnyRole(''USER'',''ADJT'')')}">Self Service</li>
+                    <li class="nav-item has-treeview" th:if="${#authorization.expression('hasAnyRole(''USER'',''ADJT'')')}">
                         <a href="#" class="nav-link">
                             <svg class="nav-icon ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user|"/></svg>
                             <p>

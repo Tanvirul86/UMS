@@ -68,6 +68,17 @@
                                             <input type="text" class="form-control" tabindex="8" th:field="*{mobile}" placeholder="Enter Your Mobile Number." required="required"/>
                                         </div>
                                     </div>
+                                    <div class="col-md-6" th:if="${RoleList != null and !#lists.isEmpty(RoleList)}">
+                                        <div class="form-group">
+                                            <label for="selectedRoleId">Role<span class="required">*</span></label>
+                                            <select id="selectedRoleId" name="selectedRoleId" class="form-control" tabindex="9">
+                                                <option th:each="role : ${RoleList}" th:value="${role.id}"
+                                                        th:text="${role.authority == 'ADJT'} ? 'Adjt' : ${#strings.capitalize(#strings.toLowerCase(role.authority))}"
+                                                        th:selected="${role.id == selectedRoleId}">User</option>
+                                            </select>
+                                            <small class="text-muted">Adjt approves out-passes.</small>
+                                        </div>
+                                    </div>
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label class="ums-label-spacer">&nbsp;</label>

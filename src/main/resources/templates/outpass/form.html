@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Request Out-Pass</title>
+</head>
+<body>
+<!-- New out-pass request (OutPassController.submit). When it overlaps one the member already has that day, the
+     page comes back with the merge to confirm (extensionOf / mergedOut / mergedReturn). -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+
+		<!-- ===== Time extension: confirm the merge ===== -->
+		<div th:if="${extensionOf != null}" class="card card-warning">
+			<div class="card-header"><h3 class="card-title">This is a time extension</h3></div>
+			<form th:action="@{/outpass/new}" method="post">
+				<div class="card-body">
+					<p>You already have an out-pass on <strong th:text="${#temporals.format(outDate, 'dd MMM yyyy')}">06 Dec 2026</strong>
+						that overlaps this one. If approved, it will cover both times.</p>
+					<table class="table table-sm mb-0" style="max-width: 460px">
+						<tr>
+							<th>Current
+								(<span th:text="${#strings.toLowerCase(extensionOf.status)}">approved</span>)</th>
+							<td th:text="${#temporals.format(extensionOf.outTime, 'HH:mm')} + ' – ' + ${#temporals.format(extensionOf.expectedReturn, 'HH:mm')}">10:00 – 12:00</td>
+						</tr>
+						<tr>
+							<th>This request</th>
+							<td th:text="${#temporals.format(outTime, 'HH:mm')} + ' – ' + ${#temporals.format(expectedReturn, 'HH:mm')}">11:30 – 14:00</td>
+						</tr>
+						<tr class="table-success">
+							<th>After approval</th>
+							<td><strong th:text="${#temporals.format(mergedOut, 'HH:mm')} + ' – ' + ${#temporals.format(mergedReturn, 'HH:mm')}">10:00 – 14:00</strong></td>
+						</tr>
+					</table>
+					<input type="hidden" name="outDate" th:value="${outDate}"/>
+					<input type="hidden" name="outTime" th:value="${#temporals.format(outTime, 'HH:mm')}"/>
+					<input type="hidden" name="expectedReturn" th:value="${#temporals.format(expectedReturn, 'HH:mm')}"/>
+					<input type="hidden" name="reason" th:value="${reason}"/>
+					<input type="hidden" name="otherReason" th:value="${otherReason}"/>
+					<input type="hidden" name="confirmExtension" value="true"/>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Request extension</button>
+					<a class="btn btn-secondary" th:href="@{/outpass/new}">Change times</a>
+					<a class="btn btn-link" th:href="@{/outpass(tab='mine')}">Cancel</a>
+				</div>
+			</form>
+		</div>
+
+		<!-- ===== Request form ===== -->
+		<div th:if="${extensionOf == null}" class="card card-primary">
+			<div class="card-header"><h3 class="card-title">Request Out-Pass</h3></div>
+			<form th:action="@{/outpass/new}" method="post" id="op-form">
+				<div class="card-body">
+					<div class="row">
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="op-date">Date<span class="required">*</span></label>
+								<input id="op-date" type="date" name="outDate" class="form-control" required
+									   th:value="${outDate}" th:attr="min=${today}"/>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="op-out">Departure time<span class="required">*</span></label>
+								<input id="op-out" type="time" name="outTime" class="form-control" required
+									   th:value="${outTime != null} ? ${#temporals.format(outTime, 'HH:mm')}"/>
+							</div>
+						</div>
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="op-ret">Return by<span class="required">*</span></label>
+								<input id="op-ret" type="time" name="expectedReturn" class="form-control" required
+									   th:value="${expectedReturn != null} ? ${#temporals.format(expectedReturn, 'HH:mm')}"/>
+								<small id="op-curfew" class="text-danger" hidden>Return is after curfew (22:00).</small>
+							</div>
+						</div>
+					</div>
+					<div class="row">
+						<div class="col-md-4">
+							<div class="form-group">
+								<label for="op-reason">Reason<span class="required">*</span></label>
+								<select id="op-reason" name="reason" class="form-control" required>
+									<option value="">Select a reason</option>
+									<option th:each="r : ${reasons}" th:value="${r}" th:text="${r}" th:selected="${r == reason}">Family Meeting</option>
+								</select>
+							</div>
+						</div>
+						<div class="col-md-8" id="op-other-wrap" hidden>
+							<div class="form-group">
+								<label for="op-other">Write the reason<span class="required">*</span></label>
+								<input id="op-other" type="text" name="otherReason" maxlength="500" class="form-control"
+									   th:value="${otherReason}" placeholder="Reason"/>
+								<small class="text-muted">Add "emg" for an emergency or "mdm" for medium priority.</small>
+							</div>
+						</div>
+					</div>
+					<p class="text-muted small mb-0">Medical Emergency and Blood Donation are high priority; Family Meeting is medium.
+						The Adjt approves requests; one not approved before its return time expires.</p>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Submit request</button>
+					<a class="btn btn-secondary" th:href="@{/outpass(tab='mine')}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+
+	<script>
+		(function () {
+			var reason = document.getElementById('op-reason');
+			if (!reason) return;
+			var wrap = document.getElementById('op-other-wrap');
+			var other = document.getElementById('op-other');
+			var ret = document.getElementById('op-ret');
+			var curfew = document.getElementById('op-curfew');
+			function sync() {
+				var isOther = reason.value === 'Other';
+				wrap.hidden = !isOther;
+				other.required = isOther;
+				curfew.hidden = !(ret.value && ret.value > '22:00');
+			}
+			reason.addEventListener('change', sync);
+			ret.addEventListener('input', sync);
+			sync();
+		})();
+	</script>
+</div>
+</body>
+</html>

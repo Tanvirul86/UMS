@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Outpass Management</title>
+</head>
+<body>
+<!-- Outpass Management (OutPassController). Tabs: mine (own requests), and for approvers (outpass EDIT) pending /
+     overdue / records. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Outpass Management
+						<small class="text-muted ml-2">আউটপাস ব্যবস্থাপনা</small>
+						<a th:if="${canAdd}" th:href="@{/outpass/new}" class="btn btnadd" title="Request an out-pass"><i class="far fa-plus-square"></i></a>
+					</h3>
+				</div>
+
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+
+				<div class="card-body">
+					<ul class="nav nav-tabs mb-3">
+						<li class="nav-item" th:if="${canApprove}">
+							<a class="nav-link" th:classappend="${tab == 'pending'} ? 'active'" th:href="@{/outpass(tab='pending')}">
+								Pending Approval <span class="badge badge-warning" th:if="${pendingCount > 0}" th:text="${pendingCount}">3</span></a>
+						</li>
+						<li class="nav-item" th:if="${canApprove}">
+							<a class="nav-link" th:classappend="${tab == 'overdue'} ? 'active'" th:href="@{/outpass(tab='overdue')}">
+								Overdue <span class="badge badge-danger" th:if="${overdueCount > 0}" th:text="${overdueCount}">1</span></a>
+						</li>
+						<li class="nav-item" th:if="${canApprove}">
+							<a class="nav-link" th:classappend="${tab == 'records'} ? 'active'" th:href="@{/outpass(tab='records')}">All Records</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link" th:classappend="${tab == 'mine'} ? 'active'" th:href="@{/outpass(tab='mine')}">My Out-Passes</a>
+						</li>
+					</ul>
+
+					<!-- Records filter -->
+					<form th:if="${tab == 'records'}" class="form-inline mb-3" th:action="@{/outpass}" method="get">
+						<input type="hidden" name="tab" value="records"/>
+						<label class="mr-2" for="f-date">Date</label>
+						<input id="f-date" type="date" name="date" class="form-control form-control-sm mr-3" th:value="${filterDate}"/>
+						<label class="mr-2" for="f-status">Status</label>
+						<select id="f-status" name="status" class="form-control form-control-sm mr-3">
+							<option value="">All</option>
+							<option th:each="s : ${statuses}" th:value="${s}" th:text="${#strings.capitalize(#strings.toLowerCase(s))}"
+									th:selected="${s == filterStatus}">Pending</option>
+						</select>
+						<button type="submit" class="btn btn-sm btn-success mr-2">Filter</button>
+						<a class="btn btn-sm btn-secondary" th:href="@{/outpass(tab='records')}">Clear</a>
+					</form>
+
+					<div class="table-responsive">
+					<table class="table table-sm table-striped">
+						<thead>
+						<tr>
+							<th class="ums-col-shrink">#</th>
+							<th th:unless="${tab == 'mine'}">Member</th>
+							<th>Date</th>
+							<th>Out – Return</th>
+							<th>Reason</th>
+							<th class="ums-col-center" th:if="${tab == 'overdue'}">Overdue by</th>
+							<th class="ums-col-center" th:unless="${tab == 'overdue'}">Status</th>
+							<th th:unless="${tab == 'overdue'}">Decision / Return</th>
+							<th class="ums-col-center" th:if="${tab == 'pending' or tab == 'mine'}">Action</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="r, st : ${rows}">
+							<td th:text="${st.count}">1</td>
+							<td th:unless="${tab == 'mine'}">
+								<strong th:text="${r.displayName}">Lt Rahim</strong>
+								<div class="text-muted small" th:if="${r.requesterBaNo != null}" th:text="${r.requesterBaNo}">BA-1234</div>
+							</td>
+							<td th:text="${#temporals.format(r.outDate, 'dd MMM yyyy')}">06 Dec 2026</td>
+							<td>
+								<th:block th:if="${r.extension}">
+									<span class="badge badge-info" title="Time extension of an earlier out-pass">Extension</span>
+									<div class="small text-muted" th:if="${r.original != null}">
+										Current: <span th:text="${#temporals.format(r.original.outTime, 'HH:mm')} + '–' + ${#temporals.format(r.original.expectedReturn, 'HH:mm')}">10:00–12:00</span>
+									</div>
+									<div class="small">Asked: </div>
+								</th:block>
+								<span th:text="${#temporals.format(r.outTime, 'HH:mm')} + ' – ' + ${#temporals.format(r.expectedReturn, 'HH:mm')}">10:00 – 12:00</span>
+								<span th:if="${r.afterCurfew}" class="badge badge-dark" title="Returns after 22:00">Curfew</span>
+							</td>
+							<td>
+								<span th:text="${r.cause}">Family Meeting</span>
+								<span th:switch="${r.priority.name()}">
+									<span th:case="'HIGH'" class="badge badge-danger">High</span>
+									<span th:case="'MEDIUM'" class="badge badge-warning">Medium</span>
+								</span>
+							</td>
+							<td class="ums-col-center" th:if="${tab == 'overdue'}">
+								<span class="badge badge-danger"
+									  th:with="m=${r.minutesOverdue(now)}"
+									  th:text="${m >= 60} ? ${m / 60} + 'h ' + ${m % 60} + 'm' : ${m} + ' min'">25 min</span>
+							</td>
+							<td class="ums-col-center" th:unless="${tab == 'overdue'}" th:switch="${r.status.name()}">
+								<span th:case="'PENDING'" class="badge badge-warning" title="Waiting for Adjt approval">Pending</span>
+								<span th:case="'APPROVED'" class="badge badge-success">Approved</span>
+								<span th:case="'REJECTED'" class="badge badge-danger">Rejected</span>
+								<span th:case="'TIMEOUT'" class="badge badge-secondary" title="Nobody decided before the return time">Time over</span>
+								<div th:if="${r.isOverdue(now)}"><span class="badge badge-danger">Overdue</span></div>
+							</td>
+							<td class="small" th:unless="${tab == 'overdue'}">
+								<div th:if="${r.decidedByName != null}">
+									<span th:text="${r.decidedByName}">Capt Karim</span>,
+									<span th:text="${#temporals.format(r.decidedAt, 'dd MMM HH:mm')}">06 Dec 10:05</span>
+								</div>
+								<div th:if="${r.remarks != null}" class="text-muted" th:text="'Remarks: ' + ${r.remarks}">Remarks</div>
+								<div th:if="${r.arrivalAt != null}" class="text-success"
+									 th:text="'Returned ' + ${#temporals.format(r.arrivalAt, 'dd MMM HH:mm')}">Returned 06 Dec 12:00</div>
+							</td>
+
+							<!-- Approver actions -->
+							<td class="ums-col-center text-nowrap" th:if="${tab == 'pending'}">
+								<th:block th:if="${r.userId != me}">
+									<form class="d-inline" th:action="@{/outpass/{id}/approve(id=${r.id})}" method="post">
+										<input type="hidden" name="back" value="pending"/>
+										<button type="submit" class="btn btn-sm btn-success">Approve</button>
+									</form>
+									<form class="d-inline-flex mt-1" th:action="@{/outpass/{id}/reject(id=${r.id})}" method="post">
+										<input type="hidden" name="back" value="pending"/>
+										<input type="text" name="remarks" maxlength="500" class="form-control form-control-sm mr-1" placeholder="Remarks" aria-label="Remarks"/>
+										<button type="submit" class="btn btn-sm btn-danger">Reject</button>
+									</form>
+								</th:block>
+								<span th:if="${r.userId == me}" class="text-muted small">Your own</span>
+							</td>
+
+							<!-- Member action -->
+							<td class="ums-col-center" th:if="${tab == 'mine'}">
+								<form th:if="${r.status.name() == 'APPROVED' and !r.extension and r.arrivalAt == null}"
+									  th:action="@{/outpass/{id}/arrival(id=${r.id})}" method="post"
+									  onsubmit="return confirm('Record that you have returned now?');">
+									<button type="submit" class="btn btn-sm btn-success">I have returned</button>
+								</form>
+							</td>
+						</tr>
+						<tr th:if="${#lists.isEmpty(rows)}">
+							<td colspan="9" th:switch="${tab}">
+								<span th:case="'pending'">No pending requests.</span>
+								<span th:case="'overdue'">No overdue returns.</span>
+								<span th:case="'records'">No out-passes found.</span>
+								<span th:case="*">You have no out-passes yet.</span>
+							</td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

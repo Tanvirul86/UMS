@@ -77,6 +77,7 @@ public class AuthUserController extends Collective {
         model.addAttribute("AuthUser", new AuthUser());
 //        roleList.remove(0);
         model.addAttribute("RoleList", roleList(session));
+        model.addAttribute("selectedRoleId", selectedRoleId(null, session));
 
         model.addAttribute("mode", "create");
         Message("", false, model);
@@ -85,7 +86,7 @@ public class AuthUserController extends Collective {
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','ADD')")
     @PostMapping(value = "/create")
-    public String save(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
+    public String save(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, Model model, HttpSession session) {
         if (!bindingResult.hasErrors()) {
 //            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
                 try {
@@ -105,19 +106,12 @@ public class AuthUserController extends Collective {
                     //endregion
 
                     //region For Role
-                    if (session.getAttribute("roleId").toString().equals("2")) {
-                        Set<AuthRole> authRoles = new HashSet<>();
-                        AuthRole authRole = this.authRoleService.findById(3L);
-                        authRoles.add(authRole);
-                        authUser.setAuthRoles(authRoles);
-                        authUser.setOrganizationId(sessionOrganizationId(session));
-                    } else if (session.getAttribute("roleId").toString().equals("1")) {
+                    Set<AuthRole> chosenRoles = chosenRoles(session, selectedRoleId);
+                    if (chosenRoles != null) {
+                        authUser.setAuthRoles(chosenRoles);
+                    }
+                    if (session.getAttribute("roleId").toString().equals("1")) {
                         authUser.setAppointmentId(null);
-                        Set<AuthRole> authRoles = new HashSet<>();
-                        AuthRole authRole = this.authRoleService.findById(2L);
-                        authRoles.add(authRole);
-                        authUser.setAuthRoles(authRoles);
-
                     } else {
                         authUser.setOrganizationId(sessionOrganizationId(session));
                     }
@@ -159,6 +153,7 @@ public class AuthUserController extends Collective {
 //            model.addAttribute("RoleList", roleList);
 
             model.addAttribute("RoleList", roleList(session));
+            model.addAttribute("selectedRoleId", selectedRoleId(authUser, session));
 
 
 //            model.addAttribute("RankList", this.rankService.findAll());
@@ -178,7 +173,7 @@ public class AuthUserController extends Collective {
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','EDIT')")
     @PostMapping(value = "/edit")
-    public String update(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
+    public String update(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, Model model, HttpSession session) {
 //        if (!bindingResult.hasErrors()) {
 //            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
                 try {
@@ -214,16 +209,9 @@ public class AuthUserController extends Collective {
                     //endregion
 
                     //region For Role
-                    if (session.getAttribute("roleId").toString().equals("2")) {
-                        Set<AuthRole> authRoles = new HashSet<>();
-                        AuthRole authRole = this.authRoleService.findById(3L);
-                        authRoles.add(authRole);
-                        authUser.setAuthRoles(authRoles);
-                    } else if (session.getAttribute("roleId").toString().equals("1")) {
-                        Set<AuthRole> authRoles = new HashSet<>();
-                        AuthRole authRole = this.authRoleService.findById(2L);
-                        authRoles.add(authRole);
-                        authUser.setAuthRoles(authRoles);
+                    Set<AuthRole> chosenRoles = chosenRoles(session, selectedRoleId);
+                    if (chosenRoles != null) {
+                        authUser.setAuthRoles(chosenRoles);
                     }
                     //endregion
 
@@ -335,7 +323,7 @@ public class AuthUserController extends Collective {
 //        return "login";
 //    }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','USER')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','USER')")
     @GetMapping(value = "/account/{id}")
     public String account(@PathVariable Long id, Model model, HttpSession session) {
         try {
@@ -356,7 +344,7 @@ public class AuthUserController extends Collective {
         }
     }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','USER')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','USER')")
     @PostMapping(value = "/account")
     public String updateAccount(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
         if (!bindingResult.hasErrors()) {
@@ -470,14 +458,47 @@ public class AuthUserController extends Collective {
 
     //endregion
 
-    /** Roles the signed-in user may give: every role for SUPERADMIN, otherwise USER only. */
+    /** Roles the signed-in user may give on the user form: SUPERADMIN gives ADMIN, ADJT or USER; others ADJT or USER. */
     private List<AuthRole> roleList(HttpSession session) {
-        if (session.getAttribute("roleId").toString().equals("1")) {
-            return authRoleService.findAll();
-        }
+        boolean superAdmin = session.getAttribute("roleId").toString().equals("1");
         List<AuthRole> roleList = new ArrayList<>();
-        roleList.add(authRoleService.findById(3L));
+        for (AuthRole role : authRoleService.findAll()) {
+            String authority = role.getAuthority() == null ? "" : role.getAuthority().trim().toUpperCase(java.util.Locale.ROOT);
+            if (authority.equals("USER") || authority.equals("ADJT") || (superAdmin && authority.equals("ADMIN"))) {
+                roleList.add(role);
+            }
+        }
         return roleList;
+    }
+
+    /**
+     * The role picked on the user form, if the signed-in user may give it; otherwise the old default
+     * (SUPERADMIN creates ADMIN, ADMIN creates USER), or null to keep what the form bound.
+     */
+    private Set<AuthRole> chosenRoles(HttpSession session, Long selectedRoleId) {
+        if (selectedRoleId != null) {
+            for (AuthRole role : roleList(session)) {
+                if (role.getId().equals(selectedRoleId)) {
+                    return new HashSet<>(Set.of(role));
+                }
+            }
+        }
+        String roleId = session.getAttribute("roleId").toString();
+        if (roleId.equals("2")) {
+            return new HashSet<>(Set.of(authRoleService.findById(3L)));
+        }
+        if (roleId.equals("1")) {
+            return new HashSet<>(Set.of(authRoleService.findById(2L)));
+        }
+        return null;
+    }
+
+    /** Role to preselect on the user form: the user's current role, else what a new user gets by default. */
+    private Long selectedRoleId(AuthUser user, HttpSession session) {
+        if (user != null && user.getAuthRoles() != null && !user.getAuthRoles().isEmpty()) {
+            return getUserRole(user.getAuthRoles()).getId();
+        }
+        return session.getAttribute("roleId").toString().equals("1") ? 2L : 3L;
     }
 
     private static Long sessionOrganizationId(HttpSession session) {

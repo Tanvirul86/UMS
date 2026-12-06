@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Post Event Update</title>
+</head>
+<body>
+<!-- Paste the day's Event Update message (EventUpdateController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary">
+			<div class="card-header"><h3 class="card-title">Post Event Update</h3></div>
+			<form th:action="@{/event-update/edit}" method="post">
+				<div class="card-body">
+					<div class="form-group" style="max-width: 240px">
+						<label for="ev-date">Date<span class="required">*</span></label>
+						<input id="ev-date" type="date" name="date" class="form-control" required th:value="${day}"/>
+					</div>
+					<div class="form-group">
+						<label for="ev-text">Message</label>
+						<textarea id="ev-text" name="text" class="form-control" rows="22" maxlength="20000"
+								  style="font-family: Consolas, 'Courier New', monospace; font-size: 14px"
+								  placeholder="Paste the Event Update message here, as it is sent on WhatsApp." th:text="${text}"></textarea>
+						<small class="text-muted">
+							Paste the message as it is. Each event starts with its number ("1."), then the time and the *title*
+							(e.g. <code>1. 0700 hrs: *CO's Parade Final*</code>), then lines like <code>RV: Trg Grd</code>.
+							Clear the box and save to remove the update for this date.
+						</small>
+					</div>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/event-update(date=${day})}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

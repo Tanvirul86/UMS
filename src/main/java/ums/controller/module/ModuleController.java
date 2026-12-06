@@ -27,13 +27,6 @@ public class ModuleController {
                 "Apply for, recommend and approve leave, and keep each member's leave balance.");
     }
 
-    @PreAuthorize("@userAuthorizationService.isAccess('outpass','VIEW')")
-    @GetMapping("/outpass")
-    public String outpass(Model model) {
-        return page(model, "Outpass Management", "আউটপাস ব্যবস্থাপনা",
-                "Issue outpasses, track who is out of lines and record return times.");
-    }
-
     @PreAuthorize("@userAuthorizationService.isAccess('vehicle','VIEW')")
     @GetMapping("/vehicle")
     public String vehicle(Model model) {
@@ -46,6 +39,13 @@ public class ModuleController {
     public String task(Model model) {
         return page(model, "Task Management", "কাজ ব্যবস্থাপনা",
                 "Assign tasks, set deadlines and follow their progress.");
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('unit-history','VIEW')")
+    @GetMapping("/unit-history")
+    public String unitHistory(Model model) {
+        return page(model, "Unit History", "ইউনিট ইতিহাস",
+                "The unit's raising, lineage, honours, past commanding officers and milestones.");
     }
 
     private String page(Model model, String title, String bnTitle, String summary) {

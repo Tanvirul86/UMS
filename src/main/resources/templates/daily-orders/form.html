@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Post Daily Orders</title>
+</head>
+<body>
+<!-- Paste the CO's Daily Orders Part-1 (DailyOrderController.save) -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<div th:if="${error != null}" class="alert alert-danger">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${error}">Error</strong>
+		</div>
+		<div class="card card-primary">
+			<div class="card-header"><h3 class="card-title">Post Daily Orders Part-1</h3></div>
+			<form th:action="@{/daily-orders/edit}" method="post">
+				<div class="card-body">
+					<div class="form-group" style="max-width: 240px">
+						<label for="do-date">Date<span class="required">*</span></label>
+						<input id="do-date" type="date" name="date" class="form-control" required th:value="${day}"/>
+					</div>
+					<div class="form-group">
+						<label for="do-text">CO's orders</label>
+						<textarea id="do-text" name="text" class="form-control" rows="22" maxlength="30000"
+								  style="font-family: Consolas, 'Courier New', monospace; font-size: 14px"
+								  placeholder="Paste the Daily Orders Part-1 here." th:text="${text}"></textarea>
+						<small class="text-muted">
+							Shown as it is pasted, line by line. Text between stars (<code>*Orders*</code>) is shown in bold.
+							Clear the box and save to remove the orders for this date.
+						</small>
+					</div>
+				</div>
+				<div class="card-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<a class="btn btn-secondary" th:href="@{/daily-orders(date=${day})}">Cancel</a>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>
+</body>
+</html>

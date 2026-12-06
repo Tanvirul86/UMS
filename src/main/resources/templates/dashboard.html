@@ -54,7 +54,7 @@
         </article>
     </section>
 
-    <!-- ===== Unit strength + operational readiness ===== -->
+    <!-- ===== Unit strength + unit duty ===== -->
     <section class="ums-row ums-row-mid">
         <article class="ums-card ums-strength">
             <h2 class="ums-card-title">Unit Strength (By Category)</h2>
@@ -83,100 +83,78 @@
             </div>
         </article>
 
-        <article class="ums-card ums-readiness">
-            <h2 class="ums-card-title">Operational Readiness</h2>
-            <div class="ums-readiness-body">
-                <div class="ums-gauge" th:title="${'Manpower available today: ' + dash.readiness + '%'}">
-                    <!-- 199 degree arc: centre (95,95), r 83, from 189.5 to -9.5 degrees -->
-                    <svg viewBox="0 0 190 112" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="ums-gauge-grad" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0" stop-color="#0ba836"/>
-                                <stop offset="0.55" stop-color="#3ad45a"/>
-                                <stop offset="1" stop-color="#6be47b"/>
-                            </linearGradient>
-                        </defs>
-                        <path class="ums-gauge-track" d="M13.14 108.7 A83 83 0 1 1 176.86 108.7" pathLength="100"/>
-                        <path class="ums-gauge-fill" d="M13.14 108.7 A83 83 0 1 1 176.86 108.7" pathLength="100" stroke="url(#ums-gauge-grad)"
-                              th:attr="stroke-dasharray=${dash.readiness} + ' 100'"/>
-                    </svg>
-                    <div class="ums-gauge-text">
-                        <strong th:text="${dash.readiness} + '%'">92%</strong>
-                        <span>Ready</span>
-                    </div>
-                </div>
-                <ul class="ums-checklist">
-                    <li th:each="c : ${dash.checklist}" th:class="'ums-check-' + ${c.state}">
-                        <span th:text="${c.label}">Manpower</span>
-                        <i class="ums-check-icon" th:title="${c.title}">
-                            <svg th:if="${c.state == 'ok'}" viewBox="0 0 24 24" aria-hidden="true"><path d="m6.6 12.4 3.6 3.6 7.3-7.5"/></svg>
-                            <svg th:if="${c.state == 'warn'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.8v6.4M12 17.2v.1"/></svg>
-                            <svg th:if="${c.state == 'none'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 12h8.8"/></svg>
-                        </i>
-                    </li>
-                </ul>
-            </div>
+        <!-- Unit Duty: today's duty personnel from ums.duty.* in application.yml -->
+        <article class="ums-card ums-duty">
+            <h2 class="ums-card-title">Unit Duty</h2>
+            <ul class="ums-checklist ums-duty-list">
+                <li th:each="d : ${dash.duties}">
+                    <span class="ums-duty-role">
+                        <span class="ums-duty-ico" aria-hidden="true"><svg class="ums-ico"><use th:href="|${ico}#${d.icon}|"/></svg></span>
+                        <span th:text="${d.label}">Duty Officer</span>
+                    </span>
+                    <strong class="ums-duty-name" th:text="${d.name != null} ? ${d.name} : 'Not detailed'"
+                            th:classappend="${d.name == null} ? 'ums-duty-none'">Capt Tanvir</strong>
+                </li>
+            </ul>
         </article>
     </section>
 
     <!-- ===== Recent activities + quick actions ===== -->
     <section class="ums-row ums-row-bottom">
-        <article class="ums-card ums-activities">
+        <!-- Event Update: today's message from the Event Update page (EventUpdateParser). Click an event for its details. -->
+        <article class="ums-card ums-events"
+                 th:with="canPostEvents=${@userAuthorizationService.isAccess('event-update','EDIT')},
+                          canViewEvents=${@userAuthorizationService.isAccess('event-update','VIEW')}">
             <div class="ums-card-head">
-                <h2 class="ums-card-title">Recent Activities</h2>
-                <button type="button" class="ums-viewall" aria-expanded="false" th:if="${dash.activities.size() > 4}">
-                    <span>View All</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
-                </button>
+                <h2 class="ums-card-title">Event Update
+                    <small class="ums-ev-date" th:text="${#temporals.format(#temporals.createToday(), 'dd MMM')}">06 Dec</small>
+                </h2>
+                <a class="ums-viewall" th:if="${canPostEvents}" th:href="@{/event-update/edit}">
+                    <span th:text="${dash.eventPosted} ? 'Edit' : 'Post'">Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </a>
+                <a class="ums-viewall" th:if="${!canPostEvents and canViewEvents}" th:href="@{/event-update}">
+                    <span>Open</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </a>
             </div>
-            <ul class="ums-activity-list">
-                <li th:each="a, st : ${dash.activities}" th:classappend="${st.index >= 4} ? 'ums-more'">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#${a.icon}|"/></svg>
-                    <span class="ums-activity-title" th:text="${a.title}" th:title="${a.title}">Company Training (Field)</span>
-                    <time th:text="${a.when}">Today, 10:00</time>
-                </li>
-                <li class="ums-activity-empty" th:if="${dash.activities.isEmpty()}">No recent activity yet.</li>
-            </ul>
+            <div class="ums-ev-scroll" th:if="${dash.eventPosted}">
+                <th:block th:if="${!#lists.isEmpty(dash.events)}">
+                    <ol th:replace="~{fragments/events :: event-list(${dash.events}, false)}"></ol>
+                </th:block>
+                <pre th:if="${#lists.isEmpty(dash.events)}" class="ums-ev-raw" th:text="${dash.eventRaw}">text</pre>
+            </div>
+            <p class="ums-ev-empty" th:unless="${dash.eventPosted}">
+                No event update posted for today<th:block th:if="${canPostEvents}">. <a th:href="@{/event-update/edit}">Post it now</a></th:block>.
+            </p>
+            <p class="ums-ev-meta" th:if="${dash.eventPosted and dash.eventUpdatedBy != null}"
+               th:text="'Updated by ' + ${dash.eventUpdatedBy} + ', ' + ${#temporals.format(dash.eventUpdatedAt, 'HH:mm')}">Updated by</p>
         </article>
 
-        <article class="ums-card ums-quick"
-                 th:with="canAddUser=${@userAuthorizationService.isAccess('profile','ADD')},
-                          canViewUsers=${@userAuthorizationService.isAccess('profile','VIEW')}">
-            <h2 class="ums-card-title">Quick Actions</h2>
-            <div class="ums-quick-grid">
-                <a class="ums-qa" th:href="${canAddUser} ? @{/profile/create} : '#'"
-                   th:data-ums-note="${canAddUser} ? null : 'You do not have permission to add personnel.'"
-                   th:aria-disabled="${canAddUser} ? null : 'true'">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-user-plus|"/></svg>
-                    <span>Add Personnel</span>
+        <!-- Daily Orders Part-1: the CO's orders for today, posted on the Daily Orders page -->
+        <article class="ums-card ums-orders"
+                 th:with="canPostOrders=${@userAuthorizationService.isAccess('daily-orders','EDIT')},
+                          canViewOrders=${@userAuthorizationService.isAccess('daily-orders','VIEW')}">
+            <div class="ums-card-head">
+                <h2 class="ums-card-title">Daily Orders Part-1
+                    <small class="ums-ev-date" th:text="${#temporals.format(#temporals.createToday(), 'dd MMM')}">06 Dec</small>
+                </h2>
+                <a class="ums-viewall" th:if="${canPostOrders}" th:href="@{/daily-orders/edit}">
+                    <span th:text="${dash.orderPosted} ? 'Edit' : 'Post'">Edit</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
                 </a>
-                <a class="ums-qa" th:href="${canViewUsers} ? @{/profile} : '#'"
-                   th:data-ums-note="${canViewUsers} ? null : 'You do not have permission to view the unit roster.'"
-                   th:aria-disabled="${canViewUsers} ? null : 'true'">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-users-3|"/></svg>
-                    <span>Unit Roster</span>
-                </a>
-                <a class="ums-qa" href="#" aria-disabled="true" data-ums-note="The Leave module is not available yet.">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-calendar|"/></svg>
-                    <span>Leave Request</span>
-                </a>
-                <a class="ums-qa ums-qa-gold" href="#" aria-disabled="true" data-ums-note="The Inventory module is not available yet.">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-box|"/></svg>
-                    <span>Inventory</span>
-                </a>
-                <a class="ums-qa" href="#" aria-disabled="true" data-ums-note="The Task module is not available yet.">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-check-circle|"/></svg>
-                    <span>Create Task</span>
-                </a>
-                <a class="ums-qa" href="#" aria-disabled="true" data-ums-note="The Reports module is not available yet.">
-                    <svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-chart|"/></svg>
-                    <span>Generate Report</span>
+                <a class="ums-viewall" th:if="${!canPostOrders and canViewOrders}" th:href="@{/daily-orders}">
+                    <span>Open</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
                 </a>
             </div>
+            <div class="ums-do-scroll" th:if="${dash.orderPosted}">
+                <div class="ums-do-text" th:utext="${dash.orderHtml}">Orders</div>
+            </div>
+            <p class="ums-ev-empty" th:unless="${dash.orderPosted}">
+                No daily orders posted for today<th:block th:if="${canPostOrders}">. <a th:href="@{/daily-orders/edit}">Post them now</a></th:block>.
+            </p>
+            <p class="ums-ev-meta" th:if="${dash.orderPosted and dash.orderUpdatedBy != null}"
+               th:text="'Updated by ' + ${dash.orderUpdatedBy} + ', ' + ${#temporals.format(dash.orderUpdatedAt, 'HH:mm')}">Updated by</p>
         </article>
     </section>
 
-    <div class="ums-toast" id="ums-toast" role="status" aria-live="polite"></div>
-    <script th:src="@{/js/ums-dashboard.js}"></script>
 </div>
 </body>
 </html>

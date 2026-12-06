@@ -60,5 +60,11 @@ ums:
       nce: 9
       ncu: 3
 
+  # Unit Duty card on the dashboard (today's duty personnel).
+  duty:
+    officer: Capt Tanvir
+    jco: WO Golam Nobi
+    nco: Sgt Atik
+
 
 

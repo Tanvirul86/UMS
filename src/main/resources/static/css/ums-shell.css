@@ -571,16 +571,7 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
 .ums-legend span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ums-legend b { color: #f4f7f2; font-weight: 400; font-variant-numeric: tabular-nums; }
 
-/* operational readiness: ~200 degree arc gauge */
-.ums-readiness-body { display: flex; align-items: flex-start; gap: 27px; margin-top: 11px; }
-.ums-gauge { position: relative; flex: none; width: 190px; height: 128px; margin: 11px 0 0 11px; }
-.ums-gauge svg { display: block; width: 190px; height: 112px; overflow: visible; }
-.ums-gauge path { fill: none; stroke-width: 24; }
-.ums-gauge-track { stroke: #2f633f; }
-.ums-gauge-text { position: absolute; top: 59px; right: 0; left: 0; text-align: center; line-height: 1; }
-.ums-gauge-text strong { display: block; color: #fff; font-size: 38px; font-weight: 700; letter-spacing: -0.5px; }
-.ums-gauge-text span { display: block; margin-top: 6px; color: #f0f4ee; font-size: 17px; font-weight: 500; }
-
+/* unit duty: duty officer / JCO / NCO rows in the bordered list box */
 .ums-checklist {
   flex: 1;
   min-width: 0;
@@ -609,13 +600,25 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
   height: 1px;
   background: rgba(255, 255, 255, 0.08);
 }
-.ums-check-icon { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; }
-.ums-check-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-.ums-check-ok .ums-check-icon { background: linear-gradient(180deg, #52d26e 0%, #23a845 100%); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); color: #fff; }
-.ums-check-warn .ums-check-icon { background: linear-gradient(180deg, #f2b84a 0%, #d18a17 100%); color: #2b1c00; }
-.ums-check-none .ums-check-icon { background: rgba(255, 255, 255, 0.13); color: rgba(255, 255, 255, 0.7); }
+.ums-duty-list { margin-top: 13px; }
+.ums-duty-list li { height: 50px; gap: 12px; }
+.ums-duty-role { display: flex; align-items: center; gap: 12px; min-width: 0; color: #dfe8dc; }
+.ums-duty-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #52d26e 0%, #23a845 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  color: #fff;
+  font-size: 18px;
+}
+.ums-duty-name { overflow: hidden; color: #fff; font-size: 17px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ums-duty-name.ums-duty-none { color: rgba(255, 255, 255, 0.55); font-weight: 400; font-style: italic; }
 
-/* recent activities */
+/* event update (fragments/events.html): base rules work on the light pages and the dark dashboard */
 .ums-viewall {
   display: inline-flex;
   align-items: center;
@@ -626,91 +629,59 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
   color: #fff;
   font-size: 13.5px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
-.ums-viewall:hover { color: #9fe8a8; }
-.ums-viewall .ums-ico { font-size: 15px; transition: transform 0.15s ease; }
-.ums-activities.is-expanded .ums-viewall .ums-ico { transform: rotate(-90deg); }
-.ums-activity-list { margin: 11px 0 0; padding: 0; list-style: none; }
-.ums-activity-list li { position: relative; display: flex; align-items: center; height: 41px; }
-.ums-activity-list li > .ums-ico { margin: 0 14px 0 6px; color: #f2f6f0; font-size: 24px; }
-.ums-activity-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ums-ink);
-  font-size: 15px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ums-activity-list time { flex: none; margin-left: 12px; color: #d3dcd1; font-size: 14px; white-space: nowrap; }
-.ums-activity-list li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 44px;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.1);
-}
-.ums-activity-list li.ums-more { display: none; }
-.ums-activities.is-expanded .ums-activity-list li.ums-more { display: flex; }
-.ums-activities:not(.is-expanded) .ums-activity-list li:nth-child(4)::after { display: none; }
-.ums-activity-list li.ums-activity-empty { color: var(--ums-ink-soft); font-size: 14.5px; padding-left: 6px; }
-
-/* quick actions */
-.ums-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 11px 12px;
-  margin-top: 8px;
-}
-.ums-qa {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  height: 74px;
-  padding: 0 6px;
-  border: 1px solid rgba(118, 196, 108, 0.5);
-  border-radius: 9px;
-  background: linear-gradient(180deg, #1d4b27 0%, #143d1f 55%, #0f3419 100%);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  color: #fff !important;
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 1.15;
+.ums-viewall:hover { color: #9fe8a8; text-decoration: none; }
+.ums-viewall .ums-ico { font-size: 15px; }
+.ums-ev-list { margin: 0; padding: 0; list-style: none; }
+.ums-ev { border-bottom: 1px solid rgba(128, 128, 128, 0.22); }
+.ums-ev:last-child { border-bottom: 0; }
+.ums-ev summary { display: flex; align-items: center; gap: 12px; padding: 9px 4px; cursor: pointer; list-style: none; }
+.ums-ev summary::-webkit-details-marker { display: none; }
+.ums-ev summary::after { content: "\203A"; flex: none; font-size: 20px; line-height: 1; opacity: 0.6; transition: transform 0.15s ease; }
+.ums-ev details[open] > summary::after { transform: rotate(90deg); }
+.ums-ev-time {
+  flex: none;
+  min-width: 62px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #1f7a3a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  text-decoration: none !important;
-  transition: filter 0.12s ease, transform 0.12s ease;
 }
-.ums-qa .ums-ico { font-size: 29px; color: #fff; }
-.ums-qa.ums-qa-gold .ums-ico { color: #f4e4b4; }
-.ums-qa:hover { filter: brightness(1.12); transform: translateY(-1px); }
-.ums-qa:focus-visible { outline: 2px solid #9fe8a8; outline-offset: 2px; }
-.ums-qa[aria-disabled="true"] { cursor: default; }
+.ums-ev-title { flex: 1; min-width: 0; font-weight: 600; }
+.ums-ev-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: #e0a63a; color: #2b1c00; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
+.ums-ev-now .ums-ev-tag { background: #e5484d; color: #fff; }
+.ums-ev-next .ums-ev-time { background: #e0a63a; color: #2b1c00; }
+.ums-ev-now .ums-ev-time { background: #e5484d; }
+.ums-ev-past summary { opacity: 0.55; }
+.ums-ev-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; margin: 0 0 10px 78px; font-size: 14px; }
+.ums-ev-details dt { font-weight: 600; opacity: 0.75; }
+.ums-ev-details dd { margin: 0; overflow-wrap: anywhere; }
+.ums-ev-raw { margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: 14px; white-space: pre-wrap; }
 
-/* small notice for actions that are not available */
-.ums-toast {
-  position: fixed;
-  bottom: 28px;
-  left: 50%;
-  z-index: 2000;
-  max-width: min(92vw, 460px);
-  padding: 10px 16px;
-  border: 1px solid rgba(190, 230, 170, 0.22);
-  border-radius: 10px;
-  background: rgba(6, 30, 18, 0.96);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  color: #f1f5ef;
-  font-size: 14px;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate(-50%, 16px);
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-.ums-toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* event update card on the dashboard */
+.ums-ev-date { margin-left: 6px; color: var(--ums-ink-soft); font-size: 13px; font-weight: 500; }
+.ums-events .ums-ev-scroll { max-height: 330px; margin-top: 8px; padding-right: 6px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+.ums-events .ums-ev { border-color: rgba(255, 255, 255, 0.1); }
+.ums-events .ums-ev-title { overflow: hidden; color: #fff; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.ums-events details[open] .ums-ev-title { white-space: normal; }
+.ums-events .ums-ev-details { color: var(--ums-ink-soft); }
+.ums-events .ums-ev-raw { color: var(--ums-ink); }
+.ums-ev-empty { margin: 14px 0 0; color: var(--ums-ink-soft); font-size: 14.5px; }
+.ums-ev-empty a { color: #9fe8a8; }
+.ums-ev-meta { margin: 8px 0 0; color: var(--ums-ink-soft); font-size: 12.5px; }
+
+/* daily orders part-1: the pasted text, line breaks kept (dashboard card and Daily Orders page) */
+.ums-do-text { font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ums-do-text strong { font-weight: 700; }
+.ums-orders .ums-do-scroll { max-height: 330px; margin-top: 10px; padding-right: 6px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+.ums-orders .ums-do-text { color: var(--ums-ink); }
+.ums-orders .ums-do-text strong { color: #fff; }
 
 /* ======================================================= MODULES
    Top-level menus from the Menu table. "Show In" (Menu screen) puts each one in the sidebar (module card),
@@ -1066,8 +1037,8 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
   body.ums-dash-page .ums-workspace-container { padding: 4px 14px 24px; }
   .ums-stats { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .ums-strength-body,
-  .ums-readiness-body { flex-direction: column; align-items: stretch; gap: 16px; }
   .ums-donut,
-  .ums-gauge { align-self: center; margin-left: 0; }
-  .ums-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Event Update page: previous days list */
+.ums-ev-days .list-group-item.active { border-color: #1f7a3a; background: #1f7a3a; color: #fff; }
