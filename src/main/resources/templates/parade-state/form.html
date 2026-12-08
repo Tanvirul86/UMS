@@ -4,7 +4,7 @@
 	<title>Update Parade State</title>
 </head>
 <body>
-<!-- Update the daily morning parade state (ParadeStateController.save). Inputs "v.<row>.<col>"; the sum rows and
+<!-- Update the daily morning parade state (ParadeStateController.save). Inputs "v.<row>.<col>"; added rows "x.<row>" = name; the sum rows and
      the total columns are worked out live below and again on the server. -->
 <div layout:fragment="content">
 	<div class="col-md-12">
@@ -39,7 +39,13 @@
 						</thead>
 						<tbody>
 						<tr th:each="r : ${rows}" th:classappend="${r.input} ? '' : 'ums-ps-sum'" th:attr="data-row=${r.key},data-section=${r.section},data-kind=${r.kind}">
-							<th class="ums-ps-label" th:text="${r.label}">প্যারেডে হাজির</th>
+							<th class="ums-ps-label" th:if="${r.custom}">
+								<span class="ps-name"><input type="text" maxlength="100" placeholder="Row name" aria-label="Row name" th:name="'x.' + ${r.key}" th:value="${r.label}"/>
+								<button type="button" class="ps-del" title="Remove this row" aria-label="Remove this row">&times;</button></span>
+							</th>
+							<th class="ums-ps-label" th:unless="${r.custom}"><th:block th:text="${r.label}">প্যারেডে হাজির</th:block>
+								<button type="button" class="ps-add" th:if="${r.key == 'total_parade' or r.key == 'employed' or r.key == 'absent'}" title="Add a row above">+ Add row</button>
+							</th>
 							<td th:each="c : ${columns}">
 								<input th:if="${r.input}" type="number" min="0" max="9999" step="1" inputmode="numeric"
 									   th:name="'v.' + ${r.key} + '.' + ${c.key}" th:value="${values[r.key + '|' + c.key]}"
@@ -52,7 +58,7 @@
 						</tbody>
 					</table>
 					</div>
-					<small class="text-muted">Empty = 0. মোট প্যারেডে হাজির, নিয়োগ জনবল, উপস্থিত জনবল, অনুপস্থিত জনবল, সর্বমোট জনবল and the মোট / সর্বমোট columns are worked out.</small>
+					<small class="text-muted">Empty = 0. মোট প্যারেডে হাজির, নিয়োগ জনবল, উপস্থিত জনবল, অনুপস্থিত জনবল, সর্বমোট জনবল and the মোট / সর্বমোট columns are worked out. "+ Add row" adds a row to that part; a new day starts with the rows of the last one.</small>
 				</div>
 				<div class="card-footer">
 					<button type="submit" class="btn btn-success">Save</button>
@@ -66,12 +72,11 @@
 			var grid = document.getElementById('ps-grid');
 			if (!grid) return;
 			var cols = [].map.call(grid.querySelectorAll('thead th[data-col]'), function (th) { return { key: th.getAttribute('data-col'), rank: th.getAttribute('data-rank') }; });
-			var rows = [].slice.call(grid.querySelectorAll('tbody tr'));
 			function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; }
 			function recalc() {
 				var acc = { PARADE: {}, DUTY: {}, ABSENT: {} };
 				cols.forEach(function (c) { acc.PARADE[c.key] = 0; acc.DUTY[c.key] = 0; acc.ABSENT[c.key] = 0; });
-				rows.forEach(function (tr) {
+				grid.querySelectorAll('tbody tr').forEach(function (tr) {
 					var section = tr.getAttribute('data-section'), values = {};
 					if (tr.getAttribute('data-kind') === 'INPUT') {
 						tr.querySelectorAll('input[data-col]').forEach(function (i) { var v = num(i.value); values[i.getAttribute('data-col')] = v; acc[section][i.getAttribute('data-col')] += v; });
@@ -92,6 +97,30 @@
 					tr.querySelector('.ps-grand').textContent = grand;
 				});
 			}
+			// added rows: the key's letter is the section (ParadeLayout.customSection)
+			var parts = { total_parade: ['xp', 'PARADE'], employed: ['xd', 'DUTY'], absent: ['xa', 'ABSENT'] };
+			function addRow(sumRow) {
+				var part = parts[sumRow.getAttribute('data-row')], n = 1;
+				while (grid.querySelector('tr[data-row="' + part[0] + n + '"]')) n++;
+				var key = part[0] + n, tr = grid.querySelector('tbody tr[data-kind="INPUT"]').cloneNode(true);
+				tr.setAttribute('data-row', key);
+				tr.setAttribute('data-section', part[1]);
+				tr.querySelector('th').innerHTML = '<span class="ps-name"><input type="text" maxlength="100" placeholder="Row name" aria-label="Row name" name="x.' + key + '"/>' +
+					'<button type="button" class="ps-del" title="Remove this row" aria-label="Remove this row">&times;</button></span>';
+				tr.querySelectorAll('input[data-col]').forEach(function (i) {
+					i.name = 'v.' + key + '.' + i.getAttribute('data-col');
+					i.value = '';
+					i.setAttribute('aria-label', 'Added row ' + i.getAttribute('data-col'));
+				});
+				sumRow.parentNode.insertBefore(tr, sumRow);
+				recalc();
+				tr.querySelector('.ps-name input').focus();
+			}
+			grid.addEventListener('click', function (e) {
+				var add = e.target.closest('.ps-add'), del = e.target.closest('.ps-del');
+				if (add) addRow(add.closest('tr'));
+				if (del) { del.closest('tr').remove(); recalc(); }
+			});
 			grid.addEventListener('input', recalc);
 			recalc();
 		})();

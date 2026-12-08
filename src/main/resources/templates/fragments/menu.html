@@ -4,7 +4,7 @@
      decides where a top-level menu goes: sidebar (module card), top bar, or the user menu under My Profile. -->
 <div class="top-header" th:fragment="top-header" xmlns:th="http://www.thymeleaf.org"
      th:with="ico=@{/images/ums-icons.svg},
-              defaultAvatar=@{/images/avatar-default.svg},
+              defaultAvatar=${session.userDesignation == 'Super Admin' or session.userDesignation == 'Administrator'} ? @{/images/unit-logo.png} : @{/images/avatar-default.svg},
               avatar=${session.photos == null or session.photos == '' ? defaultAvatar : session.photos},
               displayName=${session.userRank != null ? session.userRank + ' ' + session.userName : session.userName},
               nav=${@userAuthorizationService.navigation()}">
@@ -117,10 +117,10 @@
     <!-- ===================== Sidebar ===================== -->
     <aside class="main-sidebar ums-sidebar">
         <a th:href="@{/main}" class="ums-brand">
-            <img class="ums-brand-logo" th:src="@{/images/army-logo.png}"
-                 th:attr="data-fallback=@{/images/army-emblem.svg}"
+            <img class="ums-brand-logo" th:src="@{/images/unit-logo.png}"
+                 th:attr="data-fallback=@{/images/army-logo.png}"
                  onerror="this.onerror=null;this.src=this.getAttribute('data-fallback');"
-                 alt="Bangladesh Army emblem"/>
+                 alt="10 Signal Battalion logo"/>
             <span class="ums-brand-text">
                 <strong>Bangladesh Army</strong>
                 <small>Unit Management System</small>

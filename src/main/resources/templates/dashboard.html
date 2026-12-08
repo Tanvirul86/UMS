@@ -32,8 +32,7 @@
                 <span class="ums-stat-label">Present</span>
                 <span class="ums-stat-row">
                     <span class="ums-stat-value" th:text="${dash.presentToday}">270</span>
-                    <span class="ums-stat-pill" th:text="${dash.presentPercentLabel}"
-                          th:title="${dash.fromParadeState} ? 'Present as a share of Held (from the parade state of today)' : 'Present as a share of Held (parade state not reported today)'">66.5%</span>
+                    <span class="ums-stat-pill" th:text="${dash.presentPercentLabel}" title="Present as a share of Held">66.5%</span>
                 </span>
             </div>
         </article>
@@ -44,6 +43,29 @@
                 <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.manpowerAbsent}">136</span></span>
             </div>
         </article>
+        <!-- from the parade state -->
+        <article class="ums-stat ums-stat-teal">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-briefcase|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">Employment</span>
+                <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.employed ?: '–'}">0</span></span>
+            </div>
+        </article>
+        <article class="ums-stat ums-stat-rose">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-calendar|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">P/Lve</span>
+                <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.annualLeave ?: '–'}">0</span></span>
+            </div>
+        </article>
+        <article class="ums-stat ums-stat-slate">
+            <span class="ums-stat-icon"><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-calendar|"/></svg></span>
+            <div class="ums-stat-body">
+                <span class="ums-stat-label">C/Lve</span>
+                <span class="ums-stat-row"><span class="ums-stat-value" th:text="${dash.casualLeave ?: '–'}">0</span></span>
+            </div>
+        </article>
+        <p class="ums-stats-note" th:if="${dash.paradeCarriedFrom != null}">Today's parade state is not reported; showing <span th:text="${#temporals.format(dash.paradeCarriedFrom, 'dd MMM yyyy')}">06 Dec 2026</span></p>
     </section>
 
     <!-- ===== Unit strength + unit duty ===== -->

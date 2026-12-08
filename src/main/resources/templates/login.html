@@ -11,6 +11,7 @@
   <title>Login | Unit Management System</title>
 
   <link th:href="@{/font-awesome/css/font-awesome.min.css}" rel="stylesheet" type="text/css"/>
+  <link rel="icon" type="image/png" th:href="@{/images/favicon.png}"/>
   <link th:href="@{/css/login-army.css}" rel="stylesheet"/>
 </head>
 
@@ -19,12 +20,9 @@
 
     <!-- ===== Header ===== -->
     <header class="ums-header">
-      <!-- Put the official emblem at static/images/army-logo.png; falls back to the SVG placeholder -->
-      <img class="ums-emblem"
-           th:src="@{/images/army-logo.png}"
-           th:attr="data-fallback=@{/images/army-emblem.svg}"
-           onerror="this.onerror=null;this.src=this.getAttribute('data-fallback');"
-           alt="Bangladesh Army emblem"/>
+      <div class="ums-emblems">
+      <img class="ums-emblem" th:src="@{/images/unit-logo.png}" alt="10 Signal Battalion logo"/>
+      </div>
       <h2 class="ums-org">Bangladesh Army</h2>
       <h1 class="ums-title">Unit Management System</h1>
       <!--<p class="ums-subtitle">Personnel | Operations | Logistics | Administration</p>-->

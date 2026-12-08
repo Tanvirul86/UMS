@@ -55,11 +55,21 @@ public class DashboardStats {
     public long getManpowerHeld() { return manpowerHeld; }
     public void setManpowerHeld(long manpowerHeld) { this.manpowerHeld = manpowerHeld; }
 
-    /** True when Held / Present come from today's parade state (not the defaults in application.yml). */
-    private boolean fromParadeState;
+    /** Date of the earlier parade state the cards show because today's is not reported (null when today's is, or there is none). */
+    private java.time.LocalDate paradeCarriedFrom;
 
-    public boolean isFromParadeState() { return fromParadeState; }
-    public void setFromParadeState(boolean fromParadeState) { this.fromParadeState = fromParadeState; }
+    public java.time.LocalDate getParadeCarriedFrom() { return paradeCarriedFrom; }
+    public void setParadeCarriedFrom(java.time.LocalDate paradeCarriedFrom) { this.paradeCarriedFrom = paradeCarriedFrom; }
+
+    /** Employment, P/Lve and C/Lve of the parade state shown; null when none is reported. */
+    private Integer employed, annualLeave, casualLeave;
+
+    public Integer getEmployed() { return employed; }
+    public void setEmployed(Integer employed) { this.employed = employed; }
+    public Integer getAnnualLeave() { return annualLeave; }
+    public void setAnnualLeave(Integer annualLeave) { this.annualLeave = annualLeave; }
+    public Integer getCasualLeave() { return casualLeave; }
+    public void setCasualLeave(Integer casualLeave) { this.casualLeave = casualLeave; }
 
     /** Held but not present. */
     public long getManpowerAbsent() { return Math.max(0, manpowerHeld - presentToday); }

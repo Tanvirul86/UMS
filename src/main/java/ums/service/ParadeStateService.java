@@ -3,8 +3,10 @@ package ums.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ums.model.ParadeCustomRow;
 import ums.model.ParadeEntry;
 import ums.model.ParadeReport;
+import ums.repo.ParadeCustomRowRepository;
 import ums.repo.ParadeEntryRepository;
 import ums.repo.ParadeReportRepository;
 import ums.service.ParadeLayout.Column;
@@ -29,11 +31,15 @@ import java.util.*;
 public class ParadeStateService {
 
     public static final int MAX = 9999;
+    public static final int MAX_LABEL = 100;
+    public static final int MAX_CUSTOM_ROWS = 40;
 
     @Autowired
     private ParadeEntryRepository entries;
     @Autowired
     private ParadeReportRepository reports;
+    @Autowired
+    private ParadeCustomRowRepository customRows;
 
     /** One line of the table: the row, then its numbers for every entry column, the rank totals and the grand total. */
     public record GridRow(Row row, int[] cells) {
@@ -47,8 +53,8 @@ public class ParadeStateService {
         }
     }
 
-    /** Held / present / absent of a reported date (dashboard). */
-    public record Summary(int held, int present, int absent) { }
+    /** Held / present / absent, employment (নিয়োগ জনবল), P/Lve (বাৎসরিক ছুটি) and C/Lve (সাময়িক ছুটি) of a reported date (dashboard). */
+    public record Summary(int held, int present, int absent, int employed, int annualLeave, int casualLeave) { }
 
     @Transactional(readOnly = true)
     public Optional<ParadeReport> report(LocalDate date) {
@@ -74,22 +80,40 @@ public class ParadeStateService {
         return values;
     }
 
+    /** The rows added to a date's state (key -> label), in the order they were added. */
+    @Transactional(readOnly = true)
+    public Map<String, String> customRows(LocalDate date) {
+        Map<String, String> rows = new LinkedHashMap<>();
+        if (date != null) customRows.findByStateDateOrderById(date).forEach(r -> rows.put(r.getRowKey(), r.getLabel()));
+        return rows;
+    }
+
+    /** The added rows in the form (fields "x.<row>" = label, which may be blank). */
+    public static Map<String, String> customRows(Map<String, String> form) {
+        Map<String, String> rows = new LinkedHashMap<>();
+        form.forEach((k, v) -> {
+            if (k.startsWith("x.") && ParadeLayout.customSection(k.substring(2)) != null) rows.put(k.substring(2), v == null ? "" : v.trim());
+        });
+        return rows;
+    }
+
     @Transactional(readOnly = true)
     public Optional<Summary> summary(LocalDate date) {
         if (report(date).isEmpty()) return Optional.empty();
-        Grid grid = grid(values(date));
-        return Optional.of(new Summary(grid.value("grand"), grid.value("present"), grid.value("absent")));
+        Grid grid = grid(values(date), ParadeLayout.rows(customRows(date)));
+        return Optional.of(new Summary(grid.value("grand"), grid.value("present"), grid.value("absent"),
+                grid.value("employed"), grid.value("a_annual"), grid.value("a_casual")));
     }
 
     /** Works out the sum rows and the total columns from the typed numbers ("row|col" -> value). */
-    public static Grid grid(Map<String, Integer> values) {
+    public static Grid grid(Map<String, Integer> values, List<Row> rows) {
         List<Column> cols = ParadeLayout.COLUMNS;
         int n = cols.size();
         int width = n + ParadeLayout.TOTALS.size() + 1;
         Map<String, int[]> byRow = new LinkedHashMap<>();
         int[] parade = new int[n], duty = new int[n], away = new int[n];
         List<GridRow> out = new ArrayList<>();
-        for (Row row : ParadeLayout.ROWS) {
+        for (Row row : rows) {
             int[] cells = new int[width];
             if (row.isInput()) {
                 for (int i = 0; i < n; i++) {
@@ -124,29 +148,47 @@ public class ParadeStateService {
     }
 
     /**
-     * Saves a date's numbers from the form (fields "v.<row>.<col>"; empty = 0). Replaces whatever the date had.
+     * Saves a date's numbers from the form (fields "v.<row>.<col>"; empty = 0) and its added rows ("x.<row>" = label). Replaces whatever the date had.
      * Returns an error or null.
      */
     @Transactional
     public String save(LocalDate date, Map<String, String> form, String userName) {
         if (date == null) return "Select the date.";
+        Map<String, String> custom = customRows(form);
         Map<String, Integer> values = new LinkedHashMap<>();
         for (Map.Entry<String, String> f : form.entrySet()) {
             if (!f.getKey().startsWith("v.")) continue;
             String[] parts = f.getKey().split("\\.", 3);
-            if (parts.length != 3 || !ParadeLayout.isInputRow(parts[1]) || !ParadeLayout.isColumn(parts[2])) continue;
+            if (parts.length != 3 || !(ParadeLayout.isInputRow(parts[1]) || custom.containsKey(parts[1])) || !ParadeLayout.isColumn(parts[2])) continue;
             String raw = f.getValue() == null ? "" : f.getValue().trim();
             if (raw.isEmpty()) continue;
             int v;
             try {
                 v = Integer.parseInt(raw);
             } catch (NumberFormatException ex) {
-                return "\"" + raw + "\" is not a whole number (" + label(parts[1]) + ").";
+                return "\"" + raw + "\" is not a whole number (" + label(parts[1], custom) + ").";
             }
-            if (v < 0 || v > MAX) return "Numbers must be between 0 and " + MAX + " (" + label(parts[1]) + ").";
+            if (v < 0 || v > MAX) return "Numbers must be between 0 and " + MAX + " (" + label(parts[1], custom) + ").";
             if (v > 0) values.put(parts[1] + "|" + parts[2], v);
         }
+        // an added row left without a name: dropped when empty, otherwise its numbers would be lost
+        for (Iterator<Map.Entry<String, String>> it = custom.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<String, String> row = it.next();
+            if (row.getValue().length() > MAX_LABEL) return "The name of an added row can have at most " + MAX_LABEL + " letters.";
+            if (!row.getValue().isEmpty()) continue;
+            if (values.keySet().stream().anyMatch(k -> k.startsWith(row.getKey() + "|"))) return "Write a name for the added row.";
+            it.remove();
+        }
+        if (custom.size() > MAX_CUSTOM_ROWS) return "At most " + MAX_CUSTOM_ROWS + " rows can be added.";
         entries.deleteByDate(date);
+        customRows.deleteByDate(date);
+        custom.forEach((key, label) -> {
+            ParadeCustomRow row = new ParadeCustomRow();
+            row.setStateDate(date);
+            row.setRowKey(key);
+            row.setLabel(label);
+            customRows.save(row);
+        });
         for (Map.Entry<String, Integer> e : values.entrySet()) {
             String[] key = e.getKey().split("\\|");
             ParadeEntry entry = new ParadeEntry();
@@ -164,7 +206,8 @@ public class ParadeStateService {
         return null;
     }
 
-    private static String label(String rowKey) {
+    private static String label(String rowKey, Map<String, String> custom) {
+        if (custom.containsKey(rowKey)) return custom.get(rowKey);
         return ParadeLayout.ROWS.stream().filter(r -> r.key().equals(rowKey)).findFirst().map(Row::label).orElse(rowKey);
     }
 }

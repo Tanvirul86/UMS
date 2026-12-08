@@ -46,16 +46,17 @@ public class ParadeStateController {
     public String index(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Model model) {
         LocalDate day = date == null ? LocalDate.now() : date;
         ParadeReport report = paradeStateService.report(day).orElse(null);
-        layout(model, day);
+        Map<String, String> custom = report == null ? Map.of() : paradeStateService.customRows(day);
+        layout(model, day, custom);
         model.addAttribute("report", report);
         // without a report the empty form is shown, so everyone sees what the parade state holds
-        model.addAttribute("grid", ParadeStateService.grid(report == null ? Map.of() : paradeStateService.values(day)));
+        model.addAttribute("grid", ParadeStateService.grid(report == null ? Map.of() : paradeStateService.values(day), ParadeLayout.rows(custom)));
         model.addAttribute("recent", paradeStateService.recentDates());
         model.addAttribute("canEdit", authz.isAccess("parade-state", "EDIT"));
         return "parade-state/index";
     }
 
-    /** A day without a state starts from the last reported day's numbers. */
+    /** A day without a state starts from the last reported day's numbers and added rows. */
     @PreAuthorize("@userAuthorizationService.isAccess('parade-state','EDIT')")
     @GetMapping("/edit")
     public String edit(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Model model) {
@@ -68,7 +69,7 @@ public class ParadeStateController {
         }
         Map<String, String> values = new HashMap<>();
         paradeStateService.values(source).forEach((k, v) -> values.put(k, String.valueOf(v)));
-        layout(model, day);
+        layout(model, day, paradeStateService.customRows(source));
         model.addAttribute("values", values);
         model.addAttribute("approvedLeave", leaveService.onLeave(day).size());
         return "parade-state/form";
@@ -88,7 +89,7 @@ public class ParadeStateController {
                 if (k.startsWith("v.")) values.put(k.substring(2).replaceFirst("\\.", "|"), v);
             });
             LocalDate day = date == null ? LocalDate.now() : date;
-            layout(model, day);
+            layout(model, day, ParadeStateService.customRows(form));
             model.addAttribute("values", values);
             model.addAttribute("approvedLeave", leaveService.onLeave(day).size());
             model.addAttribute("error", error);
@@ -98,11 +99,11 @@ public class ParadeStateController {
         return "redirect:/parade-state?date=" + date;
     }
 
-    private void layout(Model model, LocalDate day) {
+    private void layout(Model model, LocalDate day, Map<String, String> customRows) {
         model.addAttribute("day", day);
         model.addAttribute("groups", ParadeLayout.GROUPS);
         model.addAttribute("columns", ParadeLayout.COLUMNS);
         model.addAttribute("totals", ParadeLayout.TOTALS);
-        model.addAttribute("rows", ParadeLayout.ROWS);
+        model.addAttribute("rows", ParadeLayout.rows(customRows));
     }
 }

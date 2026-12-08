@@ -82,16 +82,23 @@ public class DashboardServiceImpl implements DashboardService {
         }
         stats.setTotalPersonnel(stats.getStrengthViews().get(0).getTotal());
 
-        // ---- manpower: Held / Present = today's parade state (সর্বমোট / উপস্থিত জনবল) when reported, otherwise
-        //      ums.manpower.* in application.yml; Auth from application.yml; Absent = Held - Present
-        ParadeStateService.Summary parade = paradeStateService.summary(today).orElse(null);
+        // ---- manpower: Held / Present = today's parade state (সর্বমোট / উপস্থিত জনবল), or the last one
+        //      reported before today; when there is none, ums.manpower.* in application.yml; Auth from application.yml; Absent = Held - Present
+        LocalDate paradeDate = paradeStateService.report(today).isPresent() ? today : paradeStateService.previousDate(today).orElse(null);
+        ParadeStateService.Summary parade = paradeStateService.summary(paradeDate).orElse(null);
         long held = parade != null ? parade.held() : manpowerHeld;
         long present = parade != null ? parade.present() : manpowerPresent;
         stats.setManpowerAuth(manpowerAuth);
         stats.setManpowerHeld(held);
         stats.setPresentToday(present);
         stats.setPresentPercent(held == 0 ? 0 : present * 100.0 / held);
-        stats.setFromParadeState(parade != null);
+        if (parade != null && !paradeDate.equals(today)) stats.setParadeCarriedFrom(paradeDate);
+        // Employment / P/Lve / C/Lve have no default: not shown as a number until a parade state is reported
+        if (parade != null) {
+            stats.setEmployed(parade.employed());
+            stats.setAnnualLeave(parade.annualLeave());
+            stats.setCasualLeave(parade.casualLeave());
+        }
 
         // ---- today's unit duty: set day by day on the Unit Duty page; when not set there, the duty detailed for
         // today in the Daily Orders Part-1 (পাহারা এবং কর্তব্য)

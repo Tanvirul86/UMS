@@ -3,6 +3,7 @@ package ums.service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The layout of the daily morning parade state (দৈনিক মর্নিং প্যারেড বিবরণী) as the unit's paper form: entry rows and
@@ -21,6 +22,8 @@ public final class ParadeLayout {
 
     public record Row(String key, String label, Kind kind, Section section) {
         public boolean isInput() { return kind == Kind.INPUT; }
+        /** Added by the user for a date (not on the form itself). */
+        public boolean isCustom() { return customSection(key) != null; }
     }
 
     /** One entry column: company / section key + label, and the rank group ("off", "jco", "or", "nce", "ncu", "civ"). */
@@ -128,6 +131,35 @@ public final class ParadeLayout {
 
     public static boolean isColumn(String key) {
         return COLUMNS.stream().anyMatch(c -> c.key().equals(key));
+    }
+
+    /** The section of an added row's key ("xp1" parade, "xd1" duty, "xa1" absent), or null when it is not such a key. */
+    public static Section customSection(String key) {
+        if (!key.matches("x[pda][0-9]{1,3}")) return null;
+        return switch (key.charAt(1)) {
+            case 'p' -> Section.PARADE;
+            case 'd' -> Section.DUTY;
+            default -> Section.ABSENT;
+        };
+    }
+
+    /** The form's rows with the added rows (key -> label), each at the end of its section. */
+    public static List<Row> rows(Map<String, String> custom) {
+        if (custom.isEmpty()) return ROWS;
+        List<Row> out = new ArrayList<>();
+        for (Row row : ROWS) {
+            Section ends = switch (row.key()) {
+                case "total_parade" -> Section.PARADE;
+                case "employed" -> Section.DUTY;
+                case "absent" -> Section.ABSENT;
+                default -> null;
+            };
+            if (ends != null) custom.forEach((key, label) -> {
+                if (customSection(key) == ends) in(out, key, label, ends);
+            });
+            out.add(row);
+        }
+        return out;
     }
 
     public static boolean isInputRow(String key) {

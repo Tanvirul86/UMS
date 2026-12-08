@@ -1,5 +1,8 @@
 server:
   port: 8080
+  tomcat:
+    # the parade state form sends about 1000 fields, 18 more for each added row
+    max-parameter-count: 5000
   servlet:
     context-path: /ums
     session:

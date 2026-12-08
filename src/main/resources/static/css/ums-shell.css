@@ -380,19 +380,20 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
   background: url("../images/dashboard-scene.svg") right bottom / auto 100% no-repeat;
 }
 
-/* stat cards (the first card is a little narrower, as in the design) */
+/* stat cards: all seven on one line (Present is wider, for its percentage) */
 .ums-stats {
   display: grid;
-  grid-template-columns: minmax(0, 269fr) minmax(0, 285fr) minmax(0, 287fr) minmax(0, 289fr);
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
+  gap: 10px;
   margin-bottom: 26px;
 }
+.ums-stats-note { grid-column: 1 / -1; margin: 0; color: #c9d8cc; font-size: 12.5px; text-align: right; }
 .ums-stat {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 91px;
-  padding: 0 14px;
+  gap: 9px;
+  height: 76px;
+  padding: 0 10px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 11px;
@@ -403,40 +404,46 @@ body.sidebar-collapse .ums-dash-bg { left: 0; }
   display: grid;
   place-items: center;
   flex: none;
-  width: clamp(44px, 3.9vw, 54px);
-  height: clamp(44px, 3.9vw, 54px);
+  width: clamp(32px, 2.6vw, 40px);
+  height: clamp(32px, 2.6vw, 40px);
   border-radius: 50%;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-  font-size: clamp(25px, 2.15vw, 30px);
+  font-size: clamp(18px, 1.5vw, 22px);
 }
 .ums-stat-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .ums-stat-label {
   overflow: hidden;
   color: #eef4ec;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ums-stat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.ums-stat-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 2px; }
 .ums-stat-value {
   color: #fff;
-  font-size: clamp(28px, 2.5vw, 34px);
+  font-size: clamp(22px, 1.8vw, 26px);
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.5px;
   font-variant-numeric: tabular-nums;
 }
 .ums-stat-pill {
-  padding: 2px 8px;
+  padding: 1px 5px;
   border-radius: 7px;
   background: rgba(118, 172, 190, 0.26);
   color: #e7f2f6;
-  font-size: 13.5px;
+  font-size: 11.5px;
   font-weight: 500;
   white-space: nowrap;
 }
+.ums-stat-teal { background: linear-gradient(90deg, #0b5a55 0%, #064540 45%, #043833 72%, #04352f 100%); }
+.ums-stat-teal .ums-stat-icon { background: radial-gradient(circle at 36% 28%, #27b3a6 0%, #0f8d82 52%, #0b7c72 100%); color: #d9fbf6; }
+.ums-stat-rose { background: linear-gradient(90deg, #5f2038 0%, #431c2d 45%, #341a26 72%, #301923 100%); }
+.ums-stat-rose .ums-stat-icon { background: radial-gradient(circle at 36% 28%, #c85580 0%, #9c2f58 52%, #88284c 100%); color: #ffe0ea; }
+.ums-stat-slate { background: linear-gradient(90deg, #3a4756 0%, #2a3643 45%, #222d38 72%, #202a34 100%); }
+.ums-stat-slate .ums-stat-icon { background: radial-gradient(circle at 36% 28%, #7f95ab 0%, #5a7086 52%, #4d6277 100%); color: #eef4fa; }
 .ums-stat-green { background: linear-gradient(90deg, #065822 0%, #04441d 45%, #02391a 72%, #02371a 100%); }
 .ums-stat-green .ums-stat-icon { background: radial-gradient(circle at 36% 28%, #2bb851 0%, #109b37 52%, #0a8a2f 100%); color: #dcfbe4; }
 .ums-stat-blue { background: linear-gradient(90deg, #034262 0%, #013244 45%, #012d39 72%, #022b37 100%); }
@@ -960,7 +967,7 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 }
 
 @media (max-width: 1249.98px) {
-  .ums-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ums-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 991.98px) {
@@ -981,7 +988,7 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
   .ums-user-pill { height: 48px; padding: 0 10px 0 6px; }
   .ums-user-chev { margin-left: 0; }
   body.ums-dash-page .ums-workspace-container { padding: 4px 14px 24px; }
-  .ums-stats { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ums-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ums-strength-body,
   .ums-donut,
 }
@@ -1093,6 +1100,11 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 .ums-ps-table tr.ums-ps-sum th, .ums-ps-table tr.ums-ps-sum td { background: #e7efe9; font-weight: 700; }
 .ums-ps-form input { width: 46px; padding: 1px 2px; border: 1px solid #cfd8d2; border-radius: 4px; font-size: 13px; text-align: center; -moz-appearance: textfield; }
 .ums-ps-form input::-webkit-outer-spin-button, .ums-ps-form input::-webkit-inner-spin-button { margin: 0; -webkit-appearance: none; }
+.ums-ps-form .ps-name { display: flex; align-items: center; gap: 4px; }
+.ums-ps-form .ps-name input { flex: 1; width: auto; min-width: 0; padding: 1px 6px; text-align: left; }
+.ums-ps-form .ps-add, .ums-ps-form .ps-del { padding: 0 6px; border: 1px solid #1f7a3a; border-radius: 4px; background: #fff; color: #1f7a3a; font-size: 12px; line-height: 1.5; cursor: pointer; }
+.ums-ps-form .ps-add { float: right; margin-left: 8px; }
+.ums-ps-form .ps-del { border-color: #b3372f; color: #b3372f; }
 .ums-ps-form input:focus { border-color: #1f7a3a; outline: 2px solid rgba(31, 122, 58, 0.25); }
 
 /* ===== Daily Orders Part-1: paper-style sheet (daily-orders/index.html) and form ===== */
