@@ -6,6 +6,7 @@
 	</head>
 	<body>
 		<div class="right_col" role="main" layout:fragment="content">
+			<input type="hidden" id="csrf-token" th:value="${_csrf.token}" th:attr="data-header=${_csrf.headerName}"/>
 			<div class="panel panel-success rfidpanel">
 				<section class="content">
 					<div class="container-fluid">
@@ -257,14 +258,16 @@
 					let id= $actionItem.find(".id").val();
 					let param=id+","+roleId+","+formId+","+actionId+","+actionValue;
 					$.ajax({
-						type: "GET",
+						type: "POST",
 						url: $('#base-path').val() + "/com/access/" + param +"/save",
+						headers: { [$('#csrf-token').data('header')]: $('#csrf-token').val() },
 						success: function (data) {
 							$actionItem.find(".id").val(data.data.id);
 						},
 						error: function (jqXHR, status, err) {
-							var logErr = jqXHR.statusText + "Status = " + status + " Error = " + err;
-							console.log(logErr);
+							// not saved: put the tick back so the screen shows what is really granted
+							$(event).prop('checked', !actionValue);
+							alert("The permission was not saved. Reload the page and try again.");
 						},
 						complete: function (jqXHR, status) {
 							console.log(jqXHR.statusText + " = " + status);

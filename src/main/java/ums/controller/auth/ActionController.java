@@ -96,7 +96,7 @@ public class ActionController extends Collective {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess('action','DELETE')")
-    @GetMapping(value = "/delete/{id}/{currentPage}")
+    @PostMapping(value = "/delete/{id}/{currentPage}")
     public String delete(@PathVariable Long id, @PathVariable int currentPage, Model model) {
         try {
             this.actionService.delete(id);

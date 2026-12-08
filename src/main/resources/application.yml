@@ -7,6 +7,7 @@ server:
     context-path: /ums
     session:
       cookie:
+        http-only: true
         same-site: strict
         secure: false
 
@@ -39,9 +40,9 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/ums?zeroDateTimeBehavior=convertToNull&useLegacyDatetimeCode=false&serverTimezone=UTC
-    username: root
-    # Set the DB_PASSWORD environment variable to the MySQL root password.
-    password: ${DB_PASSWORD}
+    username: ${UMS_DB_USER:ums_app}
+    # UMS_DB_PASSWORD: password of the limited ums_app MySQL account (deploy/README.md). Not root.
+    password: ${UMS_DB_PASSWORD}
 
   messages:
     always-use-message-format: false

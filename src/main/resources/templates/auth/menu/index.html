@@ -167,7 +167,7 @@
 													<div class="modal-body" id="menu-delete-message">You will not be able to recover this record!</div>
 													<div class="modal-footer">
 														<button type="button" class="btn btn-secondary" data-dismiss="modal" th:text="#{default.button.cancel.label}">Cancel</button>
-														<a class="btn btn-danger" id="menu-delete-confirm" href="#">Yes, delete it!</a>
+														<form id="menu-delete-form" class="d-inline" th:action="@{/menu}" method="post"><button type="submit" class="btn btn-danger">Yes, delete it!</button></form>
 													</div>
 												</div>
 											</div>

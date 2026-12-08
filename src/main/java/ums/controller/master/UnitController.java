@@ -105,7 +105,7 @@ public class UnitController extends Collective {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess('unit','DELETE')")
-    @GetMapping(value = "/delete/{id}")
+    @PostMapping(value = "/delete/{id}")
     public String delete(@PathVariable Long id, Model model) {
         try {
             this.unitService.delete(id);

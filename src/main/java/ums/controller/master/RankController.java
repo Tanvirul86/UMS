@@ -112,7 +112,7 @@ public class RankController extends Collective {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess('rank','DELETE')")
-    @GetMapping(value = "/delete/{id}")
+    @PostMapping(value = "/delete/{id}")
     public String delete(@PathVariable Long id, Model model) {
         try {
             this.rankService.delete(id);

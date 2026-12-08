@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     $('#menuDeleteModal').on('show.bs.modal', function (event) {
         var trigger = event.relatedTarget;
-        document.getElementById('menu-delete-confirm').setAttribute('href', trigger.getAttribute('data-href'));
+        document.getElementById('menu-delete-form').setAttribute('action', trigger.getAttribute('data-href'));
         document.getElementById('menu-delete-message').textContent = trigger.getAttribute('data-message');
     });
 });

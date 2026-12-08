@@ -1,12 +1,10 @@
 package ums.config;
 
-import org.springframework.http.HttpHeaders;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.Collection;
 
 public class HSTSFilter implements Filter {
 
@@ -39,9 +37,6 @@ public class HSTSFilter implements Filter {
 
 
         //endregion
-
-        Collection<String> header = httpResponse.getHeaders(HttpHeaders.SET_COOKIE);//Add
-        httpResponse.setHeader(HttpHeaders.SET_COOKIE, String.format("%s; %s", header, "SameSite=strict; Secure; HttpOnly"));//Add
 
         filterChain.doFilter(servletRequest, servletResponse);
 

@@ -2,7 +2,7 @@ package ums.config;
 
 import ums.model.auth.AuthRole;
 import ums.model.auth.AuthUser;
-import ums.model.CustomTime;
+import ums.repo.auth.AuthUserRepository;
 import org.apache.catalina.session.StandardSession;
 import org.springframework.security.core.context.SecurityContextHolder;
 import ums.service.auth.AuthUserExt;
@@ -32,6 +32,9 @@ public class AuthenticationSuccessHandlerImpl implements AuthenticationSuccessHa
     private final RedirectStrategy redirectStrategy = new DefaultRedirectStrategy();
 
     @Autowired
+    private AuthUserRepository authUserRepository;
+
+    @Autowired
     private LocaleResolver localeResolver;
 
     @Override
@@ -46,6 +49,9 @@ public class AuthenticationSuccessHandlerImpl implements AuthenticationSuccessHa
 
         AuthUserExt authUserExt = (AuthUserExt) authentication.getPrincipal();
         httpServletRequest.getSession().setAttribute("userId",authUserExt.getAuthUser().getId());
+
+        // a correct password clears the wrong ones counted so far
+        authUserRepository.clearFailedAttempts(authUserExt.getAuthUser().getId());
 
         Long roleId=0L;
         for (AuthRole rol:authUserExt.getAuthUser().getAuthRoles()) {

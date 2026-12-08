@@ -59,7 +59,7 @@
 											<div class="modal-body">Do you really want to delete this role? This process cannot be undone.</div>
 											<div class="modal-footer">
 												<button type="button" class="btn btn-secondary" data-dismiss="modal" th:text="#{default.button.cancel.label}">Cancel</button>
-												<a class="btn btn-danger" id="role-delete-confirm" href="#" th:text="#{default.button.delete.label}">Delete</a>
+												<form id="role-delete-form" class="d-inline" th:action="@{/role}" method="post"><button type="submit" class="btn btn-danger" th:text="#{default.button.delete.label}">Delete</button></form>
 											</div>
 										</div>
 									</div>
@@ -67,7 +67,7 @@
 								<script>
 									$(function () {
 										$('#roleDeleteModal').on('show.bs.modal', function (event) {
-											document.getElementById('role-delete-confirm').setAttribute('href', event.relatedTarget.getAttribute('data-href'));
+											document.getElementById('role-delete-form').setAttribute('action', event.relatedTarget.getAttribute('data-href'));
 										});
 									});
 								</script>

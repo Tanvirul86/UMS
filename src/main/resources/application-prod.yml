@@ -1,0 +1,16 @@
+# Live server: SPRING_PROFILES_ACTIVE=prod (see deploy/README.md). HTTPS only.
+server:
+  port: ${UMS_PORT:8443}
+  ssl:
+    key-store: ${UMS_SSL_KEYSTORE}
+    key-store-password: ${UMS_SSL_PASSWORD}
+    key-store-type: PKCS12
+    enabled-protocols: TLSv1.2,TLSv1.3
+  servlet:
+    session:
+      cookie:
+        secure: true
+
+spring:
+  thymeleaf:
+    cache: true

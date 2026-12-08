@@ -97,6 +97,10 @@ public class AuthUser   {
     @Column(name = "failed_attempt_time")
     private Time failedAttemptTime;
 
+    /** Date and time of the last wrong password; failedAttemptTime has no date, so it cannot time the lock. */
+    @Column(name = "last_failed_at")
+    private java.time.LocalDateTime lastFailedAt;
+
     @Column(name = "failed_attempt")
     private int failedAttempt=0;
 
@@ -364,6 +368,14 @@ public class AuthUser   {
 
     public void setFailedAttemptTime(Time failedAttemptTime) {
         this.failedAttemptTime = failedAttemptTime;
+    }
+
+    public java.time.LocalDateTime getLastFailedAt() {
+        return lastFailedAt;
+    }
+
+    public void setLastFailedAt(java.time.LocalDateTime lastFailedAt) {
+        this.lastFailedAt = lastFailedAt;
     }
 
     public int getFailedAttempt() {

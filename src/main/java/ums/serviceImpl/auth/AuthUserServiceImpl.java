@@ -11,12 +11,15 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 
 @Service(value = "authUserService")
 
 public class AuthUserServiceImpl implements AuthUserService {
+    private static final int LOCK_MINUTES = 45;
+
     @Autowired
     private AuthUserRepository authUserRepository;
 
@@ -78,6 +81,14 @@ public class AuthUserServiceImpl implements AuthUserService {
 
         if (!authUser.getEnabled())
             throw new RuntimeException("auth.account.disabled.label");
+
+        // The failed-login lock ends by itself; a lock set by an administrator (no failed attempts counted) does not.
+        if (authUser.getAccountLocked() && authUser.getFailedAttempt() > 3 && authUser.getLastFailedAt() != null
+                && authUser.getLastFailedAt().isBefore(LocalDateTime.now().minusMinutes(LOCK_MINUTES))) {
+            authUser.setAccountLocked(false);
+            authUser.setFailedAttempt(0);
+            authUser = authUserRepository.save(authUser);
+        }
 
         if (authUser.getAccountLocked())
             throw new RuntimeException("auth.accountLocked.label");

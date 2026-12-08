@@ -41,7 +41,7 @@
 											<td class="ums-col-center" th:text="${Rank.getIsActive()==true?'Active':'Deactive'}"></td>
 											<td class="ums-col-center" th:if="${canEdit or canDelete}">
 												<a th:if="${canEdit}" th:href="@{'/rank/edit/'+${Rank.getId()}}" class="btn btnedit"><i class="far fa-edit"></i></a>
-												<a th:if="${canDelete}" th:href="@{'/rank/delete/'+${Rank.getId()}}" class="btn btndanger"><i class="fas fa-trash"></i></a>
+												<form th:if="${canDelete}" class="d-inline" th:action="@{/rank/delete/{id}(id=${Rank.id})}" method="post" onsubmit="return confirm('Delete this rank?');"><button type="submit" class="btn btndanger" title="Delete"><i class="fas fa-trash"></i></button></form>
 											</td>
 										</tr>
 

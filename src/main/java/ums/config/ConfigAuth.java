@@ -517,11 +517,6 @@ public class ConfigAuth {
          */
 
         http.addFilterAfter(
-                new SameSiteFilter(),
-                BasicAuthenticationFilter.class
-        );
-
-        http.addFilterAfter(
                 new HSTSFilter(),
                 BasicAuthenticationFilter.class
         );

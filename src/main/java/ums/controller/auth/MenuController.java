@@ -132,7 +132,7 @@ public class MenuController extends Collective {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess('menu','DELETE')")
-    @GetMapping(value = "/delete/{id}/{currentPage}")
+    @PostMapping(value = "/delete/{id}/{currentPage}")
     public String delete(@PathVariable Long id, @PathVariable int currentPage, Model model) {
         try {
             this.menuService.delete(id);

@@ -7,13 +7,14 @@ import ums.service.auth.AuthRoleService;
 import ums.service.auth.AuthUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import ums.supplemental.Collective;
 
@@ -93,6 +94,13 @@ public class AuthUserController extends Collective {
         if (!bindingResult.hasErrors()) {
 //            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
                 try {
+                    authUser.setId(null); // always a new record, never an overwrite of the id sent by the page
+                    if (!hasText(authUser.getPassword())) {
+                        create(model, session);
+                        model.addAttribute("AuthUser", authUser);
+                        Message("Enter a password.", false, model);
+                        return "user/form";
+                    }
                     authUser.setCreatedBy(new Long(session.getAttribute("userId").toString()));
                     authUser.setCreatedDate(new Timestamp(System.currentTimeMillis()));
                     authUser.setGender("MALE");
@@ -110,9 +118,7 @@ public class AuthUserController extends Collective {
 
                     //region For Role
                     Set<AuthRole> chosenRoles = chosenRoles(session, selectedRoleId);
-                    if (chosenRoles != null) {
-                        authUser.setAuthRoles(chosenRoles);
-                    }
+                    authUser.setAuthRoles(chosenRoles != null ? chosenRoles : new HashSet<>(Set.of(authRoleService.findById(3L))));
                     if (session.getAttribute("roleId").toString().equals("1")) {
                         authUser.setAppointmentId(null);
                     } else {
@@ -147,10 +153,9 @@ public class AuthUserController extends Collective {
     @PreAuthorize("@userAuthorizationService.isAccess('profile','EDIT')")
     @GetMapping(value = "/edit/{id}")
     public String edit(@PathVariable Long id, Model model, HttpSession session) {
+        AuthUser authUser = requireManaged(id, session);
         try {
-            AuthUser authUser = this.authUserService.findById(id);
-            authUser.setPassword("");
-            model.addAttribute("AuthUser", authUser);
+            model.addAttribute("AuthUser", authUser); // password inputs never render their value
 //            List<AuthRole> roleList = authRoleService.findAll();
 //            roleList.remove(0);
 //            model.addAttribute("RoleList", roleList);
@@ -179,55 +184,41 @@ public class AuthUserController extends Collective {
     public String update(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, Model model, HttpSession session) {
 //        if (!bindingResult.hasErrors()) {
 //            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
+                // Only the fields on the form are copied, so roles, lock state, owner etc. cannot be set by a crafted request.
+                AuthUser user = requireManaged(authUser.getId(), session);
+                boolean changePassword = hasText(authUser.getPassword()) || hasText(authUser.getRePassword());
+                if (changePassword && (!hasText(authUser.getPassword()) || !authUser.getPassword().equals(authUser.getRePassword()))) {
+                    edit(user.getId(), model, session);
+                    Message(user.getFullName() + " User is not Update. Because Password not match. Please Try Again.", false, model);
+                    return "user/form";
+                }
                 try {
-//                if (authUser.getPassword()!=null || authUser.getPassword()!="")
-//                    authUser.setPassword(this.authUserService.findById(authUser.getId()).getPassword());
-                    AuthUser au = this.authUserService.findById(authUser.getId());
-                    authUser.setBaNo(au.getBaNo());
-                    authUser.setRankId(au.getRankId());
-                    if (authUser.getAuthRoles().size() > 0) {
-                        if (getUserRole(authUser.getAuthRoles()).getId() == 2) {
-                            authUser.setOrganizationId(au.getOrganizationId());
+                    user.setUsername(authUser.getUsername());
+                    user.setFullName(authUser.getFullName());
+                    user.setEmail(authUser.getEmail());
+                    user.setMobile(authUser.getMobile());
+                    user.setEnabled(authUser.getEnabled());
+                    if (changePassword) { // left blank: keep the old password
+                        user.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
+                        // a new password also lifts the failed-login lock
+                        if (user.getFailedAttempt() > 3) user.setAccountLocked(false);
+                        user.setFailedAttempt(0);
+                    }
+                    if (!user.getId().equals(currentUserId(session))) { // nobody changes their own role here
+                        Set<AuthRole> chosenRoles = chosenRoles(session, selectedRoleId);
+                        if (chosenRoles != null) {
+                            user.setAuthRoles(chosenRoles);
                         }
                     }
-                    authUser.setCreatedBy(au.getCreatedBy());
-                    authUser.setCreatedDate(au.getCreatedDate());
-                    authUser.setGender("MALE");
-                    authUser.setAuthorityId(au.getAuthorityId());
-                    authUser.setPhotos(au.getPhotos());
-                    authUser.setSignature(au.getSignature());
-                    keepUnitFields(authUser, au);
-
-                    //region For Password
-                    PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-                    if (authUser.getPassword() == null && authUser.getRePassword() == null) {
-                        authUser.setPassword(this.authUserService.findById(authUser.getId()).getPassword());
-                    } else if (authUser.getPassword().equals(authUser.getRePassword())) {
-                        authUser.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
-                    } else if (!authUser.getPassword().equals(authUser.getRePassword())) {
-                        edit(authUser.getId(), model, session);
-                        Message(authUser.getFullName() + " User is not Update. Because Password not match. Please Try Again.", false, model);
-                        return "user/form";
-                    }
-                    //endregion
-
-                    //region For Role
-                    Set<AuthRole> chosenRoles = chosenRoles(session, selectedRoleId);
-                    if (chosenRoles != null) {
-                        authUser.setAuthRoles(chosenRoles);
-                    }
-                    //endregion
-
-                    if(new Long(session.getAttribute("roleId").toString()).compareTo(1L)!=0){
-                        authUser.setOrganizationId(sessionOrganizationId(session));
-                    }
-
-                    this.authUserService.save(authUser);
-                    edit(authUser.getId(), model, session);
-                    Message("Successfully Update " + authUser.getFullName(), true, model);
+                    this.authUserService.save(user);
+                    edit(user.getId(), model, session);
+                    Message("Successfully Update " + user.getFullName(), true, model);
                     return "user/form";
                 } catch (Exception ex) {
-                    Message(ex.getCause().getCause().getMessage(), false, model);
+                    model.addAttribute("RoleList", roleList(session));
+                    model.addAttribute("selectedRoleId", selectedRoleId);
+                    model.addAttribute("mode", "edit");
+                    Message(errorMessage(ex), false, model);
                     return "user/form";
                 }
 //            }
@@ -241,16 +232,20 @@ public class AuthUserController extends Collective {
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','DELETE')")
-    @GetMapping(value = "/delete/{id}")
+    @PostMapping(value = "/delete/{id}")
     public String delete(@PathVariable Long id, Model model, HttpSession session) {
+        requireManaged(id, session);
+        if (id.equals(currentUserId(session))) {
+            throw new AccessDeniedException("You cannot delete your own account.");
+        }
         try {
             this.authUserService.delete(id);
             index(model, session, 1);
-            Message("Successfully Deleted ", false, model);
+            Message("Successfully Deleted ", true, model);
             return "user/index";
         } catch (Exception ex) {
-            model.addAttribute("AuthUserList", authUserService.findAll());
-            Message(ex.getCause().getCause().getMessage(), false, model);
+            index(model, session, 1);
+            Message(errorMessage(ex), false, model);
             return "user/index";
         }
     }
@@ -329,6 +324,10 @@ public class AuthUserController extends Collective {
     @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER')")
     @GetMapping(value = "/account/{id}")
     public String account(@PathVariable Long id, Model model, HttpSession session) {
+        // this page shows the photo and signature: own profile only (it is only linked for that)
+        if (!id.equals(currentUserId(session))) {
+            throw new AccessDeniedException("Not your profile.");
+        }
         try {
             AuthUser authUser = this.authUserService.findById(id);
             authUser.setOldPassword("");
@@ -452,6 +451,13 @@ public class AuthUserController extends Collective {
             authUser.setCreatedDate(user.getCreatedDate());
             authUser.setCreatedBy(user.getCreatedBy());
             keepUnitFields(authUser, user);
+            authUser.setAuthRoles(new HashSet<>(user.getAuthRoles())); // not on this form
+            // the form shows the stored hash: anything else typed there is a new password
+            if (!hasText(authUser.getPassword())) {
+                authUser.setPassword(user.getPassword());
+            } else if (!authUser.getPassword().equals(user.getPassword())) {
+                authUser.setPassword(new BCryptPasswordEncoder().encode(authUser.getPassword()));
+            }
             authUser = this.authUserService.save(authUser);
             user(authUser.getId(), model, session);
             model.addAttribute("mode", "user");
@@ -465,6 +471,30 @@ public class AuthUserController extends Collective {
 
 
     //endregion
+
+    private static boolean hasText(String s) {
+        return s != null && !s.isBlank();
+    }
+
+    private static Long currentUserId(HttpSession session) {
+        return Long.valueOf(session.getAttribute("userId").toString());
+    }
+
+    /** The user to edit or delete: SUPERADMIN manages everyone, others only the users they created (the ones in their list). */
+    private AuthUser requireManaged(Long id, HttpSession session) {
+        AuthUser user = id == null ? null : this.authUserService.findById(id);
+        boolean superAdmin = session.getAttribute("roleId").toString().equals("1");
+        if (user == null || !(superAdmin || currentUserId(session).equals(user.getCreatedBy()))) {
+            throw new AccessDeniedException("Not allowed to manage this user.");
+        }
+        return user;
+    }
+
+    /** Roles and login state are never taken from the request. */
+    @InitBinder("AuthUser")
+    public void protectFields(WebDataBinder binder) {
+        binder.setDisallowedFields("authRoles*", "failedAttempt*", "lastFailedAt", "createdBy", "createdDate");
+    }
 
     /** Roles the signed-in user may give on the user form: SUPERADMIN also gives ADMIN; everyone gives ADJT, BSM, CSM, COY_COMD, USER. */
     private List<AuthRole> roleList(HttpSession session) {

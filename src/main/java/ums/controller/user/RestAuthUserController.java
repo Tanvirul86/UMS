@@ -57,7 +57,7 @@ public class RestAuthUserController extends Collective {
      * looked up by (role, menu, action) instead of trusting the id sent by the page, and every match is updated.
      */
     @PreAuthorize("@userAuthorizationService.isAccess('access','VIEW')")
-    @GetMapping(value = "/access/{param}/save")
+    @PostMapping(value = "/access/{param}/save")
     public Response accessSave(@PathVariable String param) { // id = RoleID
         try {
             String[] arrOfStr = param.split(",");

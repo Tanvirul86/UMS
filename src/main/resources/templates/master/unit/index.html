@@ -41,7 +41,7 @@
 											<td class="ums-col-center" th:text="${Unit.getIsActive()==true?'Active':'Deactive'}"></td>
 											<td class="ums-col-center" th:if="${canEdit or canDelete}">
 												<a th:if="${canEdit}" th:href="@{'/unit/edit/'+${Unit.getId()}}" class="btn btnedit"><i class="far fa-edit"></i></a>
-												<a th:if="${canDelete}" th:href="@{'/unit/delete/'+${Unit.getId()}}" class="btn btndanger"><i class="fas fa-trash"></i></a>
+												<form th:if="${canDelete}" class="d-inline" th:action="@{/unit/delete/{id}(id=${Unit.id})}" method="post" onsubmit="return confirm('Delete this unit?');"><button type="submit" class="btn btndanger" title="Delete"><i class="fas fa-trash"></i></button></form>
 											</td>
 										</tr>
 

@@ -1,7 +1,6 @@
 package ums.config;
 
 import ums.model.auth.AuthUser;
-import ums.model.CustomTime;
 import ums.service.auth.AuthUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
@@ -18,11 +17,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.sql.Time;
-import java.sql.Timestamp;
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.time.LocalDateTime;
 import java.util.Locale;
 
 
@@ -82,37 +77,15 @@ public class AuthenticationFailureHandlerImpl extends SimpleUrlAuthenticationFai
             errorMessage = "Please Input Correct User Name & Password.";
 
         //region Lock Account
-        if(user!=null){
-            if(user.getFailedAttempt()>3){
-                Date date=new Date();
-                SimpleDateFormat timeFormat=new SimpleDateFormat("hh:mm:ss");
-//            System.out.println(CustomTime.difference(user.getFailedAttemptTime(), Time.valueOf(timeFormat.format(date))));
-                int time = Integer.parseInt(CustomTime.difference(user.getFailedAttemptTime(), Time.valueOf(timeFormat.format(date))).toString().split(":")[1]);
-                if (time>45){
-                    user.setFailedAttempt(0);
-                    user.setAccountLocked(false);
-
-                    Calendar now = Calendar.getInstance();
-                    now.set(Calendar.HOUR, 0);
-                    now.set(Calendar.MINUTE, 0);
-                    now.set(Calendar.SECOND, 0);
-                    now.set(Calendar.HOUR_OF_DAY, 0);
-                    user.setFailedAttemptTime(Time.valueOf(timeFormat.format(now.getTime())));
-                    this.authUserService.save(user);
-                }
-//                errorMessage = messageSource.getMessage("auth.badCredentials.label", null, locale);
-//                response.setStatus(400);
+        // 4 wrong passwords lock the account; AuthUserServiceImpl lifts the lock after 45 minutes.
+        // Attempts on an account that is already locked do not extend it.
+        if (user != null && exception instanceof BadCredentialsException && !user.getAccountLocked()) {
+            user.setFailedAttempt(user.getFailedAttempt() + 1);
+            user.setLastFailedAt(LocalDateTime.now());
+            if (user.getFailedAttempt() > 3) {
+                user.setAccountLocked(true);
             }
-            else if (user != null) {
-                Date date=new Date();
-                SimpleDateFormat timeFormat=new SimpleDateFormat("hh:mm:ss");
-                user.setFailedAttemptTime(Time.valueOf(timeFormat.format(date)));
-                user.setFailedAttempt(user.getFailedAttempt()+1);
-                if (user.getFailedAttempt()>3){
-                    user.setAccountLocked(true);
-                }
-                this.authUserService.save(user);
-            }
+            this.authUserService.save(user);
         }
 
         //endregion

@@ -27,6 +27,11 @@ public interface AuthUserRepository extends JpaRepository<AuthUser, Long> {
 
     AuthUser findByUsername(String username);
 
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("update AuthUser u set u.failedAttempt = 0 where u.id = :id and u.failedAttempt > 0")
+    int clearFailedAttempts(@Param("id") Long id);
+
     //For Not Availed
 //    AuthUser findByOwnOrganizationIdAndAppointmentId(Long OwnOrganizationId, Long AppointmentId);
 

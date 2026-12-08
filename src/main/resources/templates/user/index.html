@@ -43,7 +43,7 @@
                                             <td th:text="${AuthUser.getMobile()}"></td>
                                             <td class="ums-col-center" th:if="${canEdit or canDelete}">
                                                 <a th:if="${canEdit}" th:href="@{/profile/edit/} + ${AuthUser.getId()}" class="btn btnedit"><i class="fas fa-edit"></i></a>
-                                                <a th:if="${canDelete}" th:href="@{/profile/delete/} + ${AuthUser.getId()}" class="btn btndanger"><i class="fas fa-trash"></i></a>
+                                                <form th:if="${canDelete}" class="d-inline" th:action="@{/profile/delete/{id}(id=${AuthUser.id})}" method="post" onsubmit="return confirm('Delete this user?');"><button type="submit" class="btn btndanger" title="Delete"><i class="fas fa-trash"></i></button></form>
                                             </td>
                                         </tr>
                                     </div>
