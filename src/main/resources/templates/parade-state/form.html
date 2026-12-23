@@ -15,13 +15,27 @@
 		<div class="card card-primary">
 			<div class="card-header"><h3 class="card-title">দৈনিক মর্নিং প্যারেড বিবরণী — Update</h3></div>
 			<form th:action="@{/parade-state/edit}" method="post">
-				<div class="card-body">
+				<div class="card-body" style="position: relative">
 					<div class="form-inline mb-2">
 						<label class="mr-2" for="ps-date">Date<span class="required">*</span></label>
 						<input id="ps-date" type="date" name="date" class="form-control form-control-sm mr-3" required th:value="${day}"/>
 						<span class="text-muted small" th:if="${copiedFrom != null}"
 							  th:text="'Started from the parade state of ' + ${#temporals.format(copiedFrom, 'dd MMM yyyy')} + ' — change what is different today.'">Started from 05 Dec</span>
 						<span class="text-muted small ml-3" th:text="'Approved leave in Leave Management for this date: ' + ${approvedLeave}">Approved leave: 3</span>
+						<a class="btn btn-sm btn-outline-primary ml-3" th:href="@{/parade-state/edit(date=${day},fill=true)}"
+						   title="Duty rows from the Duty Allotment, leave rows from approved leave, প্যারেডে হাজির = the rest of the Manpower State">
+							<i class="fas fa-magic"></i> Fill from duty allotment &amp; leave</a>
+					</div>
+					<div th:if="${fill != null}" class="alert alert-info py-2 small">
+						<b>Filled automatically</b> —
+						<th:block th:if="${fillDuty}" th:text="${fill.allotted} + ' on duty from the '">5 on duty from the </th:block><a th:if="${fillDuty}" th:href="@{/duty-allot(date=${day})}">Duty Allotment</a><th:block th:if="${fillDuty}">, </th:block>
+						<th:block th:unless="${fillDuty}">no duty allotted for this date (duty rows kept as they were), </th:block>
+						<th:block th:text="${fill.onLeave} + ' on approved leave (বাৎসরিক / সাময়িক / চিত্ত বিনোদন / ডাক্তারি / অন্যান্য ছুটি)'">2 on leave</th:block>;
+						প্যারেডে হাজির = the Manpower State's members less every other row. Check মর্নিং সিক, কোর্স, হাসপাতাল … and save.
+						<div th:if="${!#lists.isEmpty(fill.unmapped)}" class="mt-1">
+							<b th:text="${#lists.size(fill.unmapped)} + ' members are not counted: their coy is not set in the Manpower State (or the coy has no such column):'">20 not counted:</b>
+							<span th:text="${#strings.listJoin(fill.unmapped, ', ')}">Capt X</span>
+						</div>
 					</div>
 					<div class="table-responsive ums-ps-wrap">
 					<table class="table table-sm table-bordered ums-no-pager ums-ps-table ums-ps-form" id="ps-grid">
@@ -58,6 +72,8 @@
 						</tbody>
 					</table>
 					</div>
+					<th:block th:replace="~{parade-state/names :: popup('ps-grid')}"></th:block>
+					<small class="text-muted" th:if="${!#maps.isEmpty(names)}">Click any cell to see who it is (duty from the Duty Allotment, leave from Leave Management, প্যারেডে হাজির from the Manpower State).</small>
 					<small class="text-muted">Empty = 0. মোট প্যারেডে হাজির, নিয়োগ জনবল, উপস্থিত জনবল, অনুপস্থিত জনবল, সর্বমোট জনবল and the মোট / সর্বমোট columns are worked out. "+ Add row" adds a row to that part; a new day starts with the rows of the last one.</small>
 				</div>
 				<div class="card-footer">

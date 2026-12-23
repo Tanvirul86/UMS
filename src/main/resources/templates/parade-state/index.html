@@ -20,7 +20,7 @@
 					<a href="#" class="close" data-dismiss="alert">&times;</a>
 					<strong th:text="${flash}">Saved</strong>
 				</div>
-				<div class="card-body">
+				<div class="card-body" style="position: relative">
 					<form class="form-inline mb-3" th:action="@{/parade-state}" method="get">
 						<label class="mr-2" for="ps-date">Date</label>
 						<input id="ps-date" type="date" name="date" class="form-control form-control-sm mr-2" th:value="${day}"/>
@@ -36,11 +36,13 @@
 					<div th:if="${report == null}" class="alert alert-warning py-2">
 						The parade state for this date has not been reported yet<th:block th:if="${canEdit}"> —
 						<a th:href="@{/parade-state/edit(date=${day})}">report it now</a></th:block>.
+						<th:block th:if="${preview}"><br/><small>Shown below until then: the duty rows from the Duty Allotment, the leave rows from
+							approved leave and প্যারেডে হাজির = the rest of the Manpower State. Morning sick, course, hospital … are added when it is reported.</small></th:block>
 					</div>
 
 					<th:block>
 					<div class="table-responsive ums-ps-wrap">
-					<table class="table table-sm table-bordered ums-no-pager ums-ps-table">
+					<table class="table table-sm table-bordered ums-no-pager ums-ps-table" id="ps-view">
 						<thead>
 						<tr>
 							<th rowspan="2" class="ums-ps-label">বিবরণ</th>
@@ -54,15 +56,19 @@
 						</tr>
 						</thead>
 						<tbody>
-						<tr th:each="g : ${grid.rows}" th:classappend="${g.row.input} ? '' : 'ums-ps-sum'">
+						<tr th:each="g : ${grid.rows}" th:classappend="${g.row.input} ? '' : 'ums-ps-sum'" th:attr="data-row=${g.row.key},data-section=${g.row.section},data-kind=${g.row.kind}">
 							<th class="ums-ps-label" th:text="${g.row.label}">প্যারেডে হাজির</th>
 							<td th:each="v, st : ${g.cells}"
 								th:classappend="${st.last} ? 'ums-ps-grand' : (${st.index >= #lists.size(columns)} ? 'ums-ps-total' : '')"
+								th:attr="data-col=${st.index lt #lists.size(columns)} ? ${columns[st.index].key} : null,data-rank=${!st.last and st.index ge #lists.size(columns)} ? ${totals[st.index - #lists.size(columns)][0]} : null"
 								th:text="${v == 0 and g.row.input} ? '' : ${v}">0</td>
 						</tr>
 						</tbody>
 					</table>
 					</div>
+					<p class="text-muted small mt-2 mb-0 ums-no-print" th:if="${!#maps.isEmpty(names)}">
+						Click any cell to see who it is (duty from the Duty Allotment, leave from Leave Management, প্যারেডে হাজির from the Manpower State).</p>
+					<th:block th:replace="~{parade-state/names :: popup('ps-view')}"></th:block>
 					<p class="text-muted small mt-2 mb-0" th:if="${report != null and report.updatedByName != null}"
 					   th:text="'Updated by ' + ${report.updatedByName} + ', ' + ${#temporals.format(report.updatedAt, 'dd MMM yyyy HH:mm')}">Updated by</p>
 					</th:block>

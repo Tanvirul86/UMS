@@ -23,7 +23,8 @@ public class ManpowerService {
 
     /** Coy key and label, in page order. */
     public static final List<String[]> COYS = List.of(
-            new String[]{"BHQ", "BHQ"}, new String[]{"HQ", "HQ Coy"}, new String[]{"OP", "OP Coy"}, new String[]{"RDO", "Radio Coy"});
+            new String[]{"BHQ", "BHQ"}, new String[]{"HQ", "HQ Coy"}, new String[]{"OP", "OP Coy"}, new String[]{"RDO", "Radio Coy"},
+            new String[]{"EME", "EME"});
     public static final String NO_COY = "NONE";
 
     /** Count columns of the state table: key and label (officers and JCOs together, ORs by rank, NCs). */

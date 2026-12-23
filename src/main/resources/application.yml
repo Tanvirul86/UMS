@@ -60,3 +60,10 @@ ums:
 
 
 
+  # The unit's master Google Sheet (shared as "anyone with the link can view"). Its rows set the members'
+  # coy, trade, rank and name every `interval`; new army nos are added (MasterSheetSyncService).
+  master-sheet:
+    enabled: true
+    id: 1Yk2V3jSugVTyHtEUGDflhgi3FN8UNS72XUSHBgBqwlo
+    tab: "JCO, ORS INFORMATION"
+    interval: PT10M

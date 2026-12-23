@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Who is in a clicked cell of the parade state. Every cell can be clicked: duty rows from the Duty Allotment, leave
+     rows from Leave Management, প্যারেডে হাজির = the rest of the Manpower State (DutyAllotService.paradeNames); the sum
+     rows and the মোট / সর্বমোট columns put those together. Rows typed by hand (course, hospital, ...) have no names.
+     Used by index.html (the state) and form.html (the update page). Needs the model's names ("row|col" -> names) and
+     colRanks (column key -> rank group); tableId = the table's id. Its rows have data-row, data-section and data-kind;
+     a cell has data-col (or an input / span with it), a total cell data-rank, the grand total the class ums-ps-grand. -->
+<th:block th:fragment="popup(tableId)">
+	<div id="ps-names" class="card shadow ums-no-print" hidden role="dialog" aria-labelledby="ps-names-title"
+		 style="position: absolute; z-index: 1050; width: 340px; margin: 0">
+		<div class="card-header py-2 d-flex align-items-center">
+			<strong id="ps-names-title" class="small mr-auto">ডিউটি</strong>
+			<span id="ps-names-count" class="badge badge-secondary ml-2"></span>
+			<button type="button" class="close ml-2" id="ps-names-close" aria-label="Close">&times;</button>
+		</div>
+		<div class="card-body py-2 small" style="max-height: 320px; overflow-y: auto">
+			<ol id="ps-names-list" class="pl-3 mb-0"></ol>
+			<p id="ps-names-note" class="text-muted mb-0 mt-1"></p>
+		</div>
+	</div>
+	<script th:inline="javascript">
+		(function () {
+			var names = /*[[${names}]]*/ {};
+			var colRanks = /*[[${colRanks}]]*/ {};
+			var table = document.getElementById(/*[[${tableId}]]*/ 'ps-view'), box = document.getElementById('ps-names');
+			if (!table || !box) return;
+			names = names || {};
+			var cols = Object.keys(colRanks || {}).map(function (k) { return { key: k, rank: colRanks[k] }; });
+			var title = document.getElementById('ps-names-title'), count = document.getElementById('ps-names-count'),
+				list = document.getElementById('ps-names-list'), note = document.getElementById('ps-names-note');
+			// the sum rows: which blocks of rows they add up (ParadeStateService.grid)
+			var SUMS = { total_parade: ['PARADE'], employed: ['DUTY'], present: ['PARADE', 'DUTY'], absent: ['ABSENT'],
+				grand: ['PARADE', 'DUTY', 'ABSENT'] };
+			function inputRows(sections) {
+				return [].filter.call(table.tBodies[0].rows, function (tr) {
+					return tr.getAttribute('data-kind') === 'INPUT' && sections.indexOf(tr.getAttribute('data-section')) >= 0;
+				}).map(function (tr) { return tr.getAttribute('data-row'); });
+			}
+			function attr(td, name) {
+				if (td.hasAttribute(name)) return td.getAttribute(name);
+				var el = td.querySelector('[' + name + ']');
+				return el ? el.getAttribute(name) : null;
+			}
+			function header(td) {
+				if (td.classList.contains('ums-ps-grand')) return 'সর্বমোট';
+				var heads = td.closest('table').tHead.rows, idx = td.cellIndex;
+				var rank = heads[1] && heads[1].cells[idx - 1] ? heads[1].cells[idx - 1].textContent.trim() : '';
+				var unit = '', pos = 1;
+				[].forEach.call(heads[0].cells, function (th, i) {
+					if (i === 0) return;
+					var span = th.colSpan || 1;
+					if (idx >= pos && idx < pos + span) unit = th.textContent.trim();
+					pos += span;
+				});
+				return (unit + ' ' + rank).trim();
+			}
+			function label(tr) {
+				var th = tr.querySelector('th'), input = th.querySelector('input');
+				return (input ? input.value : th.textContent).replace('+ Add row', '').trim() || 'Row';
+			}
+			function close() { box.hidden = true; }
+			function show(td) {
+				var tr = td.closest('tr'), row = tr && tr.getAttribute('data-row');
+				if (!row) { close(); return; }
+				var col = attr(td, 'data-col'), rank = attr(td, 'data-rank'), grand = td.classList.contains('ums-ps-grand');
+				if (!col && !rank && !grand) { close(); return; }
+				var rows = tr.getAttribute('data-kind') === 'SUM' ? inputRows(SUMS[row] || []) : [row], who = [];
+				rows.forEach(function (r) {
+					cols.forEach(function (c) {
+						if (grand || (col && c.key === col) || (rank && c.rank === rank)) {
+							(names[r + '|' + c.key] || []).forEach(function (n) { who.push(n); });
+						}
+					});
+				});
+				var input = td.querySelector('input[type=number]');
+				var shown = parseInt(input ? input.value : td.textContent, 10) || 0;
+				title.textContent = label(tr) + ' — ' + header(td);
+				count.textContent = shown;
+				list.innerHTML = '';
+				who.forEach(function (n) { var li = document.createElement('li'); li.textContent = n; list.appendChild(li); });
+				note.textContent = !shown && !who.length ? 'Nobody.'
+					: !who.length ? 'No names for this number: it was typed by hand. Names are kept for duty (Duty Allotment), leave (Leave Management) and প্যারেডে হাজির (the rest of the Manpower State).'
+					: who.length !== shown ? who.length + ' names, ' + shown + ' in the parade state: numbers typed by hand (course, hospital, …) have no names, so they are listed under প্যারেডে হাজির.'
+					: '';
+				box.hidden = false;
+				var r = td.getBoundingClientRect(), wrap = box.offsetParent.getBoundingClientRect();
+				var max = wrap.width - box.offsetWidth - 8;
+				box.style.left = Math.max(8, Math.min(r.left - wrap.left, max)) + 'px';
+				box.style.top = (r.bottom - wrap.top + 4) + 'px';
+			}
+			table.addEventListener('click', function (e) {
+				var td = e.target.closest('td');
+				if (!td) { close(); return; }
+				show(td);
+				e.stopPropagation();
+			});
+			table.addEventListener('focusin', function (e) { var td = e.target.closest('td'); if (td) show(td); });
+			[].forEach.call(table.tBodies[0].querySelectorAll('td'), function (td) { td.style.cursor = 'pointer'; });
+			document.getElementById('ps-names-close').addEventListener('click', close);
+			document.addEventListener('click', function (e) { if (!box.contains(e.target)) close(); });
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+		})();
+	</script>
+</th:block>
+</body>
+</html>

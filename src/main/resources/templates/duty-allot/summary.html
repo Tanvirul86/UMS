@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>30-Day Duty Summary</title>
+</head>
+<body>
+<!-- Every member's duties in the 30 days up to a date (DutyAllotController.summary). A column header sorts; a name opens the member page. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Duty Summary — last <span th:text="${window}">30</span> days
+						<small class="text-muted ml-2"
+							   th:text="${#temporals.format(from, 'dd MMM')} + ' – ' + ${#temporals.format(date, 'dd MMM yyyy')}">10 Nov – 09 Dec 2026</small>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-warning m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<div class="form-inline mb-3 ums-no-print">
+						<form class="form-inline mr-3" th:action="@{/duty-allot/summary}" method="get">
+							<label class="small mr-1" for="ds-date">Up to</label>
+							<input id="ds-date" type="date" name="date" class="form-control form-control-sm mr-1" th:value="${date}" onchange="this.form.submit()"/>
+							<a class="btn btn-sm btn-secondary" th:href="@{/duty-allot/summary}">Today</a>
+						</form>
+						<a class="btn btn-sm btn-outline-secondary mr-1" th:href="@{/duty-allot(date=${date})}"><i class="fas fa-arrow-left"></i> Duty Allotment</a>
+						<button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+					</div>
+
+					<div class="ums-no-print mb-2">
+						<input id="ds-q" type="search" class="form-control form-control-sm d-inline-block mr-2" style="width: 220px" placeholder="Search army no, name, trade" aria-label="Search"/>
+						<select id="ds-coy" class="form-control form-control-sm d-inline-block mr-2" style="width: 130px" aria-label="Coy">
+							<option value="">All coys</option>
+							<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[1]}">BHQ</option>
+						</select>
+						<select id="ds-rank" class="form-control form-control-sm d-inline-block mr-2" style="width: 110px" aria-label="Rank">
+							<option value="">All ranks</option>
+							<option th:each="r : ${ranks}" th:value="${r[0]}" th:text="${r[1]}">Snk</option>
+						</select>
+						<label class="mb-0 small"><input type="checkbox" id="ds-none" class="mr-1"/> Only members with no duty</label>
+						<span class="small text-muted ml-3" id="ds-count"></span>
+					</div>
+
+					<p class="small text-muted">
+						<b th:text="${#lists.size(rows)}">120</b> members, <b th:text="${totalDuties}">300</b> duties in these days,
+						<b th:text="${noDuty}">8</b> with no duty. <i>Per day</i> is points per day present (days on approved leave left out),
+						which is what the automatic allotment goes by: the lowest gets the next duty.
+					</p>
+
+					<div class="table-responsive">
+						<table class="table table-sm table-bordered table-hover ums-no-pager" id="ds-table">
+							<thead>
+							<tr>
+								<th style="width: 45px">Ser</th>
+								<th style="width: 110px" data-sort="text">Army No</th>
+								<th style="width: 70px" data-sort="num">Rank</th>
+								<th data-sort="text">Name</th>
+								<th style="width: 60px" data-sort="text">Coy</th>
+								<th style="width: 70px" data-sort="text">Trade</th>
+								<th style="width: 70px" data-sort="num" class="text-center">Duties</th>
+								<th style="width: 65px" data-sort="num" class="text-center">Points</th>
+								<th style="width: 70px" data-sort="num" class="text-center">Present</th>
+								<th style="width: 70px" data-sort="num" class="text-center">Per day</th>
+								<th>Duties done</th>
+								<th style="width: 170px" data-sort="text">Last duty</th>
+							</tr>
+							</thead>
+							<tbody>
+							<tr th:each="r : ${rows}"
+								th:attr="data-s=${r.member.search},data-coy=${r.member.coy},data-rank=${r.member.column},data-count=${r.stat.count}"
+								th:classappend="${r.stat.count == 0} ? 'table-warning'">
+								<td class="ds-ser"></td>
+								<td th:text="${r.member.armyNo}">1600000</td>
+								<td th:attr="data-v=${r.member.rankOrder}" th:text="${r.member.rank}">Snk</td>
+								<td><a th:href="@{/duty-allot/member/{id}(id=${r.member.userId},date=${date},back='summary')}" class="ds-name"
+									   th:attr="data-id=${r.member.userId},data-title=${r.member.rank} + ' ' + ${r.member.name} + ' (' + ${r.member.armyNo} + ')',data-sum=${r.stat.count} + ' duties, ' + ${r.stat.points} + ' points'"
+									   th:text="${r.member.name}" title="Day-wise duty">MD KARIM</a>
+									<span th:if="${r.onLeave}" class="badge badge-info ml-1">On leave</span>
+									<span th:if="${r.exempt}" class="badge badge-secondary ml-1">Exempt</span></td>
+								<td th:text="${r.member.coy != 'NONE'} ? ${r.member.coy} : '—'">OP</td>
+								<td th:text="${r.member.trade != null} ? ${r.member.trade} : '—'">OCC</td>
+								<td class="text-center font-weight-bold" th:text="${r.stat.count}">3</td>
+								<td class="text-center" th:text="${r.stat.points}">4</td>
+								<td class="text-center" th:attr="data-v=${r.present}"
+									th:text="${r.present < window} ? ${r.present} + ' / ' + ${window} : ${window}">30</td>
+								<td class="text-center" th:with="rate=${r.present > 0} ? ${1.0 * r.stat.points / r.present} : 0"
+									th:attr="data-v=${rate}" th:text="${#numbers.formatDecimal(rate, 1, 2)}">0.13</td>
+								<td class="small" th:text="${r.stat.count > 0} ? ${r.stat.duties} : '—'">পিকেট ডিউটি ×2</td>
+								<td th:attr="data-v=${r.stat.last != null} ? ${r.stat.last} : ''">
+									<th:block th:if="${r.stat.last != null}"><span th:text="${#temporals.format(r.stat.last, 'dd MMM')}">01 Dec</span> —
+										<span class="small" th:text="${r.stat.lastDuty}">পিকেট ডিউটি</span></th:block>
+									<th:block th:if="${r.stat.last == null}">—</th:block></td>
+							</tr>
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- one member's 30 days, day by day (filled by the script below) -->
+	<div class="modal fade" id="ds-modal" tabindex="-1" role="dialog" aria-labelledby="ds-modal-title" aria-hidden="true">
+		<div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title" id="ds-modal-title">Member</h5>
+					<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+				</div>
+				<div class="modal-body">
+					<p class="mb-2" id="ds-modal-sum"></p>
+					<table class="table table-sm table-bordered mb-0 ums-no-pager">
+						<thead><tr><th style="width: 45px">Ser</th><th style="width: 160px">Date</th><th>Duty</th><th style="width: 60px">Points</th><th style="width: 170px">Allotted by</th><th th:if="${canEdit}" style="width: 70px"></th></tr></thead>
+						<tbody id="ds-modal-days"></tbody>
+					</table>
+					<form id="ds-edit" th:if="${canEdit}" th:action="@{/duty-allot/member/0/day}" th:attr="data-base=@{/duty-allot/member/}" method="post" hidden>
+						<input type="hidden" name="day"/>
+						<input type="hidden" name="duty"/>
+						<input type="hidden" name="upTo" th:value="${date}"/>
+					</form>
+				</div>
+				<div class="modal-footer">
+					<a class="btn btn-outline-primary" id="ds-modal-link" href="#">Open member page</a>
+					<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script th:inline="javascript">
+		(function () {
+			var DAYS = /*[[${days}]]*/ {};
+			var UP_TO = /*[[${date.toString()}]]*/ '2026-12-10', WINDOW = /*[[${window}]]*/ 30;
+			var CAN_EDIT = /*[[${canEdit}]]*/ false, OPEN = /*[[${open}]]*/ null;
+			var DUTIES = /*[[${duties}]]*/ [];
+			var NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+			var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+			function iso(d) {
+				return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+			}
+			function cell(tr, text, cls) {
+				var td = tr.insertCell();
+				td.textContent = text;
+				if (cls) td.className = cls;
+				return td;
+			}
+			// one day of the list as a duty picker: Save sends it, Cancel shows the day again
+			function edit(tr, userId, key, current) {
+				var td = tr.cells[2];
+				var sel = document.createElement('select');
+				sel.className = 'form-control form-control-sm d-inline-block mr-1';
+				sel.style.width = '260px';
+				sel.setAttribute('aria-label', 'Duty');
+				var none = new Option('— No duty —', '');
+				sel.add(none);
+				DUTIES.forEach(function (d) { sel.add(new Option(d.label, d.key, false, d.key === current)); });
+				var save = document.createElement('button');
+				save.type = 'button';
+				save.className = 'btn btn-sm btn-success mr-1';
+				save.textContent = 'Save';
+				var cancel = document.createElement('button');
+				cancel.type = 'button';
+				cancel.className = 'btn btn-sm btn-outline-secondary';
+				cancel.textContent = 'Cancel';
+				var old = Array.prototype.slice.call(td.childNodes), oldEdit = tr.cells[5].innerHTML;
+				td.textContent = '';
+				td.appendChild(sel); td.appendChild(save); td.appendChild(cancel);
+				tr.cells[5].innerHTML = '';
+				sel.focus();
+				cancel.addEventListener('click', function () {
+					td.textContent = '';
+					old.forEach(function (n) { td.appendChild(n); });
+					tr.cells[5].innerHTML = oldEdit;
+				});
+				save.addEventListener('click', function () {
+					if (sel.value === (current || '')) { cancel.click(); return; }
+					if (!sel.value && !confirm('Remove the duty of ' + key + '? The member is not allotted again that day.')) return;
+					var f = document.getElementById('ds-edit');
+					f.action = f.getAttribute('data-base') + userId + '/day';
+					f.elements.day.value = key;
+					f.elements.duty.value = sel.value;
+					save.disabled = true;
+					f.submit();
+				});
+			}
+			function open(a) {
+				var byDate = {};
+				(DAYS[a.getAttribute('data-id')] || []).forEach(function (x) { (byDate[x.date] = byDate[x.date] || []).push(x); });
+				var body = document.getElementById('ds-modal-days');
+				body.innerHTML = '';
+				var p = UP_TO.split('-'), end = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+				for (var i = 0; i < WINDOW; i++) {
+					var d = new Date(end - i * 86400000), key = iso(d), list = byDate[key] || [];
+					var duties = list.filter(function (x) { return x.duty; }), leave = list.filter(function (x) { return x.leave; })[0];
+					var tr = body.insertRow();
+					if (duties.length) tr.className = 'table-success';
+					else if (leave) tr.className = 'table-info';
+					cell(tr, i + 1);
+					cell(tr, String(d.getUTCDate()).padStart(2, '0') + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + NAMES[d.getUTCDay()]);
+					if (duties.length) {
+						cell(tr, duties.map(function (x) { return x.duty; }).join(', ') + (leave ? ' (' + leave.leave + ')' : ''));
+						cell(tr, duties.reduce(function (s, x) { return s + x.points; }, 0), 'text-center');
+						cell(tr, duties.map(function (x) { return x.by || ''; }).join(', '));
+					} else {
+						cell(tr, leave ? 'On leave — ' + leave.leave : '—', leave ? '' : 'text-muted');
+						cell(tr, '', 'text-center');
+						cell(tr, '');
+					}
+					if (CAN_EDIT) {
+						var btn = document.createElement('button');
+						btn.type = 'button';
+						btn.className = 'btn btn-sm btn-outline-primary';
+						btn.title = duties.length ? 'Change or remove the duty' : 'Add a duty';
+						btn.innerHTML = duties.length ? '<i class="fas fa-edit"></i>' : '<i class="fas fa-plus"></i>';
+						btn.addEventListener('click', edit.bind(null, tr, a.getAttribute('data-id'), key, duties.length ? duties[0].key : null));
+						tr.insertCell().className = 'text-center';
+						tr.cells[5].appendChild(btn);
+					}
+				}
+				document.getElementById('ds-modal-title').textContent = a.getAttribute('data-title');
+				document.getElementById('ds-modal-sum').textContent = a.getAttribute('data-sum') + ' in the ' + WINDOW + ' days up to ' + UP_TO + '.';
+				document.getElementById('ds-modal-link').href = a.href;
+				$('#ds-modal').modal('show');
+			}
+			document.getElementById('ds-table').addEventListener('click', function (e) {
+				var a = e.target.closest('a.ds-name');
+				if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; // ctrl-click: member page in a new tab
+				e.preventDefault();
+				open(a);
+			});
+			// after a change: the same member's list again
+			if (OPEN != null) {
+				window.addEventListener('load', function () {
+					var a = document.querySelector('a.ds-name[data-id="' + OPEN + '"]');
+					if (a) open(a);
+				});
+			}
+		})();
+	</script>
+	<script>
+		(function () {
+			var table = document.getElementById('ds-table');
+			if (!table) return;
+			var body = table.tBodies[0];
+			var q = document.getElementById('ds-q'), coy = document.getElementById('ds-coy'),
+				rank = document.getElementById('ds-rank'), none = document.getElementById('ds-none'),
+				count = document.getElementById('ds-count');
+			function apply() {
+				var t = q.value.trim().toLowerCase(), n = 0;
+				[].forEach.call(body.rows, function (tr) {
+					var ok = (!t || tr.getAttribute('data-s').indexOf(t) >= 0)
+						&& (!coy.value || tr.getAttribute('data-coy') === coy.value)
+						&& (!rank.value || tr.getAttribute('data-rank') === rank.value)
+						&& (!none.checked || tr.getAttribute('data-count') === '0');
+					tr.hidden = !ok;
+					if (ok) tr.querySelector('.ds-ser').textContent = ++n;
+				});
+				count.textContent = n + ' shown';
+			}
+			// click a header to sort, again to reverse
+			[].forEach.call(table.tHead.rows[0].cells, function (th, col) {
+				var type = th.getAttribute('data-sort');
+				if (!type) return;
+				th.style.cursor = 'pointer';
+				th.title = 'Sort';
+				th.addEventListener('click', function () {
+					var dir = th.getAttribute('data-dir') === 'asc' ? -1 : 1;
+					[].forEach.call(table.tHead.rows[0].cells, function (h) { h.removeAttribute('data-dir'); });
+					th.setAttribute('data-dir', dir === 1 ? 'asc' : 'desc');
+					function key(tr) {
+						var td = tr.cells[col], v = td.hasAttribute('data-v') ? td.getAttribute('data-v') : td.textContent.trim();
+						return type === 'num' ? parseFloat(v) || 0 : v.toLowerCase();
+					}
+					var rows = [].slice.call(body.rows);
+					rows.sort(function (a, b) {
+						var x = key(a), y = key(b);
+						return (x < y ? -1 : x > y ? 1 : 0) * dir;
+					});
+					rows.forEach(function (tr) { body.appendChild(tr); });
+					apply();
+				});
+			});
+			[q, coy, rank].forEach(function (el) { el.addEventListener('input', apply); el.addEventListener('change', apply); });
+			none.addEventListener('change', apply);
+			apply();
+		})();
+	</script>
+</div>
+</body>
+</html>
