@@ -12,6 +12,53 @@
     <body>
         <div layout:fragment="content">
             <div class="col-md-12">
+                <!-- My Performance: own overall rating from Task Management assessments (own profile only;
+                     TaskPerformanceService.overall). The rating of a single task is never shown to the member. -->
+                <div class="card" th:if="${myPerformance != null}">
+                    <div class="card-header">
+                        <h3 class="card-title">My Performance <small class="text-muted ml-1">কাজের মূল্যায়ন</small></h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-12 col-md-4 mb-2">
+                                <div class="small text-muted">Overall rating</div>
+                                <th:block th:if="${myPerformance.avgRating != null}">
+                                    <div class="text-warning h4 mb-0" th:text="${#strings.repeat('★', myPerformance.stars) + #strings.repeat('☆', 5 - myPerformance.stars)}">★★★★☆</div>
+                                    <strong th:text="${#numbers.formatDecimal(myPerformance.avgRating, 1, 2)} + ' / 5'">4.25 / 5</strong>
+                                </th:block>
+                                <div class="text-muted" th:if="${myPerformance.avgRating == null}">Not rated yet</div>
+                            </div>
+                            <div class="col-4 col-md-2 mb-2"><div class="small text-muted">Tasks</div><strong class="h5" th:text="${myPerformance.given}">6</strong></div>
+                            <div class="col-4 col-md-2 mb-2"><div class="small text-muted">Done</div><strong class="h5" th:text="${myPerformance.done}">5</strong></div>
+                            <div class="col-4 col-md-2 mb-2"><div class="small text-muted">On time</div>
+                                <strong class="h5" th:text="${myPerformance.onTimePercent != null} ? ${myPerformance.onTimePercent} + '%' : '—'">80%</strong></div>
+                            <div class="col-12 col-md-2 mb-2"><div class="small text-muted">Assessed</div><strong class="h5" th:text="${myPerformance.assessed}">4</strong></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Courses: own course results, entered by the Trg Clk (CourseResultService); they count in the overall rating -->
+                <div class="card" th:if="${myCourses != null and !#lists.isEmpty(myCourses)}">
+                    <div class="card-header">
+                        <h3 class="card-title">My Courses <small class="text-muted ml-1">কোর্সের ফলাফল</small></h3>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm table-striped ums-no-pager mb-0">
+                            <thead>
+                            <tr><th>Course</th><th>Institution</th><th>Ended</th><th>Result</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${myCourses}">
+                                <td th:text="${c.courseName}">Basic Signal Course</td>
+                                <td class="small" th:text="${c.institution != null} ? ${c.institution} : '—'">STC&amp;S</td>
+                                <td class="text-nowrap" th:text="${#temporals.format(c.completedOn, 'dd MMM yyyy')}">01 Dec 2026</td>
+                                <td><span class="badge" th:classappend="${c.points == 5} ? 'badge-success' : 'badge-light border'" th:text="${c.result.label}">A</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- My Tasks: tasks given to this member (own profile only; UnitTaskService.assignedTo) -->
                 <div class="card" th:if="${myTasks != null}">
                     <div class="card-header">

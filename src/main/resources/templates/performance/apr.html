@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Performance · APR</title>
+</head>
+<body>
+<!-- Performance > APR (PerformanceController.apr, AprService): every member's APR grade year by year, from the master
+     sheet. Filters work on the page: group, rank, coy, year + grade, search. The grade counts follow the filters. -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<th:block th:replace="~{performance/tabs :: tabs('apr')}"></th:block>
+		<div class="card">
+			<div class="card-header">
+				<h3 class="card-title">APR <small class="text-muted ml-1">বার্ষিক কার্যক্রম প্রতিবেদন</small>
+					<small class="text-muted ml-2"><b id="apr-count" th:text="${#lists.size(table.rows)}">399</b> shown</small></h3>
+			</div>
+			<div class="card-body">
+				<p class="text-muted" th:if="${#lists.isEmpty(table.years)}">No APR yet. Import the master sheet on Manpower State (Master sheet button).</p>
+
+				<div class="apr-filters ums-no-print" th:unless="${#lists.isEmpty(table.years)}">
+					<div class="btn-group btn-group-sm flex-wrap mr-2 mb-2" role="group" aria-label="Group" id="apr-groups">
+						<button type="button" class="btn btn-success" data-g="">All</button>
+						<button type="button" class="btn btn-outline-secondary" th:each="g : ${ {'Offr','JCO','NCO','Snk','NC'} }" th:attr="data-g=${g}" th:text="${g}">JCO</button>
+					</div>
+					<select id="apr-rank" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 120px" aria-label="Rank">
+						<option value="">Any rank</option>
+						<option th:each="r : ${table.ranks}" th:value="${r}" th:text="${r}">Sgt</option>
+					</select>
+					<select id="apr-coy" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 120px" aria-label="Coy">
+						<option value="">All coys</option>
+						<option th:each="c : ${ {'BHQ','HQ','OP','RDO'} }" th:value="${c}" th:text="${c}">BHQ</option>
+					</select>
+					<select id="apr-year" class="form-control form-control-sm d-inline-block mr-1 mb-2" style="width: 100px" aria-label="Year">
+						<option th:each="y : ${table.years}" th:value="${y}" th:text="${y}">2026</option>
+					</select>
+					<select id="apr-grade" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 160px" aria-label="Grade">
+						<option value="">Any grade</option>
+						<option th:each="g : ${grades}" th:value="${g}" th:text="${g}">OUTSTANDING</option>
+						<option value="-">Not given</option>
+					</select>
+					<input id="apr-q" type="search" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 210px" placeholder="Search name, army no" aria-label="Search"/>
+					<button type="button" class="btn btn-sm btn-outline-dark mb-2" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+				</div>
+
+				<!-- grade counts of the chosen year, for the members shown -->
+				<div class="apr-sum mb-3" id="apr-sum" th:unless="${#lists.isEmpty(table.years)}"></div>
+
+				<div class="table-responsive" th:unless="${#lists.isEmpty(table.years)}">
+				<table class="table table-sm table-striped table-bordered ums-no-pager">
+					<thead>
+					<tr><th style="width: 50px">Ser</th><th>Army / BA No</th><th>Rank</th><th>Name</th><th>Coy</th>
+						<th th:each="y : ${table.years}" class="ums-col-center" th:text="'APR ' + ${y}">APR 2026</th></tr>
+					</thead>
+					<tbody id="apr-body">
+					<tr th:each="r : ${table.rows}" th:attr="data-g=${r.group},data-rank=${r.rank},data-coy=${r.coy},data-s=${r.search}">
+						<td class="apr-ser"></td>
+						<td th:text="${r.armyNo}">1600000</td>
+						<td th:text="${r.rank}">Sgt</td>
+						<td th:text="${r.name}">MD RAHIM</td>
+						<td th:text="${r.coy}">OP</td>
+						<td th:each="y : ${table.years}" class="ums-col-center" th:with="g=${r.grades[y]}" th:attr="data-y=${y},data-v=${g != null ? g : '-'}">
+							<span th:if="${g != null}" class="badge apr-badge" th:classappend="'apr-' + ${#strings.replace(#strings.toLowerCase(g), ' ', '-')}" th:text="${g}">HIGH AVERAGE</span>
+							<span th:if="${g == null}" class="text-muted">—</span>
+						</td>
+					</tr>
+					</tbody>
+				</table>
+				</div>
+			</div>
+		</div>
+	</div>
+	<style>
+		.apr-badge { font-size: 12px; font-weight: 600; background: #eef0f2; color: #495057; }
+		.apr-outstanding { background: #1e7e34; color: #fff; }
+		.apr-high-average { background: #cfe9d6; color: #145523; }
+		.apr-above-average { background: #e3f0fb; color: #0b4f8a; }
+		.apr-average { background: #fff3cd; color: #856404; }
+		.apr-below-average { background: #f8d7da; color: #842029; }
+		.apr-sum .apr-badge { margin: 0 6px 6px 0; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+		.apr-sum .apr-badge.is-on { box-shadow: 0 0 0 2px #343a40; }
+	</style>
+	<script>
+		(function () {
+			var body = document.getElementById('apr-body');
+			if (!body) return;
+			var group = '', groupBtns = document.querySelectorAll('#apr-groups [data-g]');
+			var rankSel = document.getElementById('apr-rank'), coySel = document.getElementById('apr-coy'),
+				yearSel = document.getElementById('apr-year'), gradeSel = document.getElementById('apr-grade'),
+				q = document.getElementById('apr-q'), sum = document.getElementById('apr-sum');
+			function cls(v) { return 'apr-' + v.toLowerCase().replace(/ /g, '-'); }
+			function apply() {
+				var rank = rankSel.value, coy = coySel.value, year = yearSel.value, grade = gradeSel.value,
+					text = q.value.trim().toLowerCase(), n = 0, counts = {};
+				body.querySelectorAll('tr').forEach(function (tr) {
+					var ok = (!group || tr.getAttribute('data-g') === group) && (!rank || tr.getAttribute('data-rank') === rank)
+						&& (!coy || tr.getAttribute('data-coy') === coy) && (!text || tr.getAttribute('data-s').indexOf(text) >= 0);
+					var cell = tr.querySelector('[data-y="' + year + '"]'), v = cell ? cell.getAttribute('data-v') : '-';
+					if (ok) counts[v] = (counts[v] || 0) + 1;  // counts before the grade filter, so each count can be clicked
+					if (ok && grade) ok = v === grade;
+					tr.hidden = !ok;
+					if (ok) tr.querySelector('.apr-ser').textContent = ++n;
+				});
+				document.getElementById('apr-count').textContent = n;
+				sum.innerHTML = '';
+				Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).forEach(function (v) {
+					var b = document.createElement('span');
+					b.className = 'badge apr-badge ' + cls(v) + (v === grade ? ' is-on' : '');
+					b.textContent = (v === '-' ? 'Not given' : v) + ': ' + counts[v];
+					b.title = 'Show only these (' + year + ')';
+					b.addEventListener('click', function () {
+						if (!Array.prototype.some.call(gradeSel.options, function (o) { return o.value === v; })) {
+							var o = document.createElement('option');
+							o.value = v; o.textContent = v;
+							gradeSel.appendChild(o);
+						}
+						gradeSel.value = grade === v ? '' : v;
+						apply();
+					});
+					sum.appendChild(b);
+				});
+			}
+			groupBtns.forEach(function (b) {
+				b.addEventListener('click', function () {
+					group = b.getAttribute('data-g');
+					groupBtns.forEach(function (x) { x.className = 'btn ' + (x === b ? 'btn-success' : 'btn-outline-secondary'); });
+					rankSel.value = '';
+					apply();
+				});
+			});
+			[rankSel, coySel, yearSel, gradeSel].forEach(function (s) { s.addEventListener('change', apply); });
+			q.addEventListener('input', apply);
+			apply();
+		})();
+	</script>
+</div>
+</body>
+</html>

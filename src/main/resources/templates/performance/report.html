@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Performance Report</title>
+</head>
+<body>
+<!-- Performance > Performance Report (PerformanceController.report, officer level only): the top 10 JCOs / NCOs / Snks / NCs
+     by overall rating (tasks and courses), with profile photos. Filters: group, rank, period. -->
+<div layout:fragment="content">
+	<div class="col-md-12">
+		<th:block th:replace="~{performance/tabs :: tabs('report')}"></th:block>
+		<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success' : 'alert alert-danger'">
+			<a href="#" class="close" data-dismiss="alert">&times;</a>
+			<strong th:text="${flash}">Message</strong>
+		</div>
+
+		<div class="card">
+			<div class="card-header">
+				<h3 class="card-title mb-0">Top 10 Performers <small class="text-muted ml-1">Overall rating · tasks and courses</small></h3>
+			</div>
+			<div class="card-body">
+				<div class="mb-2">
+					<a class="btn btn-sm mr-1 mb-1" th:classappend="${group == null} ? 'btn-success' : 'btn-outline-secondary'"
+					   th:href="@{/performance(from=${from},to=${to})}">All</a>
+					<a th:each="g : ${groups}" class="btn btn-sm mr-1 mb-1" th:classappend="${group == g.name()} ? 'btn-success' : 'btn-outline-secondary'"
+					   th:href="@{/performance(group=${g.name()},from=${from},to=${to})}" th:text="${g.label}">JCO</a>
+				</div>
+				<form th:action="@{/performance}" method="get" class="form-inline mb-3">
+					<input type="hidden" name="group" th:value="${group}"/>
+					<label class="small text-muted mr-1" for="pr-rank">Rank</label>
+					<select id="pr-rank" name="rank" class="form-control form-control-sm mr-3" onchange="this.form.submit()">
+						<option value="">All ranks</option>
+						<option th:each="rk : ${ranks}" th:value="${rk.id}" th:selected="${rank == rk.id}"
+								th:text="${rk.shortName != null} ? ${rk.shortName} : ${rk.enName}">Sgt</option>
+					</select>
+					<label class="small text-muted mr-1" for="pr-from">From</label>
+					<input id="pr-from" type="date" name="from" class="form-control form-control-sm mr-1" th:value="${from}"/>
+					<label class="small text-muted mr-1" for="pr-to">to</label>
+					<input id="pr-to" type="date" name="to" class="form-control form-control-sm mr-2" th:value="${to}"/>
+					<button type="submit" class="btn btn-sm btn-primary mr-1">Show</button>
+					<a class="btn btn-sm btn-outline-secondary" th:href="@{/performance}">Clear</a>
+				</form>
+
+				<div class="ums-rank-inline">
+					<p class="ums-rank-empty" th:if="${#lists.isEmpty(top)}" th:text="'No one has ' + ${minForTop} + ' assessments yet.'">No one has 3 assessments yet.</p>
+					<th:block th:replace="~{performance/ranking :: list(${top}, 0, 'ALL')}"></th:block>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>

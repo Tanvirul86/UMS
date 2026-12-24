@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Ranking cards in the style of a cricket top-5 table (TaskPerformanceService.Row lists, best first): #1 large with the
+     profile photo (MemberPhotoController), then one row each. Names open the member's record for the officer level only.
+     list(rows, limit, source): rows after 'limit' are hidden until "View more" (limit 0 = show all).
+     popup(id, title, sub, rows, source): the list in a pop-up with the top 5 and "View more".
+     script: opens and closes the pop-ups; include once per page. -->
+
+<th:block th:fragment="list(rows, limit, source)">
+	<th:block th:with="canOpen=${@unitTaskService.isCurrentUserOfficerLevel()}">
+	<th:block th:each="r, st : ${rows}">
+		<div class="ums-rank-hero" th:if="${st.first}">
+			<span class="ums-rank-photo is-lg">
+				<span th:text="${#strings.substring(r.name, 0, 1)}">M</span>
+				<img th:src="@{/member-photo/{id}(id=${r.userId})}" alt="" loading="lazy" onerror="this.remove()"/>
+			</span>
+			<div class="ums-rank-hero-body">
+				<span class="ums-rank-no">1</span>
+				<a class="ums-rank-name d-block" th:if="${canOpen}" th:href="@{/performance/member/{id}(id=${r.userId},source=${source})}" th:text="${r.name}">Md Rahim</a>
+				<div class="ums-rank-name" th:unless="${canOpen}" th:text="${r.name}">Md Rahim</div>
+				<div class="ums-rank-meta" th:text="${(r.rank != null ? r.rank + ' · ' : '') + r.username + ' · ' + r.assessed + (source == 'COURSE' ? ' courses' : (source == 'TASK' ? ' rated tasks' : ' assessed'))}">Sgt · 1625999 · 4 assessed</div>
+			</div>
+			<div class="ums-rank-score is-lg">
+				<b th:text="${#numbers.formatDecimal(r.avgRating, 1, 2)}">4.75</b>
+				<span th:text="${#strings.repeat('★', r.stars) + #strings.repeat('☆', 5 - r.stars)}">★★★★★</span>
+			</div>
+		</div>
+		<div class="ums-rank-row" th:unless="${st.first}" th:classappend="${limit > 0 and st.count > limit} ? 'ums-rank-more'" th:hidden="${limit > 0 and st.count > limit}">
+			<span class="ums-rank-pos" th:text="${st.count}">2</span>
+			<span class="ums-rank-photo">
+				<span th:text="${#strings.substring(r.name, 0, 1)}">M</span>
+				<img th:src="@{/member-photo/{id}(id=${r.userId})}" th:attr="loading=${limit > 0 and st.count > limit} ? 'lazy' : 'eager'" alt="" onerror="this.remove()"/>
+			</span>
+			<div class="ums-rank-row-body">
+				<a class="ums-rank-name d-block" th:if="${canOpen}" th:href="@{/performance/member/{id}(id=${r.userId},source=${source})}" th:text="${r.name}">Md Karim</a>
+				<div class="ums-rank-name" th:unless="${canOpen}" th:text="${r.name}">Md Karim</div>
+				<div class="ums-rank-meta" th:text="${(r.rank != null ? r.rank + ' · ' : '') + r.username + ' · ' + r.assessed + (source == 'COURSE' ? ' courses' : (source == 'TASK' ? ' rated tasks' : ' assessed'))}">Cpl · 1626000 · 3 assessed</div>
+			</div>
+			<div class="ums-rank-score">
+				<b th:text="${#numbers.formatDecimal(r.avgRating, 1, 2)}">4.50</b>
+				<span th:text="${#strings.repeat('★', r.stars) + #strings.repeat('☆', 5 - r.stars)}">★★★★☆</span>
+			</div>
+		</div>
+	</th:block>
+	</th:block>
+</th:block>
+
+<th:block th:fragment="popup(id, title, sub, rows, source)">
+	<div class="ums-rank-ov" th:id="${id}" hidden role="dialog" aria-modal="true">
+		<div class="ums-rank-dlg">
+			<div class="ums-rank-head">
+				<div><h3 th:text="${title}">Top 5</h3><small th:text="${sub}">Rating</small></div>
+				<button type="button" class="ums-rank-x" data-close aria-label="Close">&times;</button>
+			</div>
+			<p class="ums-rank-empty" th:if="${#lists.isEmpty(rows)}">No one is ranked yet.</p>
+			<th:block th:replace="~{performance/ranking :: list(${rows}, 5, ${source})}"></th:block>
+			<div class="ums-rank-foot" th:if="${#lists.size(rows) > 5}">
+				<button type="button" class="btn btn-sm btn-outline-success ums-rank-morebtn"
+						th:text="'View more (' + ${#lists.size(rows) - 5} + ')'">View more (12)</button>
+			</div>
+		</div>
+	</div>
+</th:block>
+
+<th:block th:fragment="script">
+	<script>
+		(function () {
+			// ranking pop-ups: open from [data-ov] buttons; close on ×, Esc or a click outside; "View more" shows the rest
+			var open = null;
+			function close() {
+				if (!open) return;
+				open.hidden = true;
+				open = null;
+				document.body.classList.remove('ums-rank-open');
+			}
+			document.querySelectorAll('[data-ov]').forEach(function (b) {
+				var ov = document.getElementById(b.getAttribute('data-ov'));
+				if (!ov) return;
+				if (ov.parentNode !== document.body) document.body.appendChild(ov); // above everything on the page
+				b.addEventListener('click', function () {
+					close();
+					ov.hidden = false;
+					open = ov;
+					document.body.classList.add('ums-rank-open');
+					ov.querySelector('[data-close]').focus();
+				});
+			});
+			document.querySelectorAll('.ums-rank-ov').forEach(function (ov) {
+				ov.querySelector('[data-close]').addEventListener('click', close);
+				ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+			});
+			document.querySelectorAll('.ums-rank-morebtn').forEach(function (b) {
+				b.addEventListener('click', function () {
+					var dlg = b.closest('.ums-rank-dlg');
+					dlg.querySelectorAll('.ums-rank-more').forEach(function (r) { r.hidden = false; });
+					b.parentNode.hidden = true;
+				});
+			});
+			document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+		})();
+	</script>
+</th:block>
+</body>
+</html>

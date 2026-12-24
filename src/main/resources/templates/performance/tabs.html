@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Performance module tabs (PerformanceController): Performance Report (officer level only), Course Results, APR. -->
+<th:block th:fragment="tabs(active)">
+	<h3 class="custom-title mb-1">Performance <small class="text-muted ml-1">পারফরম্যান্স</small></h3>
+	<ul class="nav nav-tabs mb-3">
+		<li class="nav-item" th:if="${@unitTaskService.isCurrentUserOfficerLevel()}"><a class="nav-link" th:classappend="${active == 'report'} ? 'active'" th:href="@{/performance}">Performance Report</a></li>
+		<li class="nav-item"><a class="nav-link" th:classappend="${active == 'courses'} ? 'active'" th:href="@{/performance/courses}">Course Results</a></li>
+		<li class="nav-item"><a class="nav-link" th:classappend="${active == 'apr'} ? 'active'" th:href="@{/performance/apr}">APR</a></li>
+	</ul>
+</th:block>
+</body>
+</html>
