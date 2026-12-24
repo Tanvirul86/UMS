@@ -4,7 +4,8 @@
 	<title>Task Management</title>
 </head>
 <body>
-<!-- Task Management (UnitTaskController). Tabs: mine (assigned to me), given (by me, task ADD), all (task EDIT); cat filters Officer / JCO / OR / NC. -->
+<!-- Task Management (UnitTaskController). Tabs: mine (assigned to me), given (by me, officer level), all (task EDIT); cat filters JCO / OR / NC.
+     Ratings show only on the given / all tabs (showRating), never on My Tasks; Performance opens the report (officer level). -->
 <div class="right_col" role="main" layout:fragment="content">
 	<section class="content">
 		<div class="container-fluid">
@@ -13,7 +14,12 @@
 					<h3 class="custom-title">Task Management
 						<small class="text-muted ml-2">কাজ ব্যবস্থাপনা</small>
 						<a th:if="${canGive}" th:href="@{/task/new}" class="btn btnadd" title="Give a task"><i class="far fa-plus-square"></i></a>
+						<button type="button" th:if="${canGive}" class="btn btn-sm btn-warning ums-rank-btn float-right" data-ov="ov-task-top"><i class="fas fa-trophy"></i> Top 5 · Tasks</button>
 					</h3>
+					<th:block th:if="${canGive}">
+						<th:block th:replace="~{performance/ranking :: popup('ov-task-top', 'Top 5 · Tasks', 'Task rating · at least ' + ${minForTop} + ' rated tasks', ${taskRanking}, 'TASK')}"></th:block>
+						<th:block th:replace="~{performance/ranking :: script}"></th:block>
+					</th:block>
 				</div>
 				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
 					<a href="#" class="close" data-dismiss="alert">&times;</a>
@@ -25,6 +31,7 @@
 							My Tasks <span class="badge badge-warning" th:if="${activeMine > 0}" th:text="${activeMine}">2</span></a></li>
 						<li class="nav-item" th:if="${canGive}"><a class="nav-link" th:classappend="${tab == 'given'} ? 'active'" th:href="@{/task(tab='given')}">Given by Me</a></li>
 						<li class="nav-item" th:if="${canSeeAll}"><a class="nav-link" th:classappend="${tab == 'all'} ? 'active'" th:href="@{/task(tab='all')}">All Tasks</a></li>
+						<li class="nav-item" th:if="${canGive}"><a class="nav-link" th:href="@{/task/performance}">Task Report</a></li>
 					</ul>
 					<div class="mb-2" th:if="${tab != 'mine'}">
 						<span class="small text-muted mr-1">Show:</span>
@@ -44,6 +51,7 @@
 							<th style="min-width: 110px">Progress</th>
 							<th>Due</th>
 							<th class="ums-col-center">Status</th>
+							<th class="ums-col-center" th:if="${showRating}">Rating</th>
 							<th class="ums-col-center">Action</th>
 						</tr>
 						</thead>
@@ -66,7 +74,8 @@
 								<span th:case="*" class="badge badge-secondary">Low</span>
 							</td>
 							<td>
-								<div class="progress" style="height: 14px" th:title="${t.progressValue} + '%'">
+								<div th:if="${t.stepped}" th:insert="~{task/tracker :: tracker(${t})}"></div>
+								<div class="progress" style="height: 14px" th:unless="${t.stepped}" th:title="${t.progressValue} + '%'">
 									<div class="progress-bar" th:classappend="${t.status.name() == 'DONE'} ? 'bg-success'" role="progressbar"
 										 th:style="'width:' + ${t.progressValue} + '%'" th:text="${t.progressValue} + '%'">40%</div>
 								</div>
@@ -80,6 +89,13 @@
 								<span th:case="'IN_PROGRESS'" class="badge badge-primary">In Progress</span>
 								<span th:case="'DONE'" class="badge badge-success">Done</span>
 								<span th:case="*" class="badge badge-secondary">Cancelled</span>
+							</td>
+							<td class="ums-col-center text-nowrap" th:if="${showRating}">
+								<span th:if="${t.rating != null}" class="text-warning" th:title="${t.rating} + ' / 5'"
+									  th:text="${#strings.repeat('★', t.rating) + #strings.repeat('☆', 5 - t.rating)}">★★★★☆</span>
+								<a th:if="${t.rating == null and t.status.name() == 'DONE' and t.createdBy == me}" class="btn btn-sm btn-warning"
+								   th:href="@{/task/{id}(id=${t.id})} + '#rate'">Rate</a>
+								<span th:if="${t.rating == null and !(t.status.name() == 'DONE' and t.createdBy == me)}" class="text-muted">—</span>
 							</td>
 							<td class="ums-col-center text-nowrap">
 								<th:block th:if="${t.assignedTo == me and t.active}">
@@ -97,7 +113,7 @@
 							</td>
 						</tr>
 						<tr th:if="${#lists.isEmpty(rows)}">
-							<td colspan="8" class="text-muted" th:text="${tab == 'mine'} ? 'No tasks for you.' : 'No tasks.'">No tasks.</td>
+							<td th:colspan="${showRating} ? 9 : 8" class="text-muted" th:text="${tab == 'mine'} ? 'No tasks for you.' : 'No tasks.'">No tasks.</td>
 						</tr>
 						</tbody>
 					</table>

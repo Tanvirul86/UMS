@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
 public class UnitTaskUpdate {
 
     public enum Kind {
-        GIVEN("Given"), STARTED("Started"), UPDATE("Progress update"), EDITED("Edited"), DONE("Done"), CANCELLED("Cancelled");
+        GIVEN("Given"), STARTED("Started"), UPDATE("Progress update"), EDITED("Edited"), DONE("Done"), CANCELLED("Cancelled"),
+        EXTENDED("Deadline extended"), OVERDUE("Overdue");
 
         private final String label;
 

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Small progress tracker of a long task (UnitTask.isStepped, due 3 days or more after it was given): four steps
+     25 / 50 / 75 / 100, done ones green with a tick, the next one marked; red when the task is overdue. -->
+<th:block th:fragment="tracker(t)">
+	<ol class="tk-track" th:classappend="${t.overdue} ? 'is-late'" th:title="${t.progressValue} + '% done'">
+		<li th:each="sp, st : ${ {25,50,75,100} }"
+			th:classappend="${t.progressValue >= sp} ? 'is-done' : (${t.active and (st.first ? t.progressValue < 25 : t.progressValue >= sp - 25)} ? 'is-next')">
+			<span class="tk-dot" th:text="${t.progressValue >= sp} ? '✓' : ''"></span>
+			<small th:text="${sp} + '%'">25%</small>
+		</li>
+	</ol>
+</th:block>
+</body>
+</html>

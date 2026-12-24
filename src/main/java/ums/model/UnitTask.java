@@ -97,12 +97,49 @@ public class UnitTask {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    /**
+     * The giver's rating of a done task, 1 (poor) to 5 (excellent), with a remark. Seen only by the giver and by
+     * officers / Adjt / Admin / SuperAdmin (performance report); never shown to the assignee.
+     */
+    @Column(name = "rating")
+    private Integer rating;
+
+    @Column(name = "rating_remark", length = 500)
+    private String ratingRemark;
+
+    @Column(name = "rated_at")
+    private LocalDateTime ratedAt;
+
+    /** The day the overdue alert went out (UnitTaskService.alertOverdue); cleared when the deadline is extended. */
+    @Column(name = "overdue_alerted_on")
+    private LocalDate overdueAlertedOn;
+
+    public LocalDate getOverdueAlertedOn() { return overdueAlertedOn; }
+    public void setOverdueAlertedOn(LocalDate overdueAlertedOn) { this.overdueAlertedOn = overdueAlertedOn; }
+
     public boolean isOverdue() {
         return dueDate != null && (status == Status.OPEN || status == Status.IN_PROGRESS) && dueDate.isBefore(LocalDate.now());
     }
 
     public boolean isActive() {
         return status == Status.OPEN || status == Status.IN_PROGRESS;
+    }
+
+    /** Progress steps of a long task (see isStepped); 100% is the completion report. */
+    public static final java.util.List<Integer> STEPS = java.util.List.of(25, 50, 75);
+    /** A task due more than this many days after it is given is reported in steps. */
+    public static final int STEP_DAYS = 3;
+
+    /** Long task: due STEP_DAYS days or more after it was given; the assignee reports 25%, 50%, 75%, then the completion report. */
+    public boolean isStepped() {
+        return dueDate != null && createdAt != null
+                && java.time.temporal.ChronoUnit.DAYS.between(createdAt.toLocalDate(), dueDate) >= STEP_DAYS;
+    }
+
+    /** Steps the assignee can still report (above the present progress). */
+    public java.util.List<Integer> getNextSteps() {
+        int p = getProgressValue();
+        return STEPS.stream().filter(s -> s > p).toList();
     }
 
     public int getProgressValue() {
@@ -145,4 +182,19 @@ public class UnitTask {
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
     public LocalDateTime getCompletedAt() { return completedAt; }
     public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+
+    public Integer getRating() { return rating; }
+    public void setRating(Integer rating) { this.rating = rating; }
+
+    public String getRatingRemark() { return ratingRemark; }
+    public void setRatingRemark(String ratingRemark) { this.ratingRemark = ratingRemark; }
+
+    public LocalDateTime getRatedAt() { return ratedAt; }
+    public void setRatedAt(LocalDateTime ratedAt) { this.ratedAt = ratedAt; }
+
+    /** Done by the due date (a done task with no due date counts as on time). Null while the task is not done. */
+    public Boolean getOnTime() {
+        if (status != Status.DONE || completedAt == null) return null;
+        return dueDate == null || !completedAt.toLocalDate().isAfter(dueDate);
+    }
 }

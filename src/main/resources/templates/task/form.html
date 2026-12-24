@@ -4,7 +4,9 @@
 	<title>Give a Task</title>
 </head>
 <body>
-<!-- Give a task to one or more officers / JCOs / ORs (UnitTaskController.create): one task per member -->
+<!-- Give a task to one or more JCOs / NCOs / Snks / NCs (UnitTaskController.create): one task per member.
+     Assignee picker: group filter and sort buttons, type-ahead list under the box with each member's ongoing tasks and
+     overall rating, chosen members as chips (hidden "assignees"). -->
 <div layout:fragment="content">
 	<div class="col-md-12">
 		<div th:if="${error != null}" class="alert alert-danger">
@@ -24,19 +26,38 @@
 						<textarea id="tk-details" name="details" rows="3" maxlength="1000" class="form-control" th:text="${details}"></textarea>
 					</div>
 					<div class="form-group">
-						<label for="tk-assignees">Assign to<span class="required">*</span></label>
-						<select id="tk-assignees" name="assignees" class="form-control" multiple required style="width: 100%">
-							<optgroup th:each="c : ${categories}" th:label="${c.label}">
-								<option th:each="m : ${members}" th:if="${m.category == c}" th:value="${m.username}" th:text="${m.label}"
-										th:selected="${#lists.contains(chosen, m.username)}">Capt Rahman (BA-1234)</option>
-							</optgroup>
-						</select>
-						<small class="text-muted">Search by name, rank or army / BA no. Pick one or more: each member gets their own copy to update and finish.</small>
+						<label for="tk-search">Assign to<span class="required">*</span></label>
+						<!-- every member that can get a task; read by the script below -->
+						<div id="tk-members" hidden>
+							<span th:each="m : ${members}" th:attr="data-u=${m.username},data-l=${m.label},data-g=${m.group},data-c=${#lists.contains(chosen, m.username)},data-a=${m.active},data-r=${m.rating},data-n=${m.assessed}"></span>
+						</div>
+						<div class="d-flex flex-wrap justify-content-between align-items-start">
+							<div class="tk-groups mb-2" id="tk-groups" role="group" aria-label="Filter by group"></div>
+							<div class="tk-sort mb-2" id="tk-sort" role="group" aria-label="Sort">
+								<small class="text-muted mr-1">Sort:</small>
+								<button type="button" class="btn btn-sm btn-link" data-s="">Rank</button>
+								<button type="button" class="btn btn-sm btn-link" data-s="free">Least busy</button>
+								<button type="button" class="btn btn-sm btn-link" data-s="rating">Top rated</button>
+							</div>
+						</div>
+						<div class="tk-picker" id="tk-picker">
+							<div class="tk-chips" id="tk-chips"></div>
+							<input id="tk-search" type="text" class="tk-input" autocomplete="off" spellcheck="false"
+								   placeholder="Type a name, rank or army no…" aria-autocomplete="list" aria-controls="tk-results"/>
+						</div>
+						<div class="tk-results" id="tk-results" role="listbox" hidden></div>
+						<div id="tk-hidden"></div>
+						<div class="d-flex justify-content-between mt-1">
+							<small class="text-muted">Each member gets their own copy to update and finish.</small>
+							<small><a href="#" id="tk-addall">Add all shown</a> · <a href="#" id="tk-clear">Clear</a></small>
+						</div>
+						<div class="invalid-feedback d-block" id="tk-none" hidden>Choose at least one member.</div>
 					</div>
 					<div class="row">
 						<div class="col-md-5"><div class="form-group">
 							<label for="tk-due">Due date</label>
 							<input id="tk-due" type="date" name="dueDate" class="form-control" th:value="${dueDate}" th:attr="min=${today}"/>
+							<small class="text-muted">3 days or more away: the member reports 25%, 50%, 75%, then completes (100%).</small>
 						</div></div>
 						<div class="col-md-4"><div class="form-group">
 							<label for="tk-priority">Priority</label>
@@ -54,10 +75,235 @@
 			</form>
 		</div>
 	</div>
+	<style>
+		.tk-groups .btn { margin: 0 4px 4px 0; border-radius: 999px; }
+		.tk-groups .btn .badge { margin-left: 4px; }
+		.tk-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 46px; padding: 6px 10px;
+			border: 1px solid #ced4da; border-radius: 6px; background: #fff; cursor: text; }
+		.tk-picker.is-focus { border-color: #80bdff; box-shadow: 0 0 0 .2rem rgba(0, 123, 255, .15); }
+		.tk-chips { display: contents; }
+		.tk-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px;
+			background: #e7f1ea; color: #1e5631; font-size: 14px; }
+		.tk-chip button { border: 0; background: rgba(0, 0, 0, .08); color: inherit; width: 20px; height: 20px; line-height: 18px;
+			border-radius: 50%; padding: 0; cursor: pointer; }
+		.tk-chip button:hover { background: rgba(0, 0, 0, .18); }
+		.tk-input { flex: 1; min-width: 200px; border: 0; outline: 0; padding: 4px 2px; font-size: 16px; }
+		.tk-results { margin-top: 4px; max-height: 300px; overflow-y: auto; border: 1px solid #ced4da; border-radius: 6px;
+			background: #fff; box-shadow: 0 8px 20px rgba(0, 0, 0, .12); }
+		.tk-opt { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; cursor: pointer; }
+		.tk-opt + .tk-opt { border-top: 1px solid #f1f1f1; }
+		.tk-opt.is-active, .tk-opt:hover { background: #eef5f0; }
+		.tk-opt mark { padding: 0; background: #fff3a6; }
+		.tk-opt .badge { flex: none; margin-left: 8px; }
+		.tk-empty { padding: 10px 12px; color: #6c757d; }
+		.tk-opt-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+		.tk-opt-meta { flex: none; display: flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 13px; }
+		.tk-busy { padding: 1px 8px; border-radius: 999px; background: #e7f1ea; color: #1e5631; white-space: nowrap; }
+		.tk-busy.is-mid { background: #fff3cd; color: #856404; }
+		.tk-busy.is-high { background: #f8d7da; color: #842029; }
+		.tk-rate { color: #b7791f; white-space: nowrap; min-width: 58px; text-align: right; }
+		.tk-rate.is-none { color: #adb5bd; }
+		.tk-chip small { opacity: .75; }
+		.tk-sort .btn { padding: 2px 6px; color: #6c757d; }
+		.tk-sort .btn.is-on { color: #1e5631; font-weight: 700; text-decoration: underline; }
+	</style>
 	<script>
-		$(function () {
-			$('#tk-assignees').select2({ placeholder: 'Choose officers, JCOs or ORs', closeOnSelect: false });
-		});
+		(function () {
+			var LIMIT = 50;
+			var all = Array.prototype.map.call(document.querySelectorAll('#tk-members span'), function (s) {
+				var r = parseFloat(s.getAttribute('data-r'));
+				return { u: s.getAttribute('data-u'), l: s.getAttribute('data-l'), g: s.getAttribute('data-g'),
+					a: parseInt(s.getAttribute('data-a'), 10) || 0, r: isNaN(r) ? null : r,
+					n: parseInt(s.getAttribute('data-n'), 10) || 0,
+					key: (s.getAttribute('data-l') + ' ' + s.getAttribute('data-u')).toLowerCase() };
+			});
+			var chosen = all.filter(function (m, i) {
+				return document.querySelectorAll('#tk-members span')[i].getAttribute('data-c') === 'true';
+			}).map(function (m) { return m.u; });
+			var group = '', sort = '', shown = [], active = -1;
+			var groupsBox = document.getElementById('tk-groups'), picker = document.getElementById('tk-picker'),
+				chips = document.getElementById('tk-chips'), input = document.getElementById('tk-search'),
+				results = document.getElementById('tk-results'), hidden = document.getElementById('tk-hidden'),
+				none = document.getElementById('tk-none');
+
+			// group buttons: All, then each group present, with counts
+			var order = ['JCO', 'NCO', 'Snk', 'NC', 'Other'], counts = {};
+			all.forEach(function (m) { counts[m.g] = (counts[m.g] || 0) + 1; });
+			function groupButton(g, label, n) {
+				var b = document.createElement('button');
+				b.type = 'button';
+				b.className = 'btn btn-sm ' + (g === group ? 'btn-success' : 'btn-outline-secondary');
+				b.innerHTML = '';
+				b.appendChild(document.createTextNode(label));
+				var c = document.createElement('span');
+				c.className = 'badge badge-light';
+				c.textContent = n;
+				b.appendChild(c);
+				b.addEventListener('click', function () { group = g; drawGroups(); search(); input.focus(); });
+				return b;
+			}
+			function drawGroups() {
+				groupsBox.innerHTML = '';
+				groupsBox.appendChild(groupButton('', 'All', all.length));
+				order.forEach(function (g) { if (counts[g]) groupsBox.appendChild(groupButton(g, g, counts[g])); });
+			}
+
+			function esc(s) { return s.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+			function highlight(label, words) {
+				var out = esc(label);
+				words.forEach(function (w) {
+					if (!w) return;
+					out = out.replace(new RegExp('(' + esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
+				});
+				return out;
+			}
+
+			function matches() {
+				var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+				var list = all.filter(function (m) {
+					if (chosen.indexOf(m.u) >= 0) return false;
+					if (group && m.g !== group) return false;
+					return words.every(function (w) { return m.key.indexOf(w) >= 0; });
+				});
+				// stable sort: equal members keep the rank order the server sent
+				if (sort) {
+					list = list.map(function (m, i) { return { m: m, i: i }; }).sort(function (x, y) {
+						var d = 0;
+						if (sort === 'free') d = x.m.a - y.m.a;
+						else if (sort === 'rating') d = (y.m.r === null ? -1 : y.m.r) - (x.m.r === null ? -1 : x.m.r) || y.m.n - x.m.n;
+						return d || x.i - y.i;
+					}).map(function (x) { return x.m; });
+				}
+				return list;
+			}
+
+			function busy(m) {
+				return '<span class="tk-busy' + (m.a >= 3 ? ' is-high' : (m.a >= 1 ? ' is-mid' : '')) + '" title="Ongoing tasks">'
+					+ (m.a === 0 ? 'Free' : m.a + ' ongoing') + '</span>';
+			}
+			function rating(m) {
+				return m.r === null ? '<span class="tk-rate is-none" title="Not assessed yet">No rating</span>'
+					: '<span class="tk-rate" title="Overall rating (' + m.n + ' assessed)">★ ' + m.r.toFixed(1) + '</span>';
+			}
+
+			function search() {
+				var found = matches(), words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+				shown = found.slice(0, LIMIT);
+				active = shown.length ? 0 : -1;
+				results.innerHTML = '';
+				if (!shown.length) {
+					results.innerHTML = '<div class="tk-empty">No matching member.</div>';
+				}
+				shown.forEach(function (m, i) {
+					var d = document.createElement('div');
+					d.className = 'tk-opt' + (i === active ? ' is-active' : '');
+					d.setAttribute('role', 'option');
+					d.innerHTML = '<span class="tk-opt-main">' + highlight(m.l, words) + '</span><span class="tk-opt-meta">'
+						+ busy(m) + rating(m) + '<span class="badge badge-light border">' + esc(m.g) + '</span></span>';
+					d.addEventListener('mousedown', function (e) { e.preventDefault(); add(m.u); });
+					results.appendChild(d);
+				});
+				if (found.length > LIMIT) {
+					var more = document.createElement('div');
+					more.className = 'tk-empty';
+					more.textContent = (found.length - LIMIT) + ' more: type more of the name to narrow.';
+					results.appendChild(more);
+				}
+				results.hidden = false;
+			}
+
+			function setActive(i) {
+				var opts = results.querySelectorAll('.tk-opt');
+				if (!opts.length) return;
+				active = (i + opts.length) % opts.length;
+				opts.forEach(function (o, k) { o.classList.toggle('is-active', k === active); });
+				opts[active].scrollIntoView({ block: 'nearest' });
+			}
+
+			function add(u) {
+				if (chosen.indexOf(u) < 0) chosen.push(u);
+				input.value = '';
+				draw();
+				search();
+				input.focus();
+			}
+			function remove(u) {
+				chosen = chosen.filter(function (x) { return x !== u; });
+				draw();
+				if (!results.hidden) search();
+			}
+
+			function draw() {
+				chips.innerHTML = '';
+				hidden.innerHTML = '';
+				chosen.forEach(function (u) {
+					var m = all.find(function (x) { return x.u === u; });
+					var chip = document.createElement('span');
+					chip.className = 'tk-chip';
+					chip.appendChild(document.createTextNode(m ? m.l : u));
+					if (m) {
+						var info = document.createElement('small');
+						info.textContent = '· ' + (m.a === 0 ? 'free' : m.a + ' ongoing') + (m.r === null ? '' : ' · ★' + m.r.toFixed(1));
+						chip.appendChild(info);
+					}
+					var x = document.createElement('button');
+					x.type = 'button';
+					x.setAttribute('aria-label', 'Remove');
+					x.innerHTML = '&times;';
+					x.addEventListener('click', function (e) { e.stopPropagation(); remove(u); });
+					chip.appendChild(x);
+					chips.appendChild(chip);
+					var h = document.createElement('input');
+					h.type = 'hidden';
+					h.name = 'assignees';
+					h.value = u;
+					hidden.appendChild(h);
+				});
+				input.placeholder = chosen.length ? 'Add more…' : 'Type a name, rank or army no…';
+				if (chosen.length) none.hidden = true;
+			}
+
+			picker.addEventListener('click', function () { input.focus(); });
+			// a group / sort button click blurs the box and focuses it again: cancel the pending hide on focus
+			var hideTimer = null;
+			input.addEventListener('focus', function () { clearTimeout(hideTimer); picker.classList.add('is-focus'); search(); });
+			input.addEventListener('blur', function () {
+				picker.classList.remove('is-focus');
+				hideTimer = setTimeout(function () { results.hidden = true; }, 150);
+			});
+			input.addEventListener('input', search);
+			input.addEventListener('keydown', function (e) {
+				if (e.key === 'ArrowDown') { e.preventDefault(); if (results.hidden) search(); else setActive(active + 1); }
+				else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+				else if (e.key === 'Enter') { e.preventDefault(); if (active >= 0 && shown[active]) add(shown[active].u); }
+				else if (e.key === 'Escape') { results.hidden = true; }
+				else if (e.key === 'Backspace' && !input.value && chosen.length) { remove(chosen[chosen.length - 1]); }
+			});
+			document.getElementById('tk-addall').addEventListener('click', function (e) {
+				e.preventDefault();
+				var found = matches();
+				if (found.length > 50 && !confirm('Add all ' + found.length + ' members shown?')) return;
+				found.forEach(function (m) { if (chosen.indexOf(m.u) < 0) chosen.push(m.u); });
+				draw();
+				results.hidden = true;
+			});
+			document.getElementById('tk-clear').addEventListener('click', function (e) { e.preventDefault(); chosen = []; draw(); });
+			picker.closest('form').addEventListener('submit', function (e) {
+				if (!chosen.length) { e.preventDefault(); none.hidden = false; input.focus(); }
+			});
+
+			var sortBox = document.getElementById('tk-sort');
+			function drawSort() {
+				sortBox.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-s') === sort); });
+			}
+			sortBox.querySelectorAll('button').forEach(function (b) {
+				b.addEventListener('click', function () { sort = b.getAttribute('data-s'); drawSort(); search(); input.focus(); });
+			});
+
+			drawGroups();
+			drawSort();
+			draw();
+		})();
 	</script>
 </div>
 </body>

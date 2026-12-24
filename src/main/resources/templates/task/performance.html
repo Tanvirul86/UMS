@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Performance Report</title>
+</head>
+<body>
+<!-- Task performance report (UnitTaskController.performance, officer level only): JCOs / NCOs / Snks / NCs ranked by the
+     average rating their task givers gave them (tasks only). Filters: group, rank and the period the tasks were given in. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<button type="button" class="btn btn-sm btn-warning ums-rank-btn float-right" data-ov="ov-task-top"><i class="fas fa-trophy"></i> Top 5 · Tasks</button>
+					<th:block th:replace="~{performance/ranking :: popup('ov-task-top', 'Top 5 · Tasks', 'Task rating · at least ' + ${minForTop} + ' rated tasks', ${taskRanking}, 'TASK')}"></th:block>
+					<th:block th:replace="~{performance/ranking :: script}"></th:block>
+					<h3 class="custom-title">Task Report
+						<small class="text-muted ml-2">কাজের মূল্যায়ন</small>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+				<div class="card-body">
+					<ul class="nav nav-tabs mb-3">
+						<li class="nav-item"><a class="nav-link" th:href="@{/task(tab='mine')}">My Tasks</a></li>
+						<li class="nav-item"><a class="nav-link" th:href="@{/task(tab='given')}">Given by Me</a></li>
+						<li class="nav-item" th:if="${@userAuthorizationService.isAccess('task','EDIT')}"><a class="nav-link" th:href="@{/task(tab='all')}">All Tasks</a></li>
+						<li class="nav-item"><a class="nav-link active" th:href="@{/task/performance}">Task Report</a></li>
+					</ul>
+
+					<div class="mb-2">
+						<span class="small text-muted mr-1">Group:</span>
+						<a class="btn btn-sm mr-1" th:classappend="${group == null} ? 'btn-success' : 'btn-outline-secondary'"
+						   th:href="@{/task/performance(from=${from},to=${to})}">All</a>
+						<a th:each="g : ${groups}" class="btn btn-sm mr-1" th:classappend="${group == g.name()} ? 'btn-success' : 'btn-outline-secondary'"
+						   th:href="@{/task/performance(group=${g.name()},from=${from},to=${to})}" th:text="${g.label}">JCO</a>
+					</div>
+					<form th:action="@{/task/performance}" method="get" class="form-inline mb-3">
+						<input type="hidden" name="group" th:value="${group}"/>
+						<label class="small text-muted mr-1" for="pf-rank">Rank</label>
+						<select id="pf-rank" name="rank" class="form-control form-control-sm mr-3">
+							<option value="">All ranks</option>
+							<option th:each="rk : ${ranks}" th:value="${rk.id}" th:selected="${rank == rk.id}"
+									th:text="${rk.shortName != null} ? ${rk.shortName} : ${rk.enName}">Sgt</option>
+						</select>
+						<label class="small text-muted mr-1" for="pf-from">Tasks given from</label>
+						<input id="pf-from" type="date" name="from" class="form-control form-control-sm mr-1" th:value="${from}"/>
+						<label class="small text-muted mr-1" for="pf-to">to</label>
+						<input id="pf-to" type="date" name="to" class="form-control form-control-sm mr-2" th:value="${to}"/>
+						<button type="submit" class="btn btn-sm btn-primary mr-1">Show</button>
+						<a class="btn btn-sm btn-outline-secondary" th:href="@{/task/performance}">Clear</a>
+					</form>
+
+					<div class="table-responsive">
+					<table class="table table-sm table-striped ums-no-pager">
+						<thead>
+						<tr>
+							<th class="ums-col-center">#</th>
+							<th>Name</th>
+							<th>Rank</th>
+							<th class="ums-col-center">Group</th>
+							<th class="ums-col-center" title="Tasks given (cancelled not counted)">Tasks</th>
+							<th class="ums-col-center">Done</th>
+							<th class="ums-col-center" title="Done by the due date, of the tasks done">On time</th>
+							<th class="ums-col-center" title="Active tasks past their due date">Overdue</th>
+							<th class="ums-col-center" title="Rated tasks">Rated</th>
+							<th class="ums-col-center" style="min-width: 150px" title="Average task rating">Rating</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="r, st : ${rows}">
+							<td class="ums-col-center" th:text="${st.count}">1</td>
+							<td>
+								<a th:href="@{/task/performance/{id}(id=${r.userId},from=${from},to=${to})}" th:text="${r.name}">Md Rahim</a>
+								<div class="small text-muted" th:text="${r.username}">1625999</div>
+							</td>
+							<td th:text="${r.rank != null} ? ${r.rank} : '—'">Sgt</td>
+							<td class="ums-col-center"><span class="badge badge-light border" th:text="${r.group.label}">NCO</span></td>
+							<td class="ums-col-center" th:text="${r.given}">6</td>
+							<td class="ums-col-center" th:text="${r.done}">5</td>
+							<td class="ums-col-center" th:text="${r.onTimePercent != null} ? ${r.onTimePercent} + '%' : '—'">80%</td>
+							<td class="ums-col-center"><span th:classappend="${r.overdue > 0} ? 'badge badge-danger'" th:text="${r.overdue}">0</span></td>
+							<td class="ums-col-center" th:text="${r.rated}">4</td>
+							<td class="ums-col-center text-nowrap">
+								<th:block th:if="${r.avgRating != null}">
+									<span class="text-warning" th:text="${#strings.repeat('★', r.stars) + #strings.repeat('☆', 5 - r.stars)}">★★★★☆</span>
+									<strong th:text="${#numbers.formatDecimal(r.avgRating, 1, 2)}">4.25</strong>
+								</th:block>
+								<span th:if="${r.avgRating == null}" class="text-muted">Not rated</span>
+							</td>
+						</tr>
+						<tr th:if="${#lists.isEmpty(rows)}">
+							<td colspan="10" class="text-muted">No tasks for these members in this period.</td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

@@ -4,8 +4,14 @@
 	<title>Task</title>
 </head>
 <body>
-<!-- One task with its history (UnitTaskController.view): the assignee posts updates / finishes, the giver edits / cancels -->
+<!-- One task with its history (UnitTaskController.view): the assignee posts updates / finishes, the giver edits / cancels
+     and rates it once done. The rating (showRating) is for the giver and the officer level only, never the assignee. -->
 <div class="right_col" role="main" layout:fragment="content">
+	<style>
+		.tk-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+		.tk-step { padding: 1px 10px; border-radius: 999px; border: 1px solid #ced4da; color: #6c757d; font-size: 13px; }
+		.tk-step.is-done { background: #e7f1ea; border-color: #9cc5a8; color: #1e5631; font-weight: 600; }
+	</style>
 	<section class="content">
 		<div class="container-fluid">
 			<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success' : 'alert alert-danger'">
@@ -40,34 +46,108 @@
 									<td><div class="progress" style="height: 18px; max-width: 320px">
 										<div class="progress-bar" th:classappend="${t.status.name() == 'DONE'} ? 'bg-success'" role="progressbar"
 											 th:style="'width:' + ${t.progressValue} + '%'" th:text="${t.progressValue} + '%'">40%</div>
+									</div>
+									<!-- long task: steps 25 / 50 / 75 / 100 (UnitTask.isStepped) -->
+									<div class="mt-2" th:if="${t.stepped}" th:insert="~{task/tracker :: tracker(${t})}"></div></td></tr>
+								<tr th:if="${t.note != null}"><th th:text="${t.status.name() == 'CANCELLED'} ? 'Reason' : 'Completion report'">Note</th><td th:text="${t.note}">Note</td></tr>
+								<tr th:if="${t.status.name() == 'DONE'}"><th>Completed</th>
+									<td><span th:text="${#temporals.format(t.completedAt, 'dd MMM yyyy HH:mm')}">08 Dec 2026</span>
+										<span th:if="${t.onTime}" class="badge badge-success">On time</span>
+										<span th:unless="${t.onTime}" class="badge badge-danger">Late</span></td></tr>
+								<tr th:if="${!#lists.isEmpty(photoIds)}"><th>Photos</th>
+									<td><div class="d-flex flex-wrap" style="gap: 8px">
+										<a th:each="pid : ${photoIds}" th:href="@{/task/photo/{p}(p=${pid})}" target="_blank" rel="noopener" title="Open full size">
+											<img th:src="@{/task/photo/{p}(p=${pid},thumb=true)}" alt="Completion photo" loading="lazy"
+												 style="width: 110px; height: 110px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd"/>
+										</a>
 									</div></td></tr>
-								<tr th:if="${t.note != null}"><th th:text="${t.status.name() == 'CANCELLED'} ? 'Reason' : 'Final note'">Note</th><td th:text="${t.note}">Note</td></tr>
+								<tr th:if="${showRating and t.rating != null}"><th>Rating</th>
+									<td><span class="text-warning" style="font-size: 1.1rem" th:text="${#strings.repeat('★', t.rating) + #strings.repeat('☆', 5 - t.rating)}">★★★★☆</span>
+										<span th:text="${t.rating} + ' / 5'">4 / 5</span>
+										<div class="small text-muted" th:if="${t.ratingRemark != null}" th:text="${t.ratingRemark}">Remark</div></td></tr>
 							</table>
+
+							<!-- giver: rate the done task (1-5); the assignee does not see this -->
+							<th:block th:if="${canRate}">
+								<h5 class="mt-2" id="rate" th:text="${t.rating == null} ? 'Rate this task' : 'Change rating'">Rate this task</h5>
+								<form th:action="@{/task/{id}/rate(id=${t.id})}" method="post" class="mb-3">
+									<div class="form-row align-items-end">
+										<div class="form-group col-md-4">
+											<label for="tk-rating">Rating</label>
+											<select id="tk-rating" name="rating" class="form-control" required>
+												<option value="" th:selected="${t.rating == null}">Choose…</option>
+												<option th:each="r : ${ {5,4,3,2,1} }" th:value="${r}" th:selected="${t.rating == r}"
+														th:text="${#strings.repeat('★', r)} + ' ' + ${r == 5 ? 'Excellent' : (r == 4 ? 'Good' : (r == 3 ? 'Satisfactory' : (r == 2 ? 'Below average' : 'Poor')))}">★★★★★ Excellent</option>
+											</select>
+										</div>
+										<div class="form-group col-md-8">
+											<label for="tk-remark">Remark</label>
+											<input id="tk-remark" name="remark" maxlength="500" class="form-control" th:value="${t.ratingRemark}" placeholder="Optional"/>
+										</div>
+									</div>
+									<button type="submit" class="btn btn-warning">Save rating</button>
+									<small class="text-muted ml-2">Not shown to the assignee.</small>
+								</form>
+							</th:block>
 
 							<!-- assignee: progress update / done -->
 							<th:block th:if="${isAssignee and t.active}">
 								<h5 class="mt-2">Update your progress</h5>
+								<p class="small text-muted mb-2" th:if="${t.stepped}">Due 3 days or more after it was given: report each step (25%, 50%, 75%) as you go.
+									The officer who gave the task is notified at each step; 100% is the completion report below.</p>
 								<form th:action="@{/task/{id}/update(id=${t.id})}" method="post" class="mb-2">
 									<div class="form-row align-items-end">
-										<div class="form-group col-md-3">
-											<label for="tk-progress">Progress</label>
+										<div class="form-group col-md-3" th:if="${t.stepped}">
+											<label for="tk-progress">Step</label>
 											<select id="tk-progress" name="progress" class="form-control">
-												<option th:each="p : ${#numbers.sequence(0, 100, 10)}" th:value="${p}" th:text="${p} + '%'"
-														th:selected="${p == (t.progressValue / 10) * 10}">40%</option>
+												<option value="" th:text="'No change (' + ${t.progressValue} + '%)'">No change (25%)</option>
+												<option th:each="p : ${t.nextSteps}" th:value="${p}" th:text="${p} + '% done'">50% done</option>
 											</select>
 										</div>
-										<div class="form-group col-md-9">
+										<div class="form-group" th:classappend="${t.stepped} ? 'col-md-9' : 'col-md-12'">
 											<label for="tk-note">What was done</label>
 											<input id="tk-note" name="note" maxlength="500" class="form-control" placeholder="e.g. Store cleaned, painting left"/>
 										</div>
 									</div>
-									<button type="submit" class="btn btn-primary">Save update</button>
-									<small class="text-muted ml-2">100% marks the task done.</small>
+									<button type="submit" class="btn btn-primary" th:text="${t.stepped} ? 'Save step' : 'Save note'">Save update</button>
+									<small class="text-muted ml-2">To finish the task, use the completion report below.</small>
 								</form>
-								<form th:action="@{/task/{id}/done(id=${t.id})}" method="post" class="form-inline mt-3">
+								<h5 class="mt-4">Completion report</h5>
+								<form th:action="@{/task/{id}/done(id=${t.id})}" method="post" enctype="multipart/form-data" class="mt-2">
 									<input type="hidden" name="from" value="view"/>
-									<input name="note" maxlength="500" class="form-control mr-2" style="min-width: 280px" placeholder="Final note (optional)" aria-label="Final note"/>
-									<button type="submit" class="btn btn-success">Mark done</button>
+									<div class="form-group">
+										<label for="tk-report" class="sr-only">Completion report</label>
+										<textarea id="tk-report" name="note" rows="3" maxlength="500" class="form-control" required
+												  placeholder="What was done, result, anything left (required)"></textarea>
+									</div>
+									<div class="form-group">
+										<label for="tk-photos">Completion photos<span class="required">*</span> <small class="text-muted" th:text="'(1 to ' + ${maxPhotos} + ', JPG / PNG)'">(1 to 5)</small></label>
+										<input id="tk-photos" type="file" name="photos" accept="image/jpeg,image/png" multiple required class="form-control-file"
+											   th:attr="data-max=${maxPhotos}"/>
+										<div id="tk-photo-preview" class="d-flex flex-wrap mt-2" style="gap: 8px"></div>
+									</div>
+									<script>
+										(function () {
+											var input = document.getElementById('tk-photos'), box = document.getElementById('tk-photo-preview');
+											var max = parseInt(input.getAttribute('data-max'), 10);
+											input.addEventListener('change', function () {
+												box.innerHTML = '';
+												if (input.files.length > max) {
+													alert('At most ' + max + ' photos.');
+													input.value = '';
+													return;
+												}
+												Array.prototype.forEach.call(input.files, function (f) {
+													var img = document.createElement('img');
+													img.src = URL.createObjectURL(f);
+													img.style.cssText = 'width:96px;height:96px;object-fit:cover;border-radius:6px;border:1px solid #ddd';
+													box.appendChild(img);
+												});
+											});
+										})();
+									</script>
+									<button type="submit" class="btn btn-success">Submit report &amp; mark done</button>
+									<small class="text-muted ml-2">The officer who gave the task is notified.</small>
 								</form>
 							</th:block>
 
@@ -75,6 +155,26 @@
 							<th:block th:if="${canManage}">
 								<hr/>
 								<a class="btn btn-sm btn-outline-primary" data-toggle="collapse" href="#tk-edit" role="button">Edit task</a>
+								<a class="btn btn-sm ml-1" th:classappend="${t.overdue} ? 'btn-warning' : 'btn-outline-warning'" data-toggle="collapse" href="#tk-extend" role="button">
+									<i class="far fa-clock"></i> Extend deadline</a>
+								<div class="collapse mt-3" id="tk-extend" th:classappend="${t.overdue} ? 'show'">
+									<form th:action="@{/task/{id}/extend(id=${t.id})}" method="post" class="border rounded p-3 bg-light">
+										<div class="small mb-2" th:if="${t.overdue}"><span class="badge badge-danger">Overdue</span>
+											The member has not finished by the due date. Give more time, or cancel the task.</div>
+										<div class="form-row">
+											<div class="form-group col-md-4 mb-2">
+												<label class="small mb-1" for="tk-xdue">New due date<span class="required">*</span></label>
+												<input id="tk-xdue" type="date" name="dueDate" class="form-control form-control-sm" required
+													   th:attr="min=${t.dueDate != null and t.dueDate.isAfter(#temporals.createToday()) ? t.dueDate.plusDays(1) : #temporals.createToday()}"/>
+											</div>
+											<div class="form-group col-md-8 mb-2">
+												<label class="small mb-1" for="tk-xwhy">Reason</label>
+												<input id="tk-xwhy" name="reason" maxlength="400" class="form-control form-control-sm" placeholder="e.g. Parts not received yet"/>
+											</div>
+										</div>
+										<button type="submit" class="btn btn-sm btn-warning">Give more time</button>
+									</form>
+								</div>
 								<div class="collapse mt-3" id="tk-edit">
 									<form th:action="@{/task/{id}/edit(id=${t.id})}" method="post">
 										<div class="form-group">

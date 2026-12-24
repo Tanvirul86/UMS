@@ -149,7 +149,8 @@ public class GalleryService {
         }
     }
 
-    private static BufferedImage scale(BufferedImage src, int maxSide) {
+    /** Fits the image in maxSide x maxSide on white (no upscaling). Also used by UnitTaskService for completion photos. */
+    static BufferedImage scale(BufferedImage src, int maxSide) {
         int w = src.getWidth(), h = src.getHeight();
         double f = Math.min(1.0, (double) maxSide / Math.max(w, h));
         int nw = Math.max(1, (int) Math.round(w * f)), nh = Math.max(1, (int) Math.round(h * f));
@@ -165,7 +166,8 @@ public class GalleryService {
         return out;
     }
 
-    private static byte[] jpeg(BufferedImage img, float quality) {
+    /** JPEG bytes at the given quality (0-1). Also used by UnitTaskService. */
+    static byte[] jpeg(BufferedImage img, float quality) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream();
              ImageOutputStream ios = ImageIO.createImageOutputStream(out)) {
             ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();

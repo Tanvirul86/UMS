@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Performance Record</title>
+</head>
+<body>
+<!-- One member's record (officer level only), for promotion boards. From Task Management (UnitTaskController.performanceMember)
+     it shows tasks only; from Performance (PerformanceController.member) tasks, courses or both, as the source filter says.
+     Model: r, tasks, courses, from, to, source (ALL / TASK / COURSE), memberUrl (this page) and backUrl (the report). -->
+<div class="right_col" role="main" layout:fragment="content"
+	 th:with="showTasks=${source != 'COURSE'}, showCourses=${source != 'TASK'}">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Performance Record:
+						<span th:text="${(r.rank != null ? r.rank + ' ' : '') + r.name}">Sgt Md Rahim</span>
+						<small class="text-muted ml-2" th:text="${r.username}">1625999</small>
+					</h3>
+				</div>
+				<div class="card-body">
+					<form th:action="@{${memberUrl}}" method="get" class="form-inline mb-3 d-print-none">
+						<input type="hidden" name="source" th:value="${source}"/>
+						<label class="small text-muted mr-1" for="pm-from">From</label>
+						<input id="pm-from" type="date" name="from" class="form-control form-control-sm mr-1" th:value="${from}"/>
+						<label class="small text-muted mr-1" for="pm-to">to</label>
+						<input id="pm-to" type="date" name="to" class="form-control form-control-sm mr-2" th:value="${to}"/>
+						<button type="submit" class="btn btn-sm btn-primary mr-1">Show</button>
+						<a class="btn btn-sm btn-outline-secondary mr-3" th:href="@{${memberUrl}(source=${source})}">All time</a>
+						<button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()">Print</button>
+					</form>
+
+					<p class="small text-muted" th:if="${from != null or to != null}">
+						Period: <span th:text="${from != null} ? ${#temporals.format(from, 'dd MMM yyyy')} : 'start'">01 Jan 2026</span>
+						to <span th:text="${to != null} ? ${#temporals.format(to, 'dd MMM yyyy')} : 'today'">31 Dec 2026</span>
+					</p>
+
+					<div class="row mb-3">
+						<th:block th:if="${showTasks}">
+						<div class="col-6 col-md-2"><div class="border rounded p-2 text-center"><div class="small text-muted">Tasks</div><strong class="h5" th:text="${r.given}">6</strong></div></div>
+						<div class="col-6 col-md-2"><div class="border rounded p-2 text-center"><div class="small text-muted">Done</div><strong class="h5" th:text="${r.done}">5</strong></div></div>
+						<div class="col-6 col-md-2"><div class="border rounded p-2 text-center"><div class="small text-muted">On time</div>
+							<strong class="h5" th:text="${r.onTimePercent != null} ? ${r.onTimePercent} + '%' : '—'">80%</strong></div></div>
+						<div class="col-6 col-md-2"><div class="border rounded p-2 text-center"><div class="small text-muted">Overdue</div><strong class="h5" th:text="${r.overdue}">0</strong></div></div>
+						</th:block>
+						<div class="col-6 col-md-2" th:if="${showCourses}"><div class="border rounded p-2 text-center"><div class="small text-muted">Courses</div><strong class="h5" th:text="${r.courses}">1</strong></div></div>
+						<div class="col-12 col-md-4"><div class="border rounded p-2 text-center">
+							<div class="small text-muted" th:switch="${source}">
+								<span th:case="'TASK'" th:text="'Task rating (' + ${r.rated} + ' rated)'">Task rating (4 rated)</span>
+								<span th:case="'COURSE'" th:text="'Course rating (' + ${r.courses} + ' courses)'">Course rating (1 courses)</span>
+								<span th:case="*" th:text="'Overall (' + ${r.rated} + ' tasks · ' + ${r.courses} + ' courses)'">Overall (4 tasks · 1 courses)</span>
+							</div>
+							<th:block th:if="${r.avgRating != null}">
+								<span class="text-warning h5" th:text="${#strings.repeat('★', r.stars) + #strings.repeat('☆', 5 - r.stars)}">★★★★☆</span>
+								<strong class="h5" th:text="${#numbers.formatDecimal(r.avgRating, 1, 2)} + ' / 5'">4.25 / 5</strong>
+							</th:block>
+							<strong class="h5 text-muted" th:if="${r.avgRating == null}">Not rated</strong>
+						</div></div>
+					</div>
+
+					<div class="table-responsive" th:if="${showTasks}">
+					<table class="table table-sm table-striped ums-no-pager">
+						<thead>
+						<tr>
+							<th>Task</th>
+							<th>Given by</th>
+							<th>Given</th>
+							<th>Due</th>
+							<th>Completed</th>
+							<th class="ums-col-center">Status</th>
+							<th>Completion report</th>
+							<th class="ums-col-center" style="min-width: 110px">Rating</th>
+						</tr>
+						</thead>
+						<tbody>
+						<tr th:each="t : ${tasks}">
+							<td><a th:href="@{/task/{id}(id=${t.id})}" th:text="${t.title}">Clean the store</a></td>
+							<td class="small" th:text="${t.createdByName}">Maj X</td>
+							<td class="text-nowrap" th:text="${#temporals.format(t.createdAt, 'dd MMM yyyy')}">01 Dec 2026</td>
+							<td class="text-nowrap" th:text="${t.dueDate != null} ? ${#temporals.format(t.dueDate, 'dd MMM yyyy')} : '—'">10 Dec 2026</td>
+							<td class="text-nowrap">
+								<span th:text="${t.completedAt != null} ? ${#temporals.format(t.completedAt, 'dd MMM yyyy')} : '—'">08 Dec 2026</span>
+								<span th:if="${t.onTime != null and t.onTime}" class="badge badge-success">On time</span>
+								<span th:if="${t.onTime != null and !t.onTime}" class="badge badge-danger">Late</span>
+								<span th:if="${t.overdue}" class="badge badge-danger">Overdue</span>
+							</td>
+							<td class="ums-col-center" th:switch="${t.status.name()}">
+								<span th:case="'OPEN'" class="badge badge-info">Open</span>
+								<span th:case="'IN_PROGRESS'" class="badge badge-primary">In Progress</span>
+								<span th:case="'DONE'" class="badge badge-success">Done</span>
+								<span th:case="*" class="badge badge-secondary">Cancelled</span>
+							</td>
+							<td class="small" th:text="${t.note != null} ? ${t.note} : '—'">Store cleaned</td>
+							<td class="ums-col-center">
+								<th:block th:if="${t.rating != null}">
+									<span class="text-warning text-nowrap" th:text="${#strings.repeat('★', t.rating) + #strings.repeat('☆', 5 - t.rating)}">★★★★☆</span>
+									<div class="small text-muted" th:if="${t.ratingRemark != null}" th:text="${t.ratingRemark}">Remark</div>
+								</th:block>
+								<span th:if="${t.rating == null}" class="text-muted">—</span>
+							</td>
+						</tr>
+						<tr th:if="${#lists.isEmpty(tasks)}">
+							<td colspan="8" class="text-muted">No tasks in this period.</td>
+						</tr>
+						</tbody>
+					</table>
+					</div>
+					<th:block th:if="${showCourses}">
+					<h5 class="mt-4">Course results</h5>
+					<div class="table-responsive">
+					<table class="table table-sm table-striped ums-no-pager">
+						<thead>
+						<tr><th>Course</th><th>Institution</th><th>Ended</th><th class="ums-col-center">Result</th><th class="ums-col-center">Points</th><th>Remark</th></tr>
+						</thead>
+						<tbody>
+						<tr th:each="c : ${courses}">
+							<td th:text="${c.courseName}">Basic Signal Course</td>
+							<td class="small" th:text="${c.institution != null} ? ${c.institution} : '—'">STC&amp;S</td>
+							<td class="text-nowrap" th:text="${#temporals.format(c.completedOn, 'dd MMM yyyy')}">01 Dec 2026</td>
+							<td class="ums-col-center"><span class="badge" th:classappend="${c.points == 5} ? 'badge-success' : 'badge-light border'" th:text="${c.result.label}">A</span></td>
+							<td class="ums-col-center" th:text="${#numbers.formatDecimal(c.points, 1, 1)}">5.0</td>
+							<td class="small" th:text="${c.remark != null} ? ${c.remark} : '—'">Remark</td>
+						</tr>
+						<tr th:if="${#lists.isEmpty(courses)}"><td colspan="6" class="text-muted">No course results in this period.</td></tr>
+						</tbody>
+					</table>
+					</div>
+					</th:block>
+					<a class="btn btn-secondary d-print-none mt-2" th:href="@{${backUrl}(from=${from},to=${to},source=${source == 'TASK' ? null : source})}">Back to report</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>
