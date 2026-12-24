@@ -4,7 +4,9 @@
 	<title>Manpower State</title>
 </head>
 <body>
-<!-- Manpower State (ManpowerController): counts per coy and rank, then every member coy-wise; filters work on the page. -->
+<!-- Manpower State (ManpowerController): counts per coy and rank, then every member coy-wise with trade and special skill
+     (from the master sheet); officers are in their coy (any other coy text: "Other"). Filters (rank, coy,
+     trade, skill, search) work on the page. SuperAdmin, Admin and Adjt (canManage) add and remove members. -->
 <div class="right_col" role="main" layout:fragment="content">
 	<section class="content">
 		<div class="container-fluid">
@@ -56,40 +58,156 @@
 						</select>
 						<select id="mp-coy" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 150px" aria-label="Coy">
 							<option value="">All coys</option>
-							<option th:each="g : ${state.coys}" th:value="${g.key}" th:text="${g.label}">BHQ</option>
+							<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[1]}">BHQ</option>
+							<option value="OTHER">Any other</option>
+							<option value="NONE">Coy not set</option>
 						</select>
+						<select id="mp-trade" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 130px" aria-label="Trade">
+							<option value="">Any trade</option>
+							<option th:each="t : ${state.trades}" th:value="${t}" th:text="${t}">OP</option>
+						</select>
+						<select id="mp-skill" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 190px" aria-label="Special skill">
+							<option value="">Any skill</option>
+							<option value="*">Has a special skill</option>
+							<option th:each="k : ${state.skills}" th:value="${#strings.toLowerCase(k)}" th:text="${k}">FOOTBALL</option>
+							<option value="other">Other</option>
+						</select>
+						<datalist id="mp-skill-list"><option th:each="k : ${skills}" th:value="${k}"></option></datalist>
 						<input id="mp-q" type="search" class="form-control form-control-sm d-inline-block mr-2 mb-2" style="width: 220px"
-							   placeholder="Search name, army no, trade" aria-label="Search"/>
+							   placeholder="Search name, army no, trade, skill" aria-label="Search"/>
 						<span class="mb-2 d-inline-block"><b id="mp-count" th:text="${state.total}">399</b> shown</span>
+						<button type="button" class="btn btn-sm btn-link mb-2" id="mp-clear" hidden>Clear filters</button>
 						<button type="button" class="btn btn-sm btn-outline-dark ml-2 mb-2" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
-						<button type="button" class="btn btn-sm btn-outline-primary ml-2 mb-2" id="mp-edit-toggle" th:if="${canEdit}"><i class="far fa-edit"></i> Edit coy / trade</button>
+						<button type="button" class="btn btn-sm btn-outline-primary ml-2 mb-2" id="mp-edit-toggle" th:if="${canEdit or canManage}"><i class="far fa-edit"></i> Edit coy / trade / skill</button>
+						<button type="button" class="btn btn-sm btn-outline-success ml-2 mb-2" th:if="${canEdit}" data-toggle="collapse" data-target="#mp-import">
+							<i class="fas fa-sync-alt"></i> Master sheet</button>
+						<button type="button" class="btn btn-sm btn-success ml-2 mb-2" th:if="${canManage}" data-toggle="collapse" data-target="#mp-add">
+							<i class="fas fa-user-plus"></i> Add member</button>
+						<button type="button" class="btn btn-sm btn-outline-danger ml-2 mb-2" th:if="${canManage}" data-toggle="collapse" data-target="#mp-removed">
+							<i class="fas fa-user-minus"></i> Removed members <span class="badge badge-light" th:text="${#lists.size(removed)}">0</span></button>
+					</div>
+					<!-- add a member (SuperAdmin, Admin, Adjt): a login with the army no as user name -->
+					<div class="collapse ums-no-print" id="mp-add" th:if="${canManage}">
+						<form th:action="@{/manpower/add}" method="post" class="border rounded p-3 mb-3 bg-light" autocomplete="off">
+							<div class="form-row">
+								<div class="form-group col-md-2"><label class="small mb-1" for="ad-no">Army / BA No<span class="required">*</span></label>
+									<input id="ad-no" name="armyNo" maxlength="30" required class="form-control form-control-sm"/></div>
+								<div class="form-group col-md-2"><label class="small mb-1" for="ad-rank">Rank<span class="required">*</span></label>
+									<select id="ad-rank" name="rankId" required class="form-control form-control-sm">
+										<option value=""></option>
+										<option th:each="r : ${rankChoices}" th:value="${r.id}" th:text="${r.shortName != null and !#strings.isEmpty(r.shortName)} ? ${r.shortName} : ${r.enName}">Sgt</option>
+									</select></div>
+								<div class="form-group col-md-3"><label class="small mb-1" for="ad-name">Name<span class="required">*</span></label>
+									<input id="ad-name" name="name" maxlength="64" required class="form-control form-control-sm"/></div>
+								<div class="form-group col-md-2"><label class="small mb-1" for="ad-coy">Coy</label>
+									<select id="ad-coy" name="coy" class="form-control form-control-sm">
+										<option value=""></option>
+										<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[1]}">BHQ</option>
+									</select></div>
+								<div class="form-group col-md-1"><label class="small mb-1" for="ad-trade">Trade</label>
+									<select id="ad-trade" name="trade" class="form-control form-control-sm">
+										<option value=""></option>
+										<option th:each="t : ${trades}" th:value="${t}" th:text="${t}">OP</option>
+									</select></div>
+								<div class="form-group col-md-2"><label class="small mb-1" for="ad-mob">Mobile</label>
+									<input id="ad-mob" name="mobile" maxlength="30" class="form-control form-control-sm"/></div>
+							</div>
+							<button type="submit" class="btn btn-sm btn-success">Add to manpower</button>
+						</form>
+					</div>
+					<!-- removed members (disabled logins), to restore -->
+					<div class="collapse ums-no-print" id="mp-removed" th:if="${canManage}">
+						<div class="border rounded p-3 mb-3 bg-light">
+							<p class="text-muted mb-0" th:if="${#lists.isEmpty(removed)}">No removed members.</p>
+							<table class="table table-sm mb-0 ums-no-pager" th:unless="${#lists.isEmpty(removed)}">
+								<tbody>
+								<tr th:each="m : ${removed}">
+									<td th:text="${m.armyNo}">1600000</td><td th:text="${m.rank}">Snk</td><td th:text="${m.name}">MD RAHIM</td>
+									<td class="text-right">
+										<form th:action="@{/manpower/{id}/restore(id=${m.userId})}" method="post">
+											<button type="submit" class="btn btn-xs btn-outline-success">Restore</button>
+										</form>
+									</td>
+								</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+					<!-- import coy, trade, skill and APR from the master sheet (MasterSheetService) -->
+					<div class="collapse ums-no-print" id="mp-import" th:if="${canEdit}">
+						<div class="border rounded p-3 mb-3 bg-light">
+							<div class="small text-muted mb-2">Takes COY, OP (trade), SPL SKILL and every APR (year) column for each ARMY NO in the master sheet.
+								Members not in the app are listed, not created.</div>
+							<form th:action="@{/manpower/import}" method="post" class="d-inline-block mr-3 mb-2" th:if="${hasSheetUrl}">
+								<button type="submit" class="btn btn-sm btn-success"><i class="fas fa-cloud-download-alt"></i> Import from master sheet</button>
+							</form>
+							<form th:action="@{/manpower/import}" method="post" enctype="multipart/form-data" class="form-inline d-inline-flex mb-2">
+								<input type="file" name="file" accept=".csv,text/csv" required class="form-control-file form-control-sm mr-2" style="width: 240px" aria-label="CSV file"/>
+								<button type="submit" class="btn btn-sm btn-outline-success">Upload CSV</button>
+								<small class="text-muted ml-2">Google Sheets: File &gt; Download &gt; CSV</small>
+							</form>
+						</div>
 					</div>
 
+					<div class="alert alert-warning ums-no-print" id="mp-none" hidden></div>
 					<!-- members coy-wise -->
 					<div class="ums-mp-coy" th:each="g : ${state.coys}" th:attr="data-coy=${g.key}">
 						<h5 class="ums-mp-coyhead"><span th:text="${g.label}">BHQ</span> <small class="text-muted">(<span class="mp-n" th:text="${g.total}">44</span>)</small></h5>
 						<table class="table table-sm table-striped table-bordered ums-no-pager ums-mp-list">
 							<thead>
 							<tr><th style="width: 50px">Ser</th><th style="width: 120px">Army / BA No</th><th style="width: 80px">Rank</th>
-								<th style="width: 90px">Trade</th><th>Name</th><th style="width: 190px" th:if="${canEdit}" class="ums-no-print mp-edit">Coy / Trade</th></tr>
+								<th style="width: 90px" >Trade</th><th>Name</th><th style="width: 24%">Special Skill</th>
+								<th style="width: 400px" th:if="${canEdit}" class="ums-no-print mp-edit" >Coy / Trade / Skill</th>
+								<th style="width: 40px" th:if="${canManage}" class="ums-no-print mp-edit"></th></tr>
 							</thead>
 							<tbody>
-							<tr th:each="m : ${g.members}" th:attr="data-cat=${m.category.name()},data-rank=${m.rank},data-s=${m.search},data-id=${m.userId}"
+							<tr th:each="m : ${g.members}" th:attr="data-cat=${m.category.name()},data-rank=${m.rank},data-s=${m.search},data-id=${m.userId},data-trade=${m.trade},data-skill=${m.skillKeys},data-coy=${m.coyKey}"
 								th:classappend="${moved != null and moved == m.userId} ? 'ums-mp-moved'">
 								<td class="mp-ser"></td>
 								<td th:text="${m.armyNo}">1600000</td>
 								<td th:text="${m.rank}">Snk</td>
 								<td th:text="${m.trade}">OP</td>
-								<td th:text="${m.name}">MD RAHIM</td>
-								<td th:if="${canEdit}" class="ums-no-print mp-edit">
+								<td><a th:if="${canBio}" th:href="@{/manpower/member/{id}(id=${m.userId})}" class="mp-bio" th:text="${m.name}">MD RAHIM</a>
+									<span th:unless="${canBio}" th:text="${m.name}">MD RAHIM</span></td>
+								<td class="small" th:text="${m.skill}">GOOD OPERATOR</td>
+								<td th:if="${canEdit and m.officer}" class="ums-no-print mp-edit">
+									<!-- officer: one of the coys, or any other text -->
+									<form class="form-inline flex-nowrap mp-offr-coy" th:action="@{/manpower/{id}(id=${m.userId})}" method="post" autocomplete="off">
+										<select class="form-control form-control-sm mr-1" style="width: 90px" aria-label="Coy">
+											<option value=""></option>
+											<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[0]}" th:selected="${m.coyKey == c[0]}">BHQ</option>
+											<option value="OTHER" th:selected="${m.coyKey == 'OTHER'}">Other…</option>
+										</select>
+										<input name="coy" type="hidden" th:value="${m.coy == 'NONE' ? '' : m.coy}"/>
+										<input class="form-control form-control-sm mr-1 mp-other" style="width: 90px" maxlength="30" placeholder="e.g. ATT"
+											   th:value="${m.coyKey == 'OTHER'} ? ${m.coy} : ''" th:hidden="${m.coyKey != 'OTHER'}" aria-label="Other coy"/>
+										<input name="skill" list="mp-skill-list" maxlength="300" class="form-control form-control-sm mr-1" style="width: 150px"
+											   th:value="${m.skill}" placeholder="Special skill" aria-label="Special skill"/>
+										<button type="submit" class="btn btn-xs btn-outline-success" title="Save">✓</button>
+									</form>
+								</td>
+								<td th:if="${canEdit and !m.officer}" class="ums-no-print mp-edit">
 									<form class="form-inline flex-nowrap" th:action="@{/manpower/{id}(id=${m.userId})}" method="post" autocomplete="off">
 										<select name="coy" class="form-control form-control-sm mr-1" style="width: 80px" aria-label="Coy"
 												title="Choosing a coy saves at once" onchange="this.form.submit()">
 											<option value=""></option>
 											<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[0]}" th:selected="${m.coy == c[0]}">BHQ</option>
 										</select>
-										<input name="trade" maxlength="30" class="form-control form-control-sm mr-1" style="width: 62px" th:value="${m.trade}" aria-label="Trade"/>
-										<button type="submit" class="btn btn-xs btn-outline-success" title="Save the trade">✓</button>
+										<select name="trade" class="form-control form-control-sm" style="width: 96px" aria-label="Trade"
+												title="Choosing a trade saves at once" onchange="this.form.submit()">
+											<option value=""></option>
+											<option th:each="t : ${trades}" th:value="${t}" th:text="${t}" th:selected="${m.trade == t}">OP</option>
+										</select>
+										<input name="skill" list="mp-skill-list" maxlength="300" class="form-control form-control-sm mx-1" style="width: 150px"
+											   th:value="${m.skill}" placeholder="Special skill" aria-label="Special skill"/>
+										<button type="submit" class="btn btn-xs btn-outline-success" title="Save the skill">✓</button>
+									</form>
+								</td>
+								<td th:if="${canManage}" class="ums-no-print mp-edit">
+									<form th:action="@{/manpower/{id}/remove(id=${m.userId})}" method="post"
+										  onsubmit="return confirm(this.getAttribute('data-q'))"
+										  th:attr="data-q=|Remove ${m.rank} ${m.name} (${m.armyNo}) from the manpower? Their login is disabled; it can be restored.|">
+										<button type="submit" class="btn btn-xs btn-outline-danger" title="Remove from the manpower">&minus;</button>
 									</form>
 								</td>
 							</tr>
@@ -103,19 +221,27 @@
 	<script>
 		(function () {
 			var f = 'all', btns = document.querySelectorAll('[data-f]');
-			var rankSel = document.getElementById('mp-rank'), coySel = document.getElementById('mp-coy'), q = document.getElementById('mp-q');
+			var rankSel = document.getElementById('mp-rank'), coySel = document.getElementById('mp-coy'), q = document.getElementById('mp-q'),
+				tradeSel = document.getElementById('mp-trade'), skillSel = document.getElementById('mp-skill');
 			function apply() {
-				var coy = coySel.value, rank = rankSel.value, text = q.value.trim().toLowerCase(), shown = 0;
+				var coy = coySel.value, rank = rankSel.value, text = q.value.trim().toLowerCase(), shown = 0,
+					trade = tradeSel.value, skill = skillSel.value;
 				document.querySelectorAll('.ums-mp-coy').forEach(function (box) {
 					var n = 0;
-					var okCoy = !coy || box.getAttribute('data-coy') === coy;
+					var boxCoy = box.getAttribute('data-coy');
 					box.querySelectorAll('tbody tr').forEach(function (tr) {
-						var ok = okCoy;
+						// a coy matches its own list and officers whose coy it is; Any other = officers with their own text
+						var ok = !coy || boxCoy === coy || tr.getAttribute('data-coy') === coy;
 						if (ok && f !== 'all') {
 							var p = f.split(':');
 							ok = p[0] === 'cat' ? tr.getAttribute('data-cat') === p[1] : tr.getAttribute('data-rank') === p[1];
 						}
 						if (ok && rank) ok = tr.getAttribute('data-rank') === rank;
+						if (ok && trade) ok = tr.getAttribute('data-trade') === trade;
+						if (ok && skill) {
+							var keys = tr.getAttribute('data-skill') || '|';
+							ok = skill === '*' ? keys !== '|' : keys.indexOf('|' + skill + '|') >= 0;
+						}
 						if (ok && text) ok = tr.getAttribute('data-s').indexOf(text) >= 0;
 						tr.hidden = !ok;
 						if (ok) tr.querySelector('.mp-ser').textContent = ++n;
@@ -125,6 +251,15 @@
 					shown += n;
 				});
 				document.getElementById('mp-count').textContent = shown;
+				// which filters are on: shown when nothing matches, and the Clear button
+				var on = [];
+				if (f !== 'all') on.push(document.querySelector('[data-f="' + f + '"]').textContent.trim());
+				[rankSel, coySel, tradeSel, skillSel].forEach(function (sel) { if (sel.value) on.push(sel.options[sel.selectedIndex].text); });
+				if (text) on.push('"' + q.value.trim() + '"');
+				document.getElementById('mp-clear').hidden = on.length === 0;
+				var none = document.getElementById('mp-none');
+				none.hidden = shown > 0;
+				none.textContent = shown > 0 ? '' : 'No member matches all of these filters: ' + on.join(' + ') + '. Remove one, or Clear filters.';
 			}
 			btns.forEach(function (b) {
 				b.addEventListener('click', function () {
@@ -139,14 +274,33 @@
 				apply();
 			});
 			coySel.addEventListener('change', apply);
+			document.getElementById('mp-clear').addEventListener('click', function () {
+				f = 'all';
+				btns.forEach(function (x) { x.className = 'btn ' + (x.getAttribute('data-f') === 'all' ? 'btn-success' : 'btn-outline-secondary'); });
+				rankSel.value = coySel.value = tradeSel.value = skillSel.value = q.value = '';
+				apply();
+			});
+			tradeSel.addEventListener('change', apply);
+			skillSel.addEventListener('change', apply);
 			q.addEventListener('input', apply);
 			document.querySelectorAll('.ums-mp-coylink').forEach(function (a) {
 				a.addEventListener('click', function (e) { e.preventDefault(); coySel.value = a.getAttribute('data-coy'); apply(); coySel.scrollIntoView({ behavior: 'smooth' }); });
 			});
+			// officer coy: the select fills the hidden "coy"; Other shows a text box
+			document.querySelectorAll('.mp-offr-coy').forEach(function (form) {
+				var sel = form.querySelector('select'), hid = form.querySelector('input[name=coy]'), other = form.querySelector('.mp-other');
+				sel.addEventListener('change', function () {
+					other.hidden = sel.value !== 'OTHER';
+					if (sel.value === 'OTHER') { other.focus(); return; }
+					hid.value = sel.value;
+					form.submit();
+				});
+				form.addEventListener('submit', function () { if (sel.value === 'OTHER') hid.value = other.value; });
+			});
 			var edit = document.getElementById('mp-edit-toggle');
 			if (edit) edit.addEventListener('click', function () {
 				var on = document.body.classList.toggle('mp-editing');
-				edit.innerHTML = on ? '<i class="fas fa-check"></i> Done editing' : '<i class="far fa-edit"></i> Edit coy / trade';
+				edit.innerHTML = on ? '<i class="fas fa-check"></i> Done editing' : '<i class="far fa-edit"></i> Edit coy / trade / skill';
 				edit.className = 'btn btn-sm ml-2 mb-2 ' + (on ? 'btn-primary' : 'btn-outline-primary');
 			});
 			if (location.hash === '#edit' && edit) edit.click();

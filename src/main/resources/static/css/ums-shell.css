@@ -1198,7 +1198,7 @@ body.ums-app .main-sidebar.ums-sidebar .ums-mod-links .nav-link.active .ums-ico-
 @media print { .ums-se-sheet { max-width: none; } .ums-se-title { page-break-after: avoid; } }
 
 /* ===== Manpower State (manpower/index.html) ===== */
-.ums-mp-state { width: auto; min-width: 640px; text-align: center; }
+.ums-mp-state { width: 100%; min-width: 640px; text-align: center; }
 .ums-mp-state th:first-child { text-align: left; }
 .ums-mp-state tfoot th { background: #f1f4f2; }
 .ums-mp-filters { margin: 6px 0 10px; }
@@ -1230,3 +1230,61 @@ body.mp-editing .ums-mp-list .mp-edit { display: table-cell; }
 body.of-editing .ums-of-table .of-edit { display: table-cell; }
 body.of-editing .ums-of-meta.of-edit { display: block; }
 .ums-of-table td:nth-child(4) { min-width: 230px; }
+
+/* Performance > Performance Report: top performer pop-ups (performance/report.html .ums-rank-ov), a ranking card in the
+   style of a cricket top-5 table: #1 large with the profile photo, then the rest in rows. A fixed overlay, not <dialog>. */
+.ums-rank-ov { position: fixed; inset: 0; z-index: 1060; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(10, 20, 14, 0.65); }
+.ums-rank-ov[hidden] { display: none; }
+body.ums-rank-open { overflow: hidden; }
+.ums-rank-dlg { width: min(580px, 100%); max-height: 90vh; overflow: auto; border-radius: 14px; opacity: 1;
+    background: #fff; color: #1f2a22; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4); }
+.ums-rank-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 16px 20px; background: linear-gradient(135deg, #1e3d2a 0%, #2f5d3f 100%); color: #fff; }
+.ums-rank-head h3 { margin: 0; color: #fff; font-size: 20px; font-weight: 700; }
+.ums-rank-head small { color: rgba(255, 255, 255, 0.8); }
+.ums-rank-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.15);
+    color: #fff; font-size: 20px; line-height: 30px; cursor: pointer; }
+.ums-rank-x:hover { background: rgba(255, 255, 255, 0.3); }
+.ums-rank-hero { display: flex; align-items: center; gap: 16px; padding: 18px 20px;
+    background: linear-gradient(180deg, #fbf3df 0%, #fff 100%); border-bottom: 1px solid #eee; }
+.ums-rank-hero-body { flex: 1; min-width: 0; }
+.ums-rank-no { display: inline-block; min-width: 30px; padding: 2px 8px; border-radius: 999px; text-align: center;
+    background: linear-gradient(180deg, #e9b64e 0%, #c98a19 100%); color: #2b1c00; font-weight: 700; }
+.ums-rank-row { display: flex; align-items: center; gap: 12px; padding: 10px 20px; }
+.ums-rank-row + .ums-rank-row { border-top: 1px solid #f0f0f0; }
+.ums-rank-row-body { flex: 1; min-width: 0; }
+.ums-rank-pos { flex: none; width: 34px; color: #6c757d; font-size: 18px; font-weight: 700; text-align: center; }
+.ums-rank-pos.ums-rank-res { color: #1e5631; font-size: 13px; }
+.ums-rank-photo { position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px;
+    overflow: hidden; border-radius: 50%; background: #e7f1ea; color: #1e5631; font-weight: 700; font-size: 18px; }
+.ums-rank-photo.is-lg { width: 96px; height: 96px; font-size: 36px; box-shadow: 0 0 0 3px #e9b64e; }
+.ums-rank-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ums-rank-name { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ums-rank-hero .ums-rank-name { margin-top: 6px; font-size: 18px; white-space: normal; }
+.ums-rank-meta { overflow: hidden; color: #6c757d; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.ums-rank-score { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.ums-rank-score b { font-size: 18px; }
+.ums-rank-score span { color: #c98a19; font-size: 12px; letter-spacing: 1px; }
+.ums-rank-score.is-lg b { color: #1e3d2a; font-size: 34px; }
+.ums-rank-score.is-lg span { font-size: 15px; }
+.ums-rank-empty { margin: 0; padding: 20px; color: #6c757d; }
+.ums-rank-btn { margin: 0 6px 6px 0; border-radius: 999px; }
+@media (max-width: 480px) { .ums-rank-hero { flex-wrap: wrap; } .ums-rank-score.is-lg { align-items: flex-start; } }
+.ums-rank-foot { padding: 12px 20px 16px; border-top: 1px solid #f0f0f0; text-align: center; }
+a.ums-rank-name { color: #1f2a22; }
+a.ums-rank-name:hover { color: #1e5631; text-decoration: underline; }
+/* Performance Report: the top 10 on the page (same ranking card, not in a pop-up) */
+.ums-rank-inline { max-width: 760px; overflow: hidden; border: 1px solid #e3e8e5; border-radius: 14px; background: #fff; }
+/* Task Management: small progress tracker of a long task (task/tracker.html), 25 / 50 / 75 / 100 */
+.tk-track { display: flex; min-width: 170px; max-width: 320px; margin: 0; padding: 0; list-style: none; }
+.tk-track li { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; }
+.tk-track li + li::before { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 3px; background: #dfe5e1; z-index: 0; }
+.tk-track li.is-done + li::before, .tk-track li.is-done::before { background: #2e8b57; }
+.tk-track .tk-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border: 2px solid #cfd8d2;
+    border-radius: 50%; background: #fff; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+.tk-track li.is-done .tk-dot { border-color: #2e8b57; background: #2e8b57; }
+.tk-track li.is-next .tk-dot { border-color: #e9b64e; box-shadow: 0 0 0 3px rgba(233, 182, 78, .25); }
+.tk-track small { margin-top: 2px; color: #6c757d; font-size: 11px; }
+.tk-track li.is-done small { color: #1e5631; font-weight: 600; }
+.tk-track.is-late li.is-next .tk-dot { border-color: #dc3545; box-shadow: 0 0 0 3px rgba(220, 53, 69, .2); }

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title th:text="${b.name}">Biodata</title>
+</head>
+<body>
+<!-- A member's biodata (ManpowerController.member, MemberBioService): unit details and the personal record from the master
+     sheet. A field the sheet has no value for is left out; Punishment shows only when YES, Cat C only when there is one. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="mb-2 d-print-none">
+				<a class="btn btn-sm btn-outline-secondary" th:href="@{/manpower}"><i class="fas fa-arrow-left"></i> Manpower State</a>
+				<button type="button" class="btn btn-sm btn-outline-dark ml-1" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+			</div>
+
+			<div class="bio-card">
+				<!-- header: photo, rank and name, army no, coy, trade -->
+				<div class="bio-head">
+					<span class="bio-photo">
+						<span th:text="${#strings.substring(b.name, 0, 1)}">M</span>
+						<img th:if="${b.hasPhoto}" th:src="@{/member-photo/{id}(id=${b.userId})}" alt="" onerror="this.remove()"/>
+					</span>
+					<div class="bio-title">
+						<div class="bio-rank" th:text="${b.rank}">Sgt</div>
+						<h2 th:text="${b.name}">MD RAHIM</h2>
+						<div class="bio-chips">
+							<span class="bio-chip"><small>Army No</small><b th:text="${b.armyNo}">1600000</b></span>
+							<span class="bio-chip" th:if="${b.coy != null}"><small>Coy</small><b th:text="${b.coy}">OP Coy</b></span>
+							<span class="bio-chip" th:if="${b.trade != null}"><small>Trade</small><b th:text="${b.trade}">OP</b></span>
+							<span class="bio-chip is-blood" th:if="${s != null and s.bloodGroup != null}"><small>Blood Gp</small><b th:text="${s.bloodGroup}">B+</b></span>
+						</div>
+					</div>
+				</div>
+
+				<p class="bio-none" th:if="${s == null}">No record from the master sheet yet. Import it on Manpower State (Master sheet).</p>
+
+				<div class="bio-grid" th:if="${s != null}">
+					<!-- personal -->
+					<section class="bio-sec" th:if="${s.fatherName != null or s.district != null or s.mobile != null or s.mobile2 != null or b.birthDate != null or s.bloodGroup != null or s.civilEdn != null}">
+						<h3><i class="fas fa-user"></i> Personal</h3>
+						<dl>
+							<th:block th:if="${s.fatherName != null}"><dt>Father's name</dt><dd th:text="${s.fatherName}">ABUL KALAM</dd></th:block>
+							<th:block th:if="${s.district != null}"><dt>District</dt><dd th:text="${s.district}">JESSORE</dd></th:block>
+							<th:block th:if="${s.mobile != null}"><dt>Mobile</dt><dd><a th:href="'tel:' + ${s.mobile}" th:text="${s.mobile}">01700000000</a></dd></th:block>
+							<th:block th:if="${s.mobile2 != null}"><dt>Second mobile</dt><dd><a th:href="'tel:' + ${s.mobile2}" th:text="${s.mobile2}">01800000000</a></dd></th:block>
+							<th:block th:if="${b.birthDate != null}"><dt>Date of birth</dt><dd><span th:text="${b.birthDate}">01 Jan 1990</span>
+								<small class="text-muted" th:if="${b.age != null}" th:text="'(' + ${b.age} + ')'">(36 yrs)</small></dd></th:block>
+							<th:block th:if="${s.bloodGroup != null}"><dt>Blood group</dt><dd th:text="${s.bloodGroup}">B+</dd></th:block>
+							<th:block th:if="${s.civilEdn != null}"><dt>Civil education</dt><dd th:text="${s.civilEdn}">HSC</dd></th:block>
+						</dl>
+					</section>
+
+					<!-- member state: family member, marital status, next of kin, children -->
+					<section class="bio-sec" th:if="${s.familyMember or s.maritalStatus != null or s.nok != null or s.children != null}">
+						<h3><i class="fas fa-home"></i> Member State</h3>
+						<dl>
+							<th:block th:if="${s.familyMember}"><dt>Family</dt><dd><span class="badge badge-success">Family member</span></dd></th:block>
+							<th:block th:if="${s.maritalStatus != null}"><dt>Marital status</dt><dd th:text="${s.maritalStatus}">MARRIED</dd></th:block>
+							<th:block th:if="${s.nok != null}"><dt>Next of kin</dt><dd th:text="${s.nok}">WIFE</dd></th:block>
+							<th:block th:if="${s.children != null}"><dt>Children</dt><dd th:text="${s.children}">2</dd></th:block>
+						</dl>
+					</section>
+
+					<!-- service -->
+					<section class="bio-sec" th:if="${b.enrolmentDate != null or b.unitJoinDate != null}">
+						<h3><i class="fas fa-shield-alt"></i> Service</h3>
+						<dl>
+							<th:block th:if="${b.enrolmentDate != null}"><dt>Enrolment</dt><dd th:text="${b.enrolmentDate}">22 Jan 2017</dd></th:block>
+							<th:block th:if="${b.serviceLength != null}"><dt>Service length</dt><dd><b th:text="${b.serviceLength}">9 yrs 11 months</b></dd></th:block>
+							<th:block th:if="${b.unitJoinDate != null}"><dt>Joined unit</dt><dd th:text="${b.unitJoinDate}">17 Oct 2025</dd></th:block>
+							<th:block th:if="${b.unitService != null}"><dt>In the unit</dt><dd th:text="${b.unitService}">1 yr 2 months</dd></th:block>
+						</dl>
+					</section>
+
+					<!-- skill and course -->
+					<section class="bio-sec" th:if="${b.skill != null or s.splCourse != null}">
+						<h3><i class="fas fa-star"></i> Skill &amp; Course</h3>
+						<dl>
+							<th:block th:if="${b.skill != null}"><dt>Special skill</dt><dd th:text="${b.skill}">GOOD OPERATOR</dd></th:block>
+							<th:block th:if="${s.splCourse != null}"><dt>Special course</dt><dd th:text="${s.splCourse}">PT COURSE</dd></th:block>
+						</dl>
+					</section>
+
+					<!-- only when there is one -->
+					<section class="bio-sec is-warn" th:if="${b.punished}">
+						<h3><i class="fas fa-gavel"></i> Punishment</h3>
+						<p class="bio-pre" th:text="${s.punishmentDetails != null} ? ${s.punishmentDetails} : 'Yes (no details in the sheet)'">BAA Sec 55</p>
+					</section>
+					<section class="bio-sec is-catc" th:if="${b.catC}">
+						<h3><i class="fas fa-notes-medical"></i> Cat C / Problem</h3>
+						<p class="bio-pre" th:text="${s.catC}">CAT-C</p>
+					</section>
+				</div>
+			</div>
+		</div>
+	</section>
+	<style>
+		.bio-card { max-width: 980px; overflow: hidden; border: 1px solid #e1e7e3; border-radius: 16px; background: #fff;
+			box-shadow: 0 6px 24px rgba(20, 40, 28, .08); }
+		.bio-head { display: flex; align-items: center; gap: 22px; padding: 24px 28px;
+			background: linear-gradient(135deg, #1e3d2a 0%, #2f5d3f 60%, #3f7a52 100%); color: #fff; }
+		.bio-photo { position: relative; flex: none; display: grid; place-items: center; width: 110px; height: 110px; overflow: hidden;
+			border-radius: 50%; background: #e7f1ea; color: #1e5631; font-size: 42px; font-weight: 700; box-shadow: 0 0 0 4px #e9b64e; }
+		.bio-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+		.bio-title { min-width: 0; }
+		.bio-rank { color: #e9b64e; font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+		.bio-title h2 { margin: 2px 0 10px; color: #fff; font-size: 26px; font-weight: 700; }
+		.bio-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+		.bio-chip { display: inline-flex; flex-direction: column; padding: 4px 12px; border-radius: 10px; background: rgba(255, 255, 255, .12); line-height: 1.2; }
+		.bio-chip small { color: rgba(255, 255, 255, .7); font-size: 11px; text-transform: uppercase; }
+		.bio-chip b { font-size: 15px; }
+		.bio-chip.is-blood { background: rgba(220, 53, 69, .35); }
+		.bio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; padding: 22px 28px 28px; }
+		.bio-sec { padding: 14px 16px; border: 1px solid #edf1ee; border-radius: 12px; background: #fbfcfb; }
+		.bio-sec h3 { margin: 0 0 10px; color: #1e5631; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+		.bio-sec h3 i { width: 18px; margin-right: 4px; color: #c98a19; }
+		.bio-sec dl { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; margin: 0; }
+		.bio-sec dt { color: #6c757d; font-weight: 500; }
+		.bio-sec dd { margin: 0; font-weight: 600; word-break: break-word; }
+		.bio-sec.is-warn { border-color: #f3c2c7; background: #fff6f7; }
+		.bio-sec.is-warn h3, .bio-sec.is-warn h3 i { color: #b02a37; }
+		.bio-sec.is-catc { border-color: #f5dfa8; background: #fffaf0; }
+		.bio-pre { margin: 0; white-space: pre-line; }
+		.bio-empty, .bio-none { margin: 0; color: #6c757d; }
+		.bio-none { padding: 22px 28px; }
+		@media print { .bio-card { box-shadow: none; } .bio-head { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+		@media (max-width: 576px) { .bio-head { flex-direction: column; text-align: center; } .bio-chips { justify-content: center; } }
+	</style>
+</div>
+</body>
+</html>
