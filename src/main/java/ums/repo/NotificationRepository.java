@@ -20,12 +20,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     /**
      * Enabled users who may decide requests of a module: their role has EDIT on the menu with this url
-     * ("outpass" == "/outpass"), or they are SUPERADMIN (who may do everything).
+     * ("outpass" == "/outpass"), or they are SUPERADMIN or ADMIN (who may do everything).
      */
     @Query(value = "SELECT DISTINCT u.ID FROM auth_user u JOIN auth_user_auth_role x ON x.AUTH_USER_ID = u.ID "
             + "WHERE u.ENABLED = TRUE AND ("
             + " x.AUTH_ROLE_ID IN (SELECT a.role_id FROM access a JOIN menu m ON m.id = a.form_id JOIN `action` act ON act.id = a.action_id "
             + "   WHERE TRIM(LEADING '/' FROM TRIM(m.url)) = :url AND UPPER(act.en_name) = 'EDIT' AND a.status = TRUE)"
-            + " OR x.AUTH_ROLE_ID IN (SELECT r.ID FROM auth_role r WHERE r.AUTHORITY = 'SUPERADMIN'))", nativeQuery = true)
+            + " OR x.AUTH_ROLE_ID IN (SELECT r.ID FROM auth_role r WHERE r.AUTHORITY IN ('SUPERADMIN', 'ADMIN')))", nativeQuery = true)
     List<Long> findApproverIds(@Param("url") String url);
 }

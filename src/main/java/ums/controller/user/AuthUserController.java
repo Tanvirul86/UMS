@@ -42,6 +42,10 @@ public class AuthUserController extends Collective {
 
     @Autowired
     private UnitTaskService unitTaskService;
+    @Autowired
+    private ums.service.TaskPerformanceService taskPerformanceService;
+    @Autowired
+    private ums.service.CourseResultService courseResultService;
     //endregion
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','VIEW')")
@@ -321,7 +325,7 @@ public class AuthUserController extends Collective {
 //        return "login";
 //    }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER','TRG_CLK')")
     @GetMapping(value = "/account/{id}")
     public String account(@PathVariable Long id, Model model, HttpSession session) {
         // this page shows the photo and signature: own profile only (it is only linked for that)
@@ -342,6 +346,10 @@ public class AuthUserController extends Collective {
             Object me = session.getAttribute("userId");
             if (me != null && id.toString().equals(me.toString())) {
                 model.addAttribute("myTasks", this.unitTaskService.assignedTo(id));
+                // own overall performance (average of task ratings); never the rating of a single task
+                this.taskPerformanceService.overall(id).ifPresent(r -> model.addAttribute("myPerformance", r));
+                // own course results (entered by the Trg Clk; they count in the overall rating)
+                model.addAttribute("myCourses", this.courseResultService.forUser(id));
             }
             Message("", true, model);
             return "master/profile/form";
@@ -351,7 +359,7 @@ public class AuthUserController extends Collective {
         }
     }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN','ADJT','BSM','CSM','COY_COMD','USER','TRG_CLK')")
     @PostMapping(value = "/account")
     public String updateAccount(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, Model model, HttpSession session) {
         if (!bindingResult.hasErrors()) {
@@ -406,8 +414,8 @@ public class AuthUserController extends Collective {
         return "master/profile/form";
     }
 
-    //region User Update For SUPERADMIN
-    @PreAuthorize("hasAnyRole('SUPERADMIN')")
+    //region User Update For SUPERADMIN and ADMIN
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN')")
     @RequestMapping(value={"/user-list", "/user-list"}, method = { RequestMethod.GET,RequestMethod.POST })
     public String userList(@ModelAttribute("AuthUser") AuthUser authUser, Model model, HttpSession session) {
         try {
@@ -427,7 +435,7 @@ public class AuthUserController extends Collective {
         }
     }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN')")
     @GetMapping(value = "/user/{id}")
     public String user(@PathVariable Long id, Model model, HttpSession session) {
         try {
@@ -442,7 +450,7 @@ public class AuthUserController extends Collective {
         }
     }
 
-    @PreAuthorize("hasAnyRole('SUPERADMIN')")
+    @PreAuthorize("hasAnyRole('SUPERADMIN','ADMIN')")
     @PostMapping(value = "/user")
     public String user(@ModelAttribute("AuthUser") AuthUser authUser, Model model, HttpSession session) {
         try {
@@ -480,11 +488,16 @@ public class AuthUserController extends Collective {
         return Long.valueOf(session.getAttribute("userId").toString());
     }
 
-    /** The user to edit or delete: SUPERADMIN manages everyone, others only the users they created (the ones in their list). */
+    /** SUPERADMIN (role id 1) and ADMIN (role id 2) have every permission. */
+    private static boolean fullAccess(HttpSession session) {
+        String roleId = session.getAttribute("roleId").toString();
+        return roleId.equals("1") || roleId.equals("2");
+    }
+
+    /** The user to edit or delete: SUPERADMIN and ADMIN manage everyone, others only the users they created (the ones in their list). */
     private AuthUser requireManaged(Long id, HttpSession session) {
         AuthUser user = id == null ? null : this.authUserService.findById(id);
-        boolean superAdmin = session.getAttribute("roleId").toString().equals("1");
-        if (user == null || !(superAdmin || currentUserId(session).equals(user.getCreatedBy()))) {
+        if (user == null || !(fullAccess(session) || currentUserId(session).equals(user.getCreatedBy()))) {
             throw new AccessDeniedException("Not allowed to manage this user.");
         }
         return user;
@@ -496,14 +509,14 @@ public class AuthUserController extends Collective {
         binder.setDisallowedFields("authRoles*", "failedAttempt*", "lastFailedAt", "createdBy", "createdDate");
     }
 
-    /** Roles the signed-in user may give on the user form: SUPERADMIN also gives ADMIN; everyone gives ADJT, BSM, CSM, COY_COMD, USER. */
+    /** Roles the signed-in user may give on the user form: SUPERADMIN and ADMIN also give ADMIN; everyone gives ADJT, BSM, CSM, COY_COMD, TRG_CLK, USER. */
     private List<AuthRole> roleList(HttpSession session) {
-        boolean superAdmin = session.getAttribute("roleId").toString().equals("1");
+        boolean superAdmin = fullAccess(session);
         List<AuthRole> roleList = new ArrayList<>();
         for (AuthRole role : authRoleService.findAll()) {
             String authority = role.getAuthority() == null ? "" : role.getAuthority().trim().toUpperCase(java.util.Locale.ROOT);
             if (authority.equals("USER") || authority.equals("ADJT") || authority.equals("BSM") || authority.equals("CSM")
-                    || authority.equals("COY_COMD")
+                    || authority.equals("COY_COMD") || authority.equals("TRG_CLK")
                     || (superAdmin && authority.equals("ADMIN"))) {
                 roleList.add(role);
             }

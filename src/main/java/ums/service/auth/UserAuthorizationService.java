@@ -8,7 +8,7 @@ import java.util.List;
 public interface UserAuthorizationService {
 
     /**
-     * SUPERADMIN is always granted, regardless of Access-table data.
+     * SUPERADMIN and ADMIN are always granted, regardless of Access-table data.
      * Every other role is checked against the assigned Access/Permission rows
      * for their role, the given module (accessName), and the given permission
      * (VIEW/ADD/EDIT/DELETE).
@@ -21,7 +21,7 @@ public interface UserAuthorizationService {
     /**
      * The sidebar tree the current user may see. An entry is included when it is active, not hidden and
      * VIEW is granted on it (and on every ancestor); a group is only included if at least one of its children
-     * is, and a leaf needs a real url. SUPERADMIN sees every active, non-hidden entry. Group vs leaf is decided
+     * is, and a leaf needs a real url. SUPERADMIN and ADMIN see every active, non-hidden entry. Group vs leaf is decided
      * by the tree structure (has children), not by menu_type.
      */
     List<NavItem> visibleMenus();

@@ -24,8 +24,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Centralizes the SUPERADMIN bypass so individual controllers never need their
- * own SUPERADMIN check: SUPERADMIN is always allowed; every other role is
+ * Centralizes the full-access bypass so individual controllers never need their
+ * own check: SUPERADMIN and ADMIN are always allowed (every module, every permission, every menu); every other role is
  * checked against the Access table (role x module x permission) configured
  * through the Access/Role admin screens.
  *
@@ -51,7 +51,7 @@ public class UserAuthorizationServiceImpl implements UserAuthorizationService {
             return false;
         }
 
-        if (isSuperAdmin(authentication)) {
+        if (isFullAccess(authentication)) {
             return true;
         }
 
@@ -90,8 +90,8 @@ public class UserAuthorizationServiceImpl implements UserAuthorizationService {
         }
 
         try {
-            Set<Long> viewable = null; // null = no restriction (SUPERADMIN)
-            if (!isSuperAdmin(authentication)) {
+            Set<Long> viewable = null; // null = no restriction (SUPERADMIN, ADMIN)
+            if (!isFullAccess(authentication)) {
                 Long roleId = currentRoleId();
                 if (roleId == null) {
                     return Collections.emptyMap();
@@ -169,10 +169,11 @@ public class UserAuthorizationServiceImpl implements UserAuthorizationService {
         return path;
     }
 
-    private boolean isSuperAdmin(Authentication authentication) {
+    /** SUPERADMIN and ADMIN have every permission. */
+    private boolean isFullAccess(Authentication authentication) {
         return authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .anyMatch(authority -> "ROLE_SUPERADMIN".equals(authority));
+                .anyMatch(authority -> "ROLE_SUPERADMIN".equals(authority) || "ROLE_ADMIN".equals(authority));
     }
 
     private Long currentRoleId() {
