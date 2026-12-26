@@ -236,6 +236,38 @@
         </article>
     </section>
 
+    <!-- Top 5 Performers: the five best members by overall rating (tasks and courses, all time; at least
+         TaskPerformanceService.MIN_RATED_FOR_TOP assessments), seen by everyone. Names open the record for the officer level only. -->
+    <section class="ums-row ums-row-top" th:with="top5=${@taskPerformanceService.top(5)},
+                                                  canOpen=${@unitTaskService.isCurrentUserOfficerLevel()}">
+        <article class="ums-card ums-top5">
+            <div class="ums-card-head">
+                <h2 class="ums-card-title">Top 5 Performers <small class="ums-ev-date">· Overall rating</small></h2>
+                <a class="ums-viewall" th:if="${canOpen}" th:href="@{/performance}">
+                    <span>Report</span><svg class="ums-ico" aria-hidden="true"><use th:href="|${ico}#i-arrow-right|"/></svg>
+                </a>
+            </div>
+            <p class="ums-ev-empty" th:if="${#lists.isEmpty(top5)}">No one is rated yet.</p>
+            <ol class="ums-top5-list" th:unless="${#lists.isEmpty(top5)}">
+                <li th:each="r, st : ${top5}" th:classappend="${st.first} ? 'is-first'">
+                    <span class="ums-top5-pos" th:text="${st.count}">1</span>
+                    <span class="ums-top5-photo">
+                        <span th:text="${#strings.substring(r.name, 0, 1)}">M</span>
+                        <img th:src="@{/member-photo/{id}(id=${r.userId})}" alt="" loading="lazy" onerror="this.remove()"/>
+                    </span>
+                    <a class="ums-top5-name" th:if="${canOpen}" th:href="@{/performance/member/{id}(id=${r.userId},source='ALL')}"
+                       th:text="${r.name}" th:title="${r.name}">Md Rahim</a>
+                    <span class="ums-top5-name" th:unless="${canOpen}" th:text="${r.name}" th:title="${r.name}">Md Rahim</span>
+                    <span class="ums-top5-meta" th:text="${r.rank != null ? r.rank : ''}">Sgt</span>
+                    <span class="ums-top5-score">
+                        <b th:text="${#numbers.formatDecimal(r.avgRating, 1, 2)}">4.75</b>
+                        <span th:text="${#strings.repeat('★', r.stars) + #strings.repeat('☆', 5 - r.stars)}">★★★★★</span>
+                    </span>
+                </li>
+            </ol>
+        </article>
+    </section>
+
 </div>
 </body>
 </html>

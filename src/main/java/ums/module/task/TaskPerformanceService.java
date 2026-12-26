@@ -22,8 +22,9 @@ import java.util.*;
  * of every assessment: each rated task (1-5 from the giver) and each course result (its points, entered by the Trg Clk).
  * Members are grouped by their current rank.
  * The report can count only tasks (Task Management's report), only courses, or both (Performance module).
- * Who sees what: the report, the top performers and a member's record (for promotion boards) are officer level only;
- * each member sees their own overall rating on their profile (overall), never the rating of a single task.
+ * Who sees what: the report and a member's record (for promotion boards) are officer level only; the top 5 by overall
+ * rating are on the dashboard for everyone (top(5)); each member sees their own overall rating on their profile (overall),
+ * never the rating of a single task.
  */
 @Service
 public class TaskPerformanceService {

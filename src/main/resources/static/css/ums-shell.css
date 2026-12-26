@@ -1288,3 +1288,24 @@ a.ums-rank-name:hover { color: #1e5631; text-decoration: underline; }
 .tk-track small { margin-top: 2px; color: #6c757d; font-size: 11px; }
 .tk-track li.is-done small { color: #1e5631; font-weight: 600; }
 .tk-track.is-late li.is-next .tk-dot { border-color: #dc3545; box-shadow: 0 0 0 3px rgba(220, 53, 69, .2); }
+
+/* dashboard: Top 5 Performers (dashboard.html .ums-top5), seen by everyone */
+.ums-row-top { grid-template-columns: minmax(0, 1fr); margin-top: 22px; margin-bottom: 0; }
+.ums-top5-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 10px 0 6px; padding: 0; list-style: none; }
+.ums-top5-list li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0;
+  padding: 12px 8px 10px; border: 1px solid rgba(178, 214, 160, 0.16); border-radius: 11px; background: rgba(0, 0, 0, 0.16); text-align: center; }
+.ums-top5-list li.is-first { border-color: rgba(233, 182, 78, 0.6); background: rgba(233, 182, 78, 0.1); }
+.ums-top5-pos { position: absolute; top: 6px; left: 8px; color: var(--ums-ink-soft); font-size: 15px; font-weight: 700; }
+.ums-top5-list li.is-first .ums-top5-pos { color: #e9b64e; }
+.ums-top5-photo { position: relative; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden;
+  border-radius: 50%; background: #2f5a34; color: #fff; font-size: 22px; font-weight: 700; }
+.ums-top5-list li.is-first .ums-top5-photo { box-shadow: 0 0 0 3px #e9b64e; }
+.ums-top5-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ums-top5-name { max-width: 100%; overflow: hidden; color: var(--ums-ink); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+a.ums-top5-name:hover { color: #9fe8a8; }
+.ums-top5-meta { color: var(--ums-ink-soft); font-size: 13px; }
+.ums-top5-score { display: flex; flex-direction: column; line-height: 1.2; }
+.ums-top5-score b { font-size: 17px; }
+.ums-top5-score span { color: #e9b64e; font-size: 12px; letter-spacing: 1px; }
+@media (max-width: 900px) { .ums-top5-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .ums-top5-list { grid-template-columns: minmax(0, 1fr); } }
