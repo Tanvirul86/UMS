@@ -27,6 +27,7 @@ src/main/resources/
 
 | Module | Java package | Pages | Menu url |
 |---|---|---|---|
+| Complain / Advice (anonymous) | `module/complaint` | `templates/complaint` | `/complaint` |
 | Daily Orders | `module/dailyorder` | `templates/daily-orders` | `/daily-orders` |
 | Duty Allot | `module/dutyallot` | `templates/duty-allot` | `/duty-allot` |
 | Event Update | `module/eventupdate` | `templates/event-update` | `/event-update` |
