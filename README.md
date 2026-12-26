@@ -44,7 +44,6 @@ src/main/resources/
 | Unit Duty | `module/unitduty` | `templates/unit-duty` | `/unit-duty` |
 | Unit History | `module/unithistory` | `templates/unit-history` | `/unit-history` |
 | Unit Strength | `module/unitstrength` | `templates/unit-strength` | `/unit-strength` |
-| Vehicle | `module/vehicle` | `templates/vehicle` | `/vehicle` |
 
 ## Adding a module
 

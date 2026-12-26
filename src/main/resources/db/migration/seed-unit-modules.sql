@@ -1,4 +1,4 @@
--- Unit modules in the sidebar: Parade State, Leave, Outpass, Vehicle and Task Management.
+-- Unit modules in the sidebar: Parade State, Leave, Outpass and Task Management (Vehicle was removed, see the end).
 -- Each is a top-level Menu row shown in the side menu ("Show In: Side Menu"); its url is the page link and the
 -- permission key used by ModuleController. Additive + idempotent: re-running it changes nothing.
 
@@ -19,17 +19,14 @@ INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_p
 SELECT NULL, 'Outpass Management', 'আউটপাস ব্যবস্থাপনা', 3, '/outpass', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'outpass');
 INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
-SELECT NULL, 'Vehicle Management', 'যানবাহন ব্যবস্থাপনা', 4, '/vehicle', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
-WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'vehicle');
-INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
 SELECT NULL, 'Task Management', 'কাজ ব্যবস্থাপনা', 5, '/task', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'task');
 
--- ADMIN can open all five (VIEW). SUPERADMIN needs no rows. Other roles: tick VIEW on the Access screen.
+-- ADMIN can open all four (VIEW). SUPERADMIN needs no rows. Other roles: tick VIEW on the Access screen.
 INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
 SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
 FROM auth_role r
-JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'leave', 'outpass', 'vehicle', 'task')
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'leave', 'outpass', 'task')
 JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
 WHERE r.AUTHORITY = 'ADMIN'
   AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
@@ -52,7 +49,7 @@ SELECT 'ADJT', NULL, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM auth_role WHERE
 INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
 SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
 FROM auth_role r
-JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'leave', 'outpass', 'vehicle', 'task')
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'leave', 'outpass', 'task')
 JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
                 OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'outpass' AND UPPER(a.en_name) IN ('ADD', 'EDIT'))
 WHERE r.AUTHORITY = 'ADJT'
@@ -288,18 +285,16 @@ JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
 WHERE r.AUTHORITY = 'BSM'
   AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = r.ID AND y.form_id = m.id AND y.action_id = a.id);
 
--- ---------------------------------------------------------------- Parade State, Vehicle, Task
+-- ---------------------------------------------------------------- Parade State, Task
 -- Parade State: seen by ADMIN, ADJT, BSM, CSM, COY_COMD; reported (EDIT) by ADMIN, ADJT, BSM, CSM.
--- Vehicle: seen by the same; register and trips (EDIT) by ADMIN, ADJT.
 -- Task: everyone sees own tasks (VIEW); ADMIN, ADJT, BSM, CSM, COY_COMD give tasks (ADD); ADMIN, ADJT see all (EDIT).
 INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
 SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
 FROM auth_role r
-JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'vehicle', 'task')
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'task')
 JOIN `action` a ON
-     (TRIM(LEADING '/' FROM TRIM(m.url)) IN ('parade-state', 'vehicle') AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM','COY_COMD') AND UPPER(a.en_name) = 'VIEW')
+     (TRIM(LEADING '/' FROM TRIM(m.url)) = 'parade-state' AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM','COY_COMD') AND UPPER(a.en_name) = 'VIEW')
   OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'parade-state' AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM') AND UPPER(a.en_name) = 'EDIT')
-  OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'vehicle' AND r.AUTHORITY IN ('ADMIN','ADJT') AND UPPER(a.en_name) = 'EDIT')
   OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'task' AND UPPER(a.en_name) = 'VIEW')
   OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'task' AND r.AUTHORITY IN ('ADMIN','ADJT','BSM','CSM','COY_COMD') AND UPPER(a.en_name) = 'ADD')
   OR (TRIM(LEADING '/' FROM TRIM(m.url)) = 'task' AND r.AUTHORITY IN ('ADMIN','ADJT') AND UPPER(a.en_name) = 'EDIT')
@@ -368,4 +363,27 @@ JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'duty-all
 JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
                 OR (r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'CSM') AND UPPER(a.en_name) = 'EDIT')
 WHERE r.AUTHORITY IN ('ADMIN', 'ADJT', 'BSM', 'CSM', 'COY_COMD', 'USER')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- ---------------------------------------------------------------- Vehicle Management removed
+-- The module is gone from the code: its menu is hidden and its access rows removed. Tables vehicle and vehicle_trip
+-- are left as they are (empty).
+UPDATE menu SET is_active = 0, is_hide = 1
+WHERE p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(url)) = 'vehicle';
+DELETE x FROM access x JOIN menu m ON m.id = x.form_id
+WHERE m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'vehicle';
+
+-- ---------------------------------------------------------------- Complain / Advice
+-- Every role opens it (VIEW). Inside, the rank and role decide (ComplaintService.rights): JCOs and soldiers write
+-- anonymously, Admin and officers read and reply, only SUPERADMIN sees who wrote.
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Complain / Advice', 'অভিযোগ / পরামর্শ', 4, '/complaint', '', 'module', 'SIDE', 0, 0, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'complaint');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'complaint'
+JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
+WHERE r.AUTHORITY NOT IN ('SUPERADMIN', 'ADMIN')
   AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);

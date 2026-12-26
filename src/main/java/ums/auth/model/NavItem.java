@@ -110,7 +110,7 @@ public class NavItem {
         if (name.contains("officer")) return "i-users";
         if (name.contains("parade")) return "i-user-check";
         if (name.contains("outpass") || name.contains("out pass")) return "i-clipboard-check";
-        if (name.contains("vehicle") || name.contains("transport")) return "i-truck";
+        if (name.contains("complain") || name.contains("advice")) return "i-shield";
         if (name.contains("task")) return "i-clipboard";
         if (name.contains("leave") || name.contains("attendance") || name.contains("calendar") || name.contains("training")) return "i-calendar";
         if (name.contains("inventory") || name.contains("logistic") || name.contains("store")) return "i-box";

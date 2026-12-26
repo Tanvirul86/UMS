@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Complain / Advice</title>
+</head>
+<body>
+<!-- Complain / Advice (ComplaintController). Tabs: mine (JCOs and soldiers: write and follow their own), all (Admin and
+     officers: read and reply). The writer's name is in the rows for SUPERADMIN only (row.author). -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Complain / Advice <small class="text-muted ml-2">অভিযোগ / পরামর্শ</small></h3>
+				</div>
+
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+
+				<div class="card-body">
+					<div th:if="${!me.canWrite and !me.canRead}" class="alert alert-info">
+						This page is for JCOs and soldiers to send a complain or advice, and for Admin and officers to read them.
+					</div>
+
+					<ul class="nav nav-tabs mb-3" th:if="${me.canWrite or me.canRead}">
+						<li class="nav-item" th:if="${me.canWrite}">
+							<a class="nav-link" th:classappend="${tab == 'mine'} ? 'active'" th:href="@{/complaint(tab='mine')}">Send / My submissions</a>
+						</li>
+						<li class="nav-item" th:if="${me.canRead}">
+							<a class="nav-link" th:classappend="${tab == 'all'} ? 'active'" th:href="@{/complaint(tab='all')}">
+								All submissions <span class="badge badge-warning" th:if="${newCount > 0}" th:text="${newCount}">3</span></a>
+						</li>
+					</ul>
+
+					<!-- ============ write (JCO / soldier) ============ -->
+					<th:block th:if="${tab == 'mine' and me.canWrite}">
+						<div class="alert alert-secondary small">
+							<i class="fas fa-user-secret mr-1"></i>
+							Your name is <b>not</b> shown to the officers and Admin who read this. Write what happened and, if you can, what would help.
+						</div>
+						<form th:action="@{/complaint}" method="post" autocomplete="off" class="mb-4" style="max-width: 760px">
+							<div class="form-group">
+								<span class="mr-3">Type:</span>
+								<div class="form-check form-check-inline" th:each="k, it : ${kinds}">
+									<input class="form-check-input" type="radio" name="kind" th:id="'kind-' + ${k}" th:value="${k}" required
+										   th:checked="${draftKind != null ? draftKind == k : it.first}"/>
+									<label class="form-check-label" th:for="'kind-' + ${k}" th:text="${k.label} + ' (' + ${k.bnLabel} + ')'">Complain</label>
+								</div>
+							</div>
+							<div class="form-group">
+								<label for="cp-subject">Subject</label>
+								<input id="cp-subject" name="subject" class="form-control" required th:maxlength="${maxSubject}" th:value="${draftSubject}"/>
+							</div>
+							<div class="form-group">
+								<label for="cp-message">Details</label>
+								<textarea id="cp-message" name="message" rows="6" class="form-control" required th:maxlength="${maxMessage}"
+										  th:text="${draftMessage}"></textarea>
+							</div>
+							<button type="submit" class="btn btn-success"><i class="far fa-paper-plane"></i> Send</button>
+						</form>
+
+						<h5>My submissions</h5>
+						<p th:if="${#lists.isEmpty(rows)}" class="text-muted">Nothing sent yet.</p>
+					</th:block>
+
+					<!-- ============ read (Admin / officers) ============ -->
+					<th:block th:if="${tab == 'all' and me.canRead}">
+						<form class="form-inline mb-3" th:action="@{/complaint}" method="get">
+							<input type="hidden" name="tab" value="all"/>
+							<label class="mr-2" for="cp-status">Status</label>
+							<select id="cp-status" name="status" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+								<option value="">All</option>
+								<option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == filterStatus}">New</option>
+							</select>
+						</form>
+						<p class="small text-muted" th:unless="${me.canSeeAuthor}"><i class="fas fa-user-secret mr-1"></i>Sent anonymously: the writer is not shown.</p>
+						<p class="small text-danger" th:if="${me.canSeeAuthor}"><i class="fas fa-eye mr-1"></i>As SUPERADMIN you see who wrote each one. Keep it confidential.</p>
+						<p th:if="${#lists.isEmpty(rows)}" class="text-muted">Nothing here.</p>
+					</th:block>
+
+					<div th:each="r : ${rows}" th:id="'c' + ${r.id}" class="card mb-2"
+						 th:classappend="${r.kind.name() == 'COMPLAINT'} ? 'border-warning' : 'border-info'">
+						<div class="card-body py-2">
+							<div class="d-flex flex-wrap align-items-center mb-1">
+								<span class="badge mr-2" th:classappend="${r.kind.name() == 'COMPLAINT'} ? 'badge-warning' : 'badge-info'" th:text="${r.kind.label}">Complain</span>
+								<b class="mr-2" th:text="${r.subject}">Subject</b>
+								<span class="badge badge-light mr-2" th:text="${r.status.label}">New</span>
+								<small class="text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy')}">26 Dec 2026</small>
+								<small class="ml-auto text-danger" th:if="${r.author != null}"><i class="fas fa-user mr-1"></i><span th:text="${r.author}">Snk X (1600000)</span></small>
+							</div>
+							<div style="white-space: pre-wrap" th:text="${r.message}">Details</div>
+							<div th:if="${r.response != null}" class="mt-2 p-2 bg-light border-left border-success">
+								<small class="text-muted">Reply<th:block th:if="${r.respondedBy != null}"> from <span th:text="${r.respondedBy}">Maj X</span></th:block>,
+									<span th:text="${#temporals.format(r.respondedAt, 'dd MMM yyyy')}">27 Dec</span>:</small>
+								<div style="white-space: pre-wrap" th:text="${r.response}">Reply</div>
+							</div>
+							<form th:if="${tab == 'all' and me.canRead}" th:action="@{/complaint/{id}/respond(id=${r.id})}" method="post"
+								  class="mt-2" autocomplete="off">
+								<div class="form-row align-items-start">
+									<div class="col-md-2 mb-1">
+										<select name="status" class="form-control form-control-sm" aria-label="Status">
+											<option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${s == r.status}">New</option>
+										</select>
+									</div>
+									<div class="col-md-8 mb-1">
+										<textarea name="response" rows="1" class="form-control form-control-sm" th:maxlength="${maxResponse}"
+												  placeholder="Reply to the writer (optional)" aria-label="Reply" th:text="${r.response}"></textarea>
+									</div>
+									<div class="col-md-2 mb-1"><button type="submit" class="btn btn-sm btn-success">Save</button></div>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

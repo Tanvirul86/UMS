@@ -51,6 +51,11 @@ public class NotificationService {
         if (userId != null) send(List.of(userId), title, message, link);
     }
 
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void notifyUsers(Collection<Long> userIds, String title, String message, String link) {
+        if (userIds != null && !userIds.isEmpty()) send(userIds, title, message, link);
+    }
+
     private void send(Collection<Long> userIds, String title, String message, String link) {
         LocalDateTime now = LocalDateTime.now();
         for (Long id : userIds) {
