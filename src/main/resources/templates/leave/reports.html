@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Leave Reports</title>
+</head>
+<body>
+<!-- Leave Reports (LeaveController.reports, monitors). report: LeaveReportService.Report, a list of plain tables;
+     Print = the browser's PDF, Excel = the same tables as CSV (?format=csv). -->
+<div class="right_col" role="main" layout:fragment="content">
+	<style th:replace="~{leave/fragments :: styles}"></style>
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Leave Reports <small class="text-muted ml-2">ছুটির প্রতিবেদন</small></h3>
+				</div>
+				<div class="card-body">
+					<ul th:replace="~{leave/fragments :: tabs('reports')}"></ul>
+
+					<div class="mb-2 ums-no-print">
+						<a th:each="k : ${kinds}" class="btn btn-sm mr-1 mb-1" th:classappend="${k[0] == kind} ? 'btn-primary' : 'btn-outline-primary'"
+						   th:href="@{/leave/reports(kind=${k[0]},year=${year})}" th:text="${k[1]}">Monthly</a>
+					</div>
+
+					<form class="form-inline mb-3 ums-no-print" th:action="@{/leave/reports}" method="get">
+						<input type="hidden" name="kind" th:value="${kind}"/>
+						<th:block th:unless="${kind == 'member'}">
+							<label class="mr-1" for="lv-year">Year</label>
+							<select id="lv-year" name="year" class="form-control form-control-sm mr-2">
+								<option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == year}">2026</option>
+							</select>
+						</th:block>
+						<th:block th:if="${kind == 'monthly' or kind == 'coy' or kind == 'type'}">
+							<label class="mr-1" for="lv-month">Month</label>
+							<select id="lv-month" name="month" class="form-control form-control-sm mr-2">
+								<option th:unless="${kind == 'monthly'}" value="">Whole year</option>
+								<option th:each="m : ${monthNames}" th:value="${m.key}" th:selected="${m.key == month}" th:text="${m.value}">January</option>
+							</select>
+						</th:block>
+						<th:block th:if="${kind == 'member'}">
+							<label class="mr-1" for="lv-member">Member</label>
+							<input id="lv-member-q" type="search" class="form-control form-control-sm mr-1" placeholder="Search name / no" aria-label="Search member" style="width: 170px"/>
+							<select id="lv-member" name="member" class="form-control form-control-sm mr-2" required style="max-width: 320px">
+								<option value="">Select</option>
+								<option th:each="m : ${members}" th:value="${m.userId}" th:selected="${m.userId == member}"
+										th:text="${m.rank} + ' ' + ${m.name} + ' (' + ${m.armyNo} + ')'">Snk Rahim (1625999)</option>
+							</select>
+						</th:block>
+						<button type="submit" class="btn btn-sm btn-success mr-2">Show</button>
+						<th:block th:if="${report != null}">
+							<button type="button" class="btn btn-sm btn-outline-dark mr-1" onclick="window.print()" title="Print, or save as PDF from the print window">
+								<i class="fas fa-print"></i> Print / PDF</button>
+							<a class="btn btn-sm btn-outline-success" title="Download for Excel"
+							   th:href="@{/leave/reports(kind=${kind},year=${year},month=${month},member=${member},format='csv')}"><i class="fas fa-file-excel"></i> Excel</a>
+						</th:block>
+					</form>
+
+					<div th:if="${report == null}" class="alert alert-info">Choose a member to see their leave history.</div>
+
+					<th:block th:if="${report != null}">
+						<h4 class="mb-0" th:text="${report.title}">Monthly Leave Report</h4>
+						<p class="text-muted" th:text="${report.period}">December 2026</p>
+						<th:block th:each="t : ${report.tables}">
+							<h6 class="mt-3" th:text="${t.title}">Members on leave</h6>
+							<div class="table-responsive">
+								<table class="table table-sm table-bordered table-striped ums-no-pager">
+									<thead><tr><th th:each="h, hs : ${t.headers}" th:text="${h}" th:classappend="${t.isNumeric(hs.index)} ? 'text-right'">Ser</th></tr></thead>
+									<tbody>
+									<tr th:each="r : ${t.rows}">
+										<td th:each="c, cs : ${r}" th:text="${c}" th:classappend="${t.isNumeric(cs.index)} ? 'text-right'">1</td>
+									</tr>
+									<tr th:if="${#lists.isEmpty(t.rows)}"><td th:colspan="${#lists.size(t.headers)}" class="text-muted">Nothing for this period.</td></tr>
+									</tbody>
+									<tfoot th:if="${t.footer != null}">
+									<tr class="font-weight-bold"><td th:each="c, cs : ${t.footer}" th:text="${c}" th:classappend="${t.isNumeric(cs.index)} ? 'text-right'">Total</td></tr>
+									</tfoot>
+								</table>
+							</div>
+						</th:block>
+						<p class="small text-muted">Leave days count approved leave only, the days inside the period; an extension or an early
+							joining counts as it stands now. Coy and rank are the member's present ones (Manpower State).</p>
+					</th:block>
+				</div>
+			</div>
+		</div>
+	</section>
+	<script>
+		(function () {
+			var q = document.getElementById('lv-member-q'), sel = document.getElementById('lv-member');
+			if (!q || !sel) return;
+			q.addEventListener('input', function () {
+				var t = q.value.trim().toLowerCase();
+				[].forEach.call(sel.options, function (o) { if (o.value) o.hidden = t && o.text.toLowerCase().indexOf(t) < 0; });
+			});
+		})();
+	</script>
+</div>
+</body>
+</html>

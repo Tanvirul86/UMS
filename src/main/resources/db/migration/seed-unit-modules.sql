@@ -428,3 +428,33 @@ DELETE ur FROM auth_user_auth_role ur JOIN auth_user u ON u.ID = ur.AUTH_USER_ID
 WHERE (u.USERNAME, u.FULL_NAME) IN (('IT Head', 'Mr IT Head'), ('PD', 'Mr Project Director'), ('SrEng', 'Me. Sr Engineer'), ('Eng', 'Mr Eng'), ('Dev', 'Mr Dev'));
 DELETE FROM auth_user
 WHERE (USERNAME, FULL_NAME) IN (('IT Head', 'Mr IT Head'), ('PD', 'Mr Project Director'), ('SrEng', 'Me. Sr Engineer'), ('Eng', 'Mr Eng'), ('Dev', 'Mr Dev'));
+
+-- ---------------------------------------------------------------- Leave: joining, extension / cancellation, balance
+-- Two hidden menu rows (is_hide = 1) only carry permissions; the pages are inside Leave Management.
+-- leave-joining EDIT: confirm a member's joining after leave (Adjt; ADMIN and SUPERADMIN always can).
+-- leave-balance EDIT: set the yearly leave entitlements (ADMIN and SUPERADMIN always can; no other role by default).
+-- Extension / cancellation requests are asked with leave ADD and decided with leave EDIT (the leave approvers), and
+-- the BSM's leave-monitor VIEW also shows the calendar, reports and joining lists, read only. Tables leave_event and
+-- leave_entitlement and the new leave_application columns are made by ddl-auto=update.
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Leave Joining', 'ছুটি থেকে যোগদান', 9, '/leave-joining', '', 'module', 'SIDE', 0, 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'leave-joining');
+INSERT INTO menu (p_id, en_name, bn_name, priority, url, icon, menu_type, menu_position, is_dim, is_hide, is_active)
+SELECT NULL, 'Leave Balance', 'ছুটির হিসাব', 9, '/leave-balance', '', 'module', 'SIDE', 0, 1, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM menu WHERE TRIM(LEADING '/' FROM TRIM(url)) = 'leave-balance');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'leave-joining'
+JOIN `action` a ON UPPER(a.en_name) IN ('VIEW', 'EDIT')
+WHERE r.AUTHORITY IN ('ADMIN', 'ADJT')
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'leave-balance'
+JOIN `action` a ON UPPER(a.en_name) IN ('VIEW', 'EDIT')
+WHERE r.AUTHORITY = 'ADMIN'
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);

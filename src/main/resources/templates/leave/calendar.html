@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Leave Calendar</title>
+</head>
+<body>
+<!-- Leave Calendar (LeaveController.calendar, monitors): approved leave of a month, members on leave each day after the
+     coy / rank / type filters; days at or above the threshold are highlighted. cal: LeaveReportService.Calendar -->
+<div class="right_col" role="main" layout:fragment="content">
+	<style th:replace="~{leave/fragments :: styles}"></style>
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Leave Calendar
+						<small class="text-muted ml-2" th:text="${#temporals.format(cal.month.atDay(1), 'MMMM yyyy')}">December 2026</small>
+					</h3>
+				</div>
+				<div class="card-body">
+					<ul th:replace="~{leave/fragments :: tabs('calendar')}"></ul>
+
+					<form class="form-inline mb-2 ums-no-print" th:action="@{/leave/calendar}" method="get">
+						<a class="btn btn-sm btn-outline-secondary mr-1" title="Previous month"
+						   th:href="@{/leave/calendar(month=${cal.month.minusMonths(1)},coy=${coy},rank=${rank},type=${type},high=${high})}">&lsaquo;</a>
+						<input type="month" name="month" class="form-control form-control-sm mr-1" th:value="${cal.month}" aria-label="Month" required/>
+						<a class="btn btn-sm btn-outline-secondary mr-3" title="Next month"
+						   th:href="@{/leave/calendar(month=${cal.month.plusMonths(1)},coy=${coy},rank=${rank},type=${type},high=${high})}">&rsaquo;</a>
+						<label class="mr-1" for="lv-coy">Coy</label>
+						<select id="lv-coy" name="coy" class="form-control form-control-sm mr-2">
+							<option value="">All</option>
+							<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[1]}" th:selected="${c[0] == coy}">HQ Coy</option>
+						</select>
+						<label class="mr-1" for="lv-rank">Rank</label>
+						<select id="lv-rank" name="rank" class="form-control form-control-sm mr-2">
+							<option value="">All</option>
+							<option th:each="r : ${ranks}" th:value="${r[0]}" th:text="${r[1]}" th:selected="${r[0] == rank}">JCO</option>
+						</select>
+						<label class="mr-1" for="lv-type">Leave</label>
+						<select id="lv-type" name="type" class="form-control form-control-sm mr-2">
+							<option value="">All</option>
+							<option th:each="t : ${types}" th:value="${t}" th:text="${t.label}" th:selected="${t == type}">P/Lve</option>
+						</select>
+						<label class="mr-1" for="lv-high" title="Highlight days with at least this many members on leave; empty = automatic">Highlight from</label>
+						<input id="lv-high" type="number" name="high" min="1" max="999" class="form-control form-control-sm mr-2" style="width: 80px"
+							   th:value="${high}" th:placeholder="${cal.threshold}"/>
+						<button type="submit" class="btn btn-sm btn-success mr-2">Show</button>
+						<a class="btn btn-sm btn-secondary mr-2" th:href="@{/leave/calendar}">Reset</a>
+						<button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+					</form>
+					<p class="small text-muted lv-legend mb-2">
+						Each day shows the members on approved leave. Average <b th:text="${cal.average}">2.4</b> a day, most <b th:text="${cal.max}">6</b>.
+						<span style="background: #fde2e1"></span>Highlighted: <b th:text="${cal.threshold}">4</b> or more
+						<th:block th:if="${cal.autoThreshold}">(automatic: 1.5 × the month's daily average, at least 2)</th:block>
+						<span style="box-shadow: inset 0 0 0 2px #17a2b8"></span>Today
+					</p>
+
+					<div class="table-responsive">
+						<table class="table table-bordered table-sm lv-cal ums-no-pager">
+							<thead><tr><th th:each="w : ${cal.weekdays}" th:text="${w}">Sat</th></tr></thead>
+							<tbody>
+							<tr th:each="week : ${cal.weeks}">
+								<td th:each="d : ${week}"
+									th:classappend="${!d.inMonth ? 'lv-out' : ''} + ${d.high ? ' lv-high' : ''} + ${d.today ? ' lv-today' : ''} + ${d.date == cal.selected ? ' lv-sel' : ''}">
+									<span class="lv-date" th:text="${d.date.dayOfMonth}">1</span>
+									<a th:if="${d.inMonth and d.count > 0}" class="lv-count" th:title="${d.names}"
+									   th:href="@{/leave/calendar(month=${cal.month},coy=${coy},rank=${rank},type=${type},high=${high},day=${d.date})} + '#lv-day'"
+									   th:text="${d.count}">3</a>
+								</td>
+							</tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div th:if="${cal.selected != null}" id="lv-day" class="mt-3">
+						<h5 th:text="'On leave on ' + ${#temporals.format(cal.selected, 'dd MMM yyyy, EEEE')} + ' (' + ${#lists.size(cal.selectedRows)} + ')'">On leave on 12 Dec</h5>
+						<div th:replace="~{leave/fragments :: periodTable(${cal.selectedRows})}"></div>
+					</div>
+
+					<h5 class="mt-4" th:text="'Approved leave in ' + ${#temporals.format(cal.month.atDay(1), 'MMMM yyyy')} + ' (' + ${#lists.size(cal.periods)} + ')'">Approved leave in December</h5>
+					<div th:replace="~{leave/fragments :: periodTable(${cal.periods})}"></div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

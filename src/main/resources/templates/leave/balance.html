@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Leave Balance</title>
+</head>
+<body>
+<!-- Leave Balance (LeaveController.balance): a member's entitlement, used, pending and remaining leave per type for a
+     year (own; monitors can choose a member), and for leave-balance EDIT the entitlement rules (LeaveBalanceService). -->
+<div class="right_col" role="main" layout:fragment="content">
+	<style th:replace="~{leave/fragments :: styles}"></style>
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Leave Balance <small class="text-muted ml-2">ছুটির হিসাব</small></h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+				<div class="card-body">
+					<ul th:replace="~{leave/fragments :: tabs('balance')}"></ul>
+
+					<form class="form-inline mb-3 ums-no-print" th:action="@{/leave/balance}" method="get">
+						<label class="mr-1" for="lv-year">Year</label>
+						<select id="lv-year" name="year" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+							<option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == year}">2026</option>
+						</select>
+						<th:block th:if="${canMonitor}">
+							<label class="mr-1" for="lv-member">Member</label>
+							<select id="lv-member" name="member" class="form-control form-control-sm mr-2" style="max-width: 320px">
+								<option value="">Myself</option>
+								<option th:each="m : ${members}" th:value="${m.userId}" th:selected="${m.userId == member}"
+										th:text="${m.rank} + ' ' + ${m.name} + ' (' + ${m.armyNo} + ')'">Snk Rahim</option>
+							</select>
+							<button type="submit" class="btn btn-sm btn-success">Show</button>
+						</th:block>
+					</form>
+
+					<div class="table-responsive" style="max-width: 760px">
+						<table class="table table-sm table-bordered ums-no-pager">
+							<thead><tr><th>Leave</th><th class="text-right">Entitlement</th><th class="text-right">Used (approved)</th>
+								<th class="text-right">Waiting approval</th><th class="text-right">Remaining</th></tr></thead>
+							<tbody>
+							<tr th:each="b : ${balances}">
+								<td th:text="${b.type.label}">P/Lve</td>
+								<td class="text-right">
+									<th:block th:if="${b.set}" th:text="${b.entitled} + ' days'">60 days</th:block>
+									<span th:unless="${b.set}" class="text-muted">Not limited</span>
+									<span th:if="${b.enforce}" class="badge badge-dark ml-1" title="Applications beyond it are refused">Enforced</span>
+								</td>
+								<td class="text-right" th:text="${b.used}">10</td>
+								<td class="text-right" th:text="${b.pending}">0</td>
+								<td class="text-right font-weight-bold" th:classappend="${b.set and b.remaining < 0} ? 'text-danger'"
+									th:text="${b.set} ? ${b.remaining} : '–'">50</td>
+							</tr>
+							</tbody>
+						</table>
+					</div>
+					<p class="small text-muted">Used = approved leave days of the type in the calendar year (leave over two years counts in each).
+						Only the entitlements an administrator sets count; a type without one is not limited.</p>
+
+					<div th:if="${canSetBalance}" class="card card-outline card-primary mt-4 ums-no-print" style="max-width: 760px">
+						<div class="card-header py-2"><strong>Entitlement rules</strong> <small class="text-muted">(the same for every member)</small></div>
+						<form th:action="@{/leave/balance}" method="post">
+							<div class="card-body py-2">
+								<table class="table table-sm mb-0">
+									<thead><tr><th>Leave</th><th style="width: 170px">Days per year</th><th>Refuse beyond it</th><th>Last changed</th></tr></thead>
+									<tbody>
+									<tr th:each="t : ${types}" th:with="r=${rules.get(t)}">
+										<td th:text="${t.label}">P/Lve</td>
+										<td><input type="number" class="form-control form-control-sm" min="0" th:attr="max=${maxPerYear}"
+												   th:name="'days.' + ${t.name()}" th:value="${r != null ? r.daysPerYear : ''}" placeholder="Not limited"
+												   th:aria-label="${t.label} + ' days per year'"/></td>
+										<td><input type="checkbox" th:name="'enforce.' + ${t.name()}" th:checked="${r != null and r.enforce}"
+												   th:aria-label="'Refuse ' + ${t.label} + ' beyond the entitlement'"/></td>
+										<td class="small text-muted"><th:block th:if="${r != null and r.updatedAt != null}"
+												th:text="${r.updatedByName} + ', ' + ${#temporals.format(r.updatedAt, 'dd MMM yyyy')}">Admin</th:block></td>
+									</tr>
+									</tbody>
+								</table>
+								<p class="small text-muted mt-2 mb-0">Leave the days empty for a type that is not limited. With "Refuse beyond it" an application,
+									its approval or an extension that would go past the days left is refused; without it the balance is only shown.</p>
+							</div>
+							<div class="card-footer py-2"><button type="submit" class="btn btn-sm btn-primary">Save</button></div>
+						</form>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>
