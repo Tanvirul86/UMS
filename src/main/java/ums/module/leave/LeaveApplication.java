@@ -8,7 +8,9 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * A member's leave application. Flow: PENDING -> APPROVED / REJECTED by an approver (Access: leave EDIT, e.g. Adjt,
- * BSM, Coy Comd), or CANCELLED by the member while still pending.
+ * CSM, Coy Comd), or CANCELLED by the member while still pending. An approved leave can then be extended or
+ * cancelled on the member's request (LeaveEvent, decided by the same approvers) and is closed by the joining
+ * confirmation. APPROVED + fromDate..toDate is always the period the member is away (Parade State, Duty Allotment).
  */
 @Entity
 @Table(name = "leave_application", indexes = {
@@ -84,9 +86,68 @@ public class LeaveApplication {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    /**
+     * The last day as first approved, kept once an approved extension or an early joining moves toDate (toDate is
+     * always the period the member is actually away, which Parade State and Duty Allotment read). Null = unchanged.
+     */
+    @Column(name = "original_to_date")
+    private LocalDate originalToDate;
+
+    /** Actual joining date, confirmed by the Adjt / Admin (menu "leave-joining" EDIT). Null = not joined yet. */
+    @Column(name = "joined_on")
+    private LocalDate joinedOn;
+
+    @Column(name = "joined_by")
+    private Long joinedBy;
+
+    @Column(name = "joined_by_name")
+    private String joinedByName;
+
+    @Column(name = "joined_at")
+    private LocalDateTime joinedAt;
+
+    @Column(name = "joining_remarks", length = 300)
+    private String joiningRemarks;
+
+    /**
+     * Whether the member's return is tracked (overdue if not joined by the expected date). Set for every leave
+     * applied for since joining tracking came in; leave that ended before it is not tracked (LeaveReturnTracking).
+     */
+    @Column(name = "return_tracked")
+    private Boolean returnTracked;
+
     /** Calendar days, both ends included. */
     public long getDays() {
         return fromDate == null || toDate == null ? 0 : ChronoUnit.DAYS.between(fromDate, toDate) + 1;
+    }
+
+    /** The day the member is due back: the day after the last day of leave. */
+    public LocalDate getExpectedReturn() {
+        return toDate == null ? null : toDate.plusDays(1);
+    }
+
+    public boolean isJoined() {
+        return joinedOn != null;
+    }
+
+    /** Days the member joined after the expected return (0 when on time, early or not joined yet). */
+    public long getDaysLate() {
+        if (joinedOn == null || toDate == null) return 0;
+        return Math.max(0, ChronoUnit.DAYS.between(getExpectedReturn(), joinedOn));
+    }
+
+    /** Days past the expected return without joining, today; 0 when not overdue. */
+    public long getOverdueDays() {
+        if (status != Status.APPROVED || !Boolean.TRUE.equals(returnTracked) || joinedOn != null || toDate == null) return 0;
+        return Math.max(0, ChronoUnit.DAYS.between(getExpectedReturn(), LocalDate.now()));
+    }
+
+    public boolean isExtended() {
+        return originalToDate != null && toDate != null && toDate.isAfter(originalToDate);
+    }
+
+    public boolean isCurtailed() {
+        return originalToDate != null && toDate != null && toDate.isBefore(originalToDate);
     }
 
     public String getDisplayName() {
@@ -143,4 +204,25 @@ public class LeaveApplication {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDate getOriginalToDate() { return originalToDate; }
+    public void setOriginalToDate(LocalDate originalToDate) { this.originalToDate = originalToDate; }
+
+    public LocalDate getJoinedOn() { return joinedOn; }
+    public void setJoinedOn(LocalDate joinedOn) { this.joinedOn = joinedOn; }
+
+    public Long getJoinedBy() { return joinedBy; }
+    public void setJoinedBy(Long joinedBy) { this.joinedBy = joinedBy; }
+
+    public String getJoinedByName() { return joinedByName; }
+    public void setJoinedByName(String joinedByName) { this.joinedByName = joinedByName; }
+
+    public LocalDateTime getJoinedAt() { return joinedAt; }
+    public void setJoinedAt(LocalDateTime joinedAt) { this.joinedAt = joinedAt; }
+
+    public String getJoiningRemarks() { return joiningRemarks; }
+    public void setJoiningRemarks(String joiningRemarks) { this.joiningRemarks = joiningRemarks; }
+
+    public Boolean getReturnTracked() { return returnTracked; }
+    public void setReturnTracked(Boolean returnTracked) { this.returnTracked = returnTracked; }
 }

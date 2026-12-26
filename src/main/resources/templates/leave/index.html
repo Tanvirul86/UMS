@@ -4,11 +4,15 @@
 	<title>Leave Management</title>
 </head>
 <body>
-<!-- Leave Management (LeaveController). Tabs: mine (own applications), and for approvers (leave EDIT) and the BSM
-     (leave-monitor VIEW, read only) pending / on leave today / records. -->
+<!-- Leave Management (LeaveController.index). Tabs: mine (own applications), and for approvers (leave EDIT), the BSM
+     (leave-monitor VIEW, read only) and the joining clerks (leave-joining EDIT): pending / requests / on leave today /
+     upcoming / joining & overdue / records; calendar and reports are their own pages (leave/fragments.html :: tabs).
+     rows: LeaveReportService.Row (r.leave = the application, r.coyLabel / r.rank from the Manpower State). -->
 <div class="right_col" role="main" layout:fragment="content">
+	<style th:replace="~{leave/fragments :: styles}"></style>
 	<section class="content">
 		<div class="container-fluid">
+			<th:block th:if="${canMonitor and summary != null}"><section th:replace="~{leave/fragments :: cards(${summary})}"></section></th:block>
 			<div class="card">
 				<div class="card-header">
 					<h3 class="custom-title">Leave Management
@@ -23,21 +27,102 @@
 				</div>
 
 				<div class="card-body">
-					<ul class="nav nav-tabs mb-3">
-						<li class="nav-item" th:if="${canMonitor}">
-							<a class="nav-link" th:classappend="${tab == 'pending'} ? 'active'" th:href="@{/leave(tab='pending')}">
-								Pending Approval <span class="badge badge-warning" th:if="${pendingCount > 0}" th:text="${pendingCount}">3</span></a>
-						</li>
-						<li class="nav-item" th:if="${canMonitor}">
-							<a class="nav-link" th:classappend="${tab == 'today'} ? 'active'" th:href="@{/leave(tab='today')}">On Leave Today</a>
-						</li>
-						<li class="nav-item" th:if="${canMonitor}">
-							<a class="nav-link" th:classappend="${tab == 'records'} ? 'active'" th:href="@{/leave(tab='records')}">All Records</a>
-						</li>
-						<li class="nav-item">
-							<a class="nav-link" th:classappend="${tab == 'mine'} ? 'active'" th:href="@{/leave(tab='mine')}">My Leave</a>
-						</li>
-					</ul>
+					<ul th:replace="~{leave/fragments :: tabs(${tab})}"></ul>
+
+					<!-- ================= Extension / cancellation requests ================= -->
+					<th:block th:if="${tab == 'requests'}">
+						<p class="text-muted small">Members' requests on approved leave. An approved extension moves the return date; an approved
+							cancellation cancels the leave (only before it starts). Duty Allotment and the Parade State follow at once.</p>
+						<div class="table-responsive">
+							<table class="table table-sm table-striped ums-no-pager">
+								<thead>
+								<tr>
+									<th class="ums-col-shrink">#</th><th>Member</th><th>Coy</th><th>Leave</th><th>Request</th><th>Reason</th><th>Asked</th>
+									<th class="ums-col-center" th:if="${canApprove}">Action</th>
+								</tr>
+								</thead>
+								<tbody>
+								<tr th:each="q, st : ${requests}" th:with="l=${q.row.leave},e=${q.request}">
+									<td th:text="${st.count}">1</td>
+									<td><a th:href="@{/leave/{id}(id=${l.id})}"><strong th:text="${q.row.name}">Snk Rahim</strong></a>
+										<div class="text-muted small" th:text="${l.requesterNo}">1625999</div></td>
+									<td th:text="${q.row.coyLabel}">OP Coy</td>
+									<td class="text-nowrap"><span th:text="${l.leaveType.label}">P/Lve</span>
+										<div class="small" th:text="${#temporals.format(l.fromDate, 'dd MMM')} + ' – ' + ${#temporals.format(l.toDate, 'dd MMM yyyy')}">10 Dec – 20 Dec</div></td>
+									<td>
+										<th:block th:if="${e.kind.name() == 'EXTENSION'}">
+											<span class="badge badge-info">Extension</span>
+											<div class="small">Return <b th:text="${#temporals.format(e.newReturn, 'dd MMM yyyy')}">25 Dec</b>
+												(<span th:text="'+' + ${e.extraDays} + (${e.extraDays == 1} ? ' day' : ' days')">+4 days</span>)</div>
+										</th:block>
+										<span th:if="${e.kind.name() == 'CANCELLATION'}" class="badge badge-secondary">Cancellation</span>
+									</td>
+									<td class="small" th:text="${e.reason}">Reason</td>
+									<td class="small text-nowrap" th:text="${#temporals.format(e.createdAt, 'dd MMM HH:mm')}">06 Dec 10:05</td>
+									<td class="ums-col-center text-nowrap" th:if="${canApprove}">
+										<th:block th:if="${l.userId != me}">
+											<form class="d-inline" th:action="@{/leave/request/{id}/approve(id=${e.id})}" method="post">
+												<input type="hidden" name="back" value="requests"/>
+												<button type="submit" class="btn btn-sm btn-success">Approve</button>
+											</form>
+											<form class="d-inline-flex mt-1" th:action="@{/leave/request/{id}/reject(id=${e.id})}" method="post">
+												<input type="hidden" name="back" value="requests"/>
+												<input type="text" name="remarks" maxlength="500" class="form-control form-control-sm mr-1" placeholder="Remarks" aria-label="Remarks"/>
+												<button type="submit" class="btn btn-sm btn-danger">Reject</button>
+											</form>
+										</th:block>
+										<span th:if="${l.userId == me}" class="text-muted small">Your own</span>
+									</td>
+								</tr>
+								<tr th:if="${#lists.isEmpty(requests)}"><td colspan="8">No requests waiting.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</th:block>
+
+					<!-- ================= Joining and overdue ================= -->
+					<th:block th:if="${tab == 'joining'}">
+						<p class="text-muted small">A member is due back the day after the last day of leave. Not joined by then = overdue.
+							<th:block th:if="${canJoin}">Confirm the joining when the member reports back; an early joining cuts the leave short.</th:block></p>
+
+						<h5 class="mt-2">Expected to return today <span class="badge badge-warning" th:text="${#lists.size(dueToday)}">2</span></h5>
+						<div th:replace="~{leave/fragments :: joinTable(${dueToday}, 'Nobody is due back today.')}"></div>
+
+						<h5 class="mt-4" id="lv-overdue">Overdue return <span class="badge badge-danger" th:text="${#lists.size(overdue)}">1</span></h5>
+						<div th:replace="~{leave/fragments :: joinTable(${overdue}, 'Nobody is overdue.')}"></div>
+
+						<h5 class="mt-4">Joining history <small class="text-muted">(latest 100)</small></h5>
+						<div class="table-responsive">
+							<table class="table table-sm table-striped ums-no-pager">
+								<thead>
+								<tr><th class="ums-col-shrink">#</th><th>Member</th><th>Coy</th><th>Leave</th><th>Expected</th><th>Joined</th><th>Result</th><th>Confirmed by</th></tr>
+								</thead>
+								<tbody>
+								<tr th:each="j, st : ${joinings}" th:with="l=${j.row.leave},e=${j.event}">
+									<td th:text="${st.count}">1</td>
+									<td><a th:href="@{/leave/{id}(id=${l.id})}" th:text="${j.row.name}">Snk Rahim</a></td>
+									<td th:text="${j.row.coyLabel}">OP Coy</td>
+									<td class="text-nowrap" th:text="${l.leaveType.label} + ' ' + ${#temporals.format(l.fromDate, 'dd MMM')} + ' – ' + ${#temporals.format(e.oldToDate != null ? e.oldToDate : l.toDate, 'dd MMM')}">P/Lve</td>
+									<td class="text-nowrap" th:text="${#temporals.format((e.oldToDate != null ? e.oldToDate : l.toDate).plusDays(1), 'dd MMM yyyy')}">21 Dec</td>
+									<td class="text-nowrap" th:text="${#temporals.format(e.joinedOn, 'dd MMM yyyy')}">21 Dec</td>
+									<td class="small" th:text="${e.reason}" th:classappend="${#strings.contains(e.reason, 'late')} ? 'text-danger'">Joined on time</td>
+									<td class="small"><span th:text="${e.byName}">Capt X</span>, <span th:text="${#temporals.format(e.createdAt, 'dd MMM HH:mm')}">21 Dec</span>
+										<div class="text-muted" th:if="${e.remarks != null}" th:text="${e.remarks}">Remarks</div></td>
+								</tr>
+								<tr th:if="${#lists.isEmpty(joinings)}"><td colspan="8">No joining confirmed yet.</td></tr>
+								</tbody>
+							</table>
+						</div>
+					</th:block>
+
+					<!-- ================= Upcoming ================= -->
+					<th:block th:if="${tab == 'upcoming'}">
+						<div class="mb-3">
+							<span class="mr-2">Proceeding on leave in the next</span>
+							<a th:each="d : ${upcomingChoices}" class="btn btn-sm mr-1" th:classappend="${d == upcomingDays} ? 'btn-primary' : 'btn-outline-primary'"
+							   th:href="@{/leave(tab='upcoming',days=${d})}" th:text="${d} + ' days'">7 days</a>
+						</div>
+					</th:block>
 
 					<form th:if="${tab == 'records'}" class="form-inline mb-3" th:action="@{/leave}" method="get">
 						<input type="hidden" name="tab" value="records"/>
@@ -50,43 +135,45 @@
 						<button type="submit" class="btn btn-sm btn-success mr-2">Filter</button>
 					</form>
 
-					<div class="table-responsive">
+					<!-- ================= The application lists (pending / today / upcoming / records / mine) ================= -->
+					<div class="table-responsive" th:unless="${tab == 'requests' or tab == 'joining'}">
 					<table class="table table-sm table-striped ums-no-pager">
 						<thead>
 						<tr>
 							<th class="ums-col-shrink">#</th>
 							<th th:unless="${tab == 'mine'}">Member</th>
+							<th th:unless="${tab == 'mine'}">Coy</th>
 							<th>Leave</th>
-							<th>From – To</th>
+							<th th:text="${tab == 'upcoming'} ? 'Departure – Last day' : 'From – To'">From – To</th>
 							<th class="ums-col-center">Days</th>
-							<th>Reason / Address</th>
+							<th th:text="${tab == 'upcoming'} ? 'Expected return' : 'Return'">Return</th>
+							<th th:unless="${tab == 'upcoming'}">Reason / Address</th>
 							<th class="ums-col-center">Status</th>
-							<th>Decision</th>
+							<th th:unless="${tab == 'upcoming'}">Decision</th>
 							<th class="ums-col-center" th:if="${(tab == 'pending' and canApprove) or tab == 'mine'}">Action</th>
 						</tr>
 						</thead>
 						<tbody>
-						<tr th:each="r, st : ${rows}">
+						<tr th:each="row, st : ${rows}" th:with="r=${row.leave}">
 							<td th:text="${st.count}">1</td>
 							<td th:unless="${tab == 'mine'}">
-								<strong th:text="${r.displayName}">Snk Rahim</strong>
+								<a th:href="@{/leave/{id}(id=${r.id})}"><strong th:text="${row.name}">Snk Rahim</strong></a>
 								<div class="text-muted small" th:text="${r.requesterNo}">1625999</div>
 							</td>
+							<td th:unless="${tab == 'mine'}" th:text="${row.coyLabel}">OP Coy</td>
 							<td th:text="${r.leaveType.label}">P/Lve</td>
 							<td class="text-nowrap" th:text="${#temporals.format(r.fromDate, 'dd MMM yyyy')} + ' – ' + ${#temporals.format(r.toDate, 'dd MMM yyyy')}">10 Dec – 20 Dec</td>
 							<td class="ums-col-center" th:text="${r.days}">11</td>
-							<td class="small">
+							<td class="text-nowrap"><th:block th:replace="~{leave/fragments :: return(${r})}"></th:block></td>
+							<td class="small" th:unless="${tab == 'upcoming'}">
 								<div th:text="${r.reason}">Family</div>
 								<div class="text-muted" th:if="${r.leaveAddress != null}" th:text="'Address: ' + ${r.leaveAddress}">Address</div>
 								<div class="text-muted" th:if="${r.contactNo != null}" th:text="'Contact: ' + ${r.contactNo}">Contact</div>
 							</td>
-							<td class="ums-col-center" th:switch="${r.status.name()}">
-								<span th:case="'PENDING'" class="badge badge-warning">Pending</span>
-								<span th:case="'APPROVED'" class="badge badge-success">Approved</span>
-								<span th:case="'REJECTED'" class="badge badge-danger">Rejected</span>
-								<span th:case="'CANCELLED'" class="badge badge-secondary">Cancelled</span>
-							</td>
-							<td class="small">
+							<td class="ums-col-center"><th:block th:replace="~{leave/fragments :: status(${r})}"></th:block>
+								<div th:if="${tab == 'mine' and openRequests[r.id] != null}" class="small text-warning mt-1"
+									 th:text="${openRequests[r.id].kind.label} + ' pending'">Extension request pending</div></td>
+							<td class="small" th:unless="${tab == 'upcoming'}">
 								<div th:if="${r.decidedByName != null}">
 									<span th:text="${r.decidedByName}">Capt X</span>,
 									<span th:text="${#temporals.format(r.decidedAt, 'dd MMM HH:mm')}">06 Dec 10:05</span>
@@ -106,17 +193,20 @@
 								</th:block>
 								<span th:if="${r.userId == me}" class="text-muted small">Your own</span>
 							</td>
-							<td class="ums-col-center" th:if="${tab == 'mine'}">
-								<form th:if="${r.status.name() == 'PENDING'}" th:action="@{/leave/{id}/cancel(id=${r.id})}" method="post"
+							<td class="ums-col-center text-nowrap" th:if="${tab == 'mine'}">
+								<form th:if="${r.status.name() == 'PENDING'}" class="d-inline" th:action="@{/leave/{id}/cancel(id=${r.id})}" method="post"
 									  onsubmit="return confirm('Cancel this leave application?');">
 									<button type="submit" class="btn btn-sm btn-outline-secondary">Cancel</button>
 								</form>
+								<a class="btn btn-sm btn-outline-primary" th:href="@{/leave/{id}(id=${r.id})}"
+								   th:text="${r.status.name() == 'APPROVED' and !r.joined and canApply and openRequests[r.id] == null} ? 'Extend / Cancel' : 'Details'">Details</a>
 							</td>
 						</tr>
 						<tr th:if="${#lists.isEmpty(rows)}">
-							<td colspan="9" th:switch="${tab}">
+							<td colspan="11" th:switch="${tab}">
 								<span th:case="'pending'">No pending applications.</span>
 								<span th:case="'today'">Nobody is on approved leave today.</span>
+								<span th:case="'upcoming'" th:text="'Nobody is due to proceed on leave in the next ' + ${upcomingDays} + ' days.'">Nobody.</span>
 								<span th:case="'records'">No leave applications found.</span>
 								<span th:case="*">You have no leave applications yet.</span>
 							</td>

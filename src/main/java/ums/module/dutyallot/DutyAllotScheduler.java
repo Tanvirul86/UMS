@@ -9,7 +9,9 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 import ums.module.dutyallot.DutyAllotService.AllotResult;
+import ums.module.leave.LeaveChange;
 
 import java.time.LocalDate;
 
@@ -38,8 +40,23 @@ public class DutyAllotScheduler implements ApplicationRunner {
         allot();
     }
 
+    /**
+     * A member's days on approved leave changed (approved, extended, cancelled, cut short by an early joining): when
+     * today or tomorrow is affected, run the allotment and parade sync now rather than at the next 00:05 / 18:05.
+     * After commit, so the new dates are seen; on its own thread, so it runs in its own transactions like the
+     * scheduled run (and the leave request does not wait for it).
+     */
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onLeaveChange(LeaveChange change) {
+        LocalDate today = LocalDate.now();
+        if (!change.touches(today, today.plusDays(1))) return;
+        LOG.info("Leave of user {} changed ({} to {}): refreshing the duty allotment and parade state", change.userId(), change.from(), change.to());
+        Thread.ofVirtual().name("duty-allot-leave-change").start(this::allot);
+    }
+
+    /** synchronized: the scheduled run and a leave change never allot at the same time. */
     @Scheduled(cron = "0 5 0,18 * * *")
-    public void allot() {
+    public synchronized void allot() {
         try {
             if (!service.hasRequirements()) return;
             LocalDate today = LocalDate.now();

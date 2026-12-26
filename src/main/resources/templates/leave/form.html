@@ -57,6 +57,15 @@
 							</div>
 						</div>
 					</div>
+					<div th:if="${balances != null and !#lists.isEmpty(balances)}" class="alert alert-light border py-2 small">
+						<strong>Your balance this year:</strong>
+						<th:block th:each="b, it : ${balances}">
+							<span th:text="${b.type.label} + ' ' + ${b.remaining} + ' of ' + ${b.entitled} + ' days left'"
+								  th:classappend="${b.remaining <= 0} ? 'text-danger'">P/Lve 20 of 30 days left</span><span th:if="${b.pending > 0}"
+								  class="text-muted" th:text="' (' + ${b.pending} + ' waiting)'"> (5 waiting)</span><th:block th:unless="${it.last}">; </th:block>
+						</th:block>
+						<a class="ml-1" th:href="@{/leave/balance}">Details</a>
+					</div>
 					<p class="text-muted small mb-0">The CSM, Coy Comd or Adjt approves the application.</p>
 				</div>
 				<div class="card-footer">

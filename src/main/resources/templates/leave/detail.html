@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Leave Application</title>
+</head>
+<body>
+<!-- One leave application (LeaveController.detail): its details, return / joining, the history (LeaveEvent) and the
+     actions the signed-in user may take on it: the member asks for an extension / cancellation or withdraws a request,
+     an approver decides, the Adjt / Admin confirms the joining. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<style th:replace="~{leave/fragments :: styles}"></style>
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Leave Application
+						<small class="text-muted ml-2" th:text="${row.name}">Snk Rahim</small>
+					</h3>
+				</div>
+
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Message</strong>
+				</div>
+
+				<div class="card-body">
+					<ul th:replace="~{leave/fragments :: tabs(${own ? 'mine' : ''})}"></ul>
+
+					<div class="row">
+						<!-- details -->
+						<div class="col-lg-7">
+							<div class="d-flex align-items-center mb-2">
+								<h5 class="mb-0 mr-2" th:text="${leave.leaveType.label} + ', ' + ${leave.days} + (${leave.days == 1} ? ' day' : ' days')">P/Lve, 11 days</h5>
+								<th:block th:replace="~{leave/fragments :: status(${leave})}"></th:block>
+								<button type="button" class="btn btn-sm btn-outline-dark ml-auto ums-no-print" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+							</div>
+							<dl class="row lv-dl">
+								<dt class="col-sm-4">Member</dt>
+								<dd class="col-sm-8"><span th:text="${row.name}">Snk Rahim</span>
+									<span class="text-muted" th:text="'(' + ${leave.requesterNo} + ')'">(1625999)</span>
+									<span th:if="${!#strings.isEmpty(row.coyLabel)}" class="badge badge-light" th:text="${row.coyLabel}">OP Coy</span></dd>
+								<dt class="col-sm-4">Leave period</dt>
+								<dd class="col-sm-8"><span th:text="${#temporals.format(leave.fromDate, 'dd MMM yyyy')} + ' – ' + ${#temporals.format(leave.toDate, 'dd MMM yyyy')}">10 Dec – 20 Dec</span>
+									<div th:if="${leave.originalToDate != null}" class="small text-muted"
+										 th:text="'First approved to ' + ${#temporals.format(leave.originalToDate, 'dd MMM yyyy')}">First approved to 18 Dec</div></dd>
+								<th:block th:if="${leave.status.name() == 'APPROVED'}">
+									<dt class="col-sm-4">Expected return</dt>
+									<dd class="col-sm-8" th:text="${#temporals.format(leave.expectedReturn, 'dd MMM yyyy, EEEE')}">21 Dec 2026</dd>
+									<dt class="col-sm-4">Actual joining</dt>
+									<dd class="col-sm-8">
+										<th:block th:if="${leave.joined}">
+											<span th:text="${#temporals.format(leave.joinedOn, 'dd MMM yyyy')}">21 Dec</span>
+											<span th:if="${leave.daysLate > 0}" class="badge badge-danger" th:text="${leave.daysLate} + (${leave.daysLate == 1} ? ' day late' : ' days late')">2 days late</span>
+											<span th:if="${leave.daysLate == 0 and !leave.curtailed}" class="badge badge-success">On time</span>
+											<span th:if="${leave.curtailed}" class="badge badge-light">Early</span>
+											<div class="small text-muted" th:text="'Confirmed by ' + ${leave.joinedByName} + ', ' + ${#temporals.format(leave.joinedAt, 'dd MMM HH:mm')}">Confirmed by Adjt</div>
+											<div class="small text-muted" th:if="${leave.joiningRemarks != null}" th:text="${leave.joiningRemarks}">Remarks</div>
+										</th:block>
+										<th:block th:unless="${leave.joined}">
+											<span th:if="${leave.overdueDays > 0}" class="text-danger font-weight-bold"
+												  th:text="'Not joined: overdue ' + ${leave.overdueDays} + (${leave.overdueDays == 1} ? ' day' : ' days')">Overdue 2 days</span>
+											<span th:if="${leave.overdueDays == 0}" class="text-muted">Not joined yet</span>
+										</th:block>
+									</dd>
+								</th:block>
+								<dt class="col-sm-4">Reason</dt>
+								<dd class="col-sm-8" th:text="${leave.reason}">Family</dd>
+								<dt class="col-sm-4" th:if="${leave.leaveAddress != null}">Leave address</dt>
+								<dd class="col-sm-8" th:if="${leave.leaveAddress != null}" th:text="${leave.leaveAddress}">Address</dd>
+								<dt class="col-sm-4" th:if="${leave.contactNo != null}">Contact no</dt>
+								<dd class="col-sm-8" th:if="${leave.contactNo != null}" th:text="${leave.contactNo}">017</dd>
+								<dt class="col-sm-4">Applied</dt>
+								<dd class="col-sm-8" th:text="${#temporals.format(leave.createdAt, 'dd MMM yyyy HH:mm')}">06 Dec 10:05</dd>
+								<dt class="col-sm-4" th:if="${leave.decidedByName != null}">Decision</dt>
+								<dd class="col-sm-8" th:if="${leave.decidedByName != null}">
+									<span th:text="${leave.decidedByName}">Capt X</span>, <span th:text="${#temporals.format(leave.decidedAt, 'dd MMM yyyy HH:mm')}">06 Dec</span>
+									<div class="small text-muted" th:if="${leave.remarks != null}" th:text="'Remarks: ' + ${leave.remarks}">Remarks</div>
+								</dd>
+							</dl>
+
+							<!-- open request -->
+							<div th:if="${open != null}" class="alert alert-warning">
+								<strong th:text="${open.kind.label} + ' waiting for approval'">Extension request waiting</strong>
+								<div th:if="${open.kind.name() == 'EXTENSION'}" class="small">
+									Return on <b th:text="${#temporals.format(open.newReturn, 'dd MMM yyyy')}">25 Dec</b>
+									(<span th:text="'+' + ${open.extraDays} + (${open.extraDays == 1} ? ' day' : ' days')">+4 days</span>)
+								</div>
+								<div class="small" th:text="'Reason: ' + ${open.reason}">Reason</div>
+								<div class="small text-muted" th:text="'Asked ' + ${#temporals.format(open.createdAt, 'dd MMM HH:mm')}">Asked</div>
+								<div class="mt-2 ums-no-print">
+									<form th:if="${canWithdraw}" class="d-inline" th:action="@{/leave/request/{id}/withdraw(id=${open.id})}" method="post"
+										  onsubmit="return confirm('Withdraw this request?');">
+										<input type="hidden" name="leaveId" th:value="${leave.id}"/>
+										<button type="submit" class="btn btn-sm btn-outline-secondary">Withdraw request</button>
+									</form>
+									<th:block th:if="${canDecideRequest}">
+										<form class="d-inline" th:action="@{/leave/request/{id}/approve(id=${open.id})}" method="post">
+											<input type="hidden" name="leaveId" th:value="${leave.id}"/>
+											<input type="hidden" name="back" value="detail"/>
+											<button type="submit" class="btn btn-sm btn-success">Approve</button>
+										</form>
+										<form class="d-inline-flex ml-1" th:action="@{/leave/request/{id}/reject(id=${open.id})}" method="post">
+											<input type="hidden" name="leaveId" th:value="${leave.id}"/>
+											<input type="hidden" name="back" value="detail"/>
+											<input type="text" name="remarks" maxlength="500" class="form-control form-control-sm mr-1" placeholder="Remarks" aria-label="Remarks"/>
+											<button type="submit" class="btn btn-sm btn-danger">Reject</button>
+										</form>
+									</th:block>
+								</div>
+							</div>
+
+							<!-- actions -->
+							<div class="ums-no-print">
+								<div th:if="${canDecide}" class="card card-outline card-warning mb-3">
+									<div class="card-body py-2">
+										<strong class="mr-2">Pending approval</strong>
+										<form class="d-inline" th:action="@{/leave/{id}/approve(id=${leave.id})}" method="post">
+											<input type="hidden" name="back" value="detail"/>
+											<button type="submit" class="btn btn-sm btn-success">Approve</button>
+										</form>
+										<form class="d-inline-flex ml-1" th:action="@{/leave/{id}/reject(id=${leave.id})}" method="post">
+											<input type="hidden" name="back" value="detail"/>
+											<input type="text" name="remarks" maxlength="500" class="form-control form-control-sm mr-1" placeholder="Remarks" aria-label="Remarks"/>
+											<button type="submit" class="btn btn-sm btn-danger">Reject</button>
+										</form>
+									</div>
+								</div>
+								<form th:if="${canCancelPending}" class="mb-3" th:action="@{/leave/{id}/cancel(id=${leave.id})}" method="post"
+									  onsubmit="return confirm('Cancel this leave application?');">
+									<input type="hidden" name="back" value="detail"/>
+									<button type="submit" class="btn btn-sm btn-outline-secondary">Cancel application</button>
+								</form>
+
+								<div th:if="${canExtend}" class="card card-outline card-info mb-3">
+									<div class="card-header py-2"><strong>Ask for an extension</strong></div>
+									<form th:action="@{/leave/{id}/extension(id=${leave.id})}" method="post">
+										<div class="card-body py-2">
+											<div class="form-row">
+												<div class="form-group col-md-4">
+													<label for="lv-ret">New return date<span class="required">*</span></label>
+													<input id="lv-ret" type="date" name="returnDate" class="form-control form-control-sm" required
+														   th:attr="min=${leave.expectedReturn.plusDays(1)},max=${leave.fromDate.plusDays(maxDays)}"/>
+													<small class="text-muted" th:text="'Now due back ' + ${#temporals.format(leave.expectedReturn, 'dd MMM yyyy')}">Now due back 21 Dec</small>
+												</div>
+												<div class="form-group col-md-8">
+													<label for="lv-ext-reason">Reason<span class="required">*</span></label>
+													<textarea id="lv-ext-reason" name="reason" rows="2" maxlength="500" class="form-control form-control-sm" required></textarea>
+												</div>
+											</div>
+										</div>
+										<div class="card-footer py-2"><button type="submit" class="btn btn-sm btn-info">Ask for extension</button></div>
+									</form>
+								</div>
+
+								<div th:if="${canAskCancel}" class="card card-outline card-secondary mb-3">
+									<div class="card-header py-2"><strong>Ask to cancel this leave</strong>
+										<small class="text-muted">(before it starts; the application stays on record)</small></div>
+									<form th:action="@{/leave/{id}/cancellation(id=${leave.id})}" method="post"
+										  onsubmit="return confirm('Ask to cancel this approved leave?');">
+										<div class="card-body py-2">
+											<label for="lv-can-reason">Reason<span class="required">*</span></label>
+											<textarea id="lv-can-reason" name="reason" rows="2" maxlength="500" class="form-control form-control-sm" required></textarea>
+										</div>
+										<div class="card-footer py-2"><button type="submit" class="btn btn-sm btn-secondary">Ask for cancellation</button></div>
+									</form>
+								</div>
+
+								<div th:if="${canConfirmJoining}" class="card card-outline card-success mb-3">
+									<div class="card-header py-2"><strong>Confirm joining</strong>
+										<small class="text-muted" th:text="'(due back ' + ${#temporals.format(leave.expectedReturn, 'dd MMM yyyy')} + '; an earlier date cuts the leave short)'">(due back)</small></div>
+									<form th:action="@{/leave/{id}/joining(id=${leave.id})}" method="post" onsubmit="return confirm('Confirm the joining on the date given?');">
+										<input type="hidden" name="back" value="detail"/>
+										<div class="card-body py-2">
+											<div class="form-row">
+												<div class="form-group col-md-4">
+													<label for="lv-joined">Joining date<span class="required">*</span></label>
+													<input id="lv-joined" type="date" name="joinedOn" class="form-control form-control-sm" required
+														   th:value="${today}" th:attr="max=${today},min=${leave.fromDate.plusDays(1)}"/>
+												</div>
+												<div class="form-group col-md-8">
+													<label for="lv-join-rem">Remarks</label>
+													<input id="lv-join-rem" type="text" name="remarks" maxlength="300" class="form-control form-control-sm"/>
+												</div>
+											</div>
+										</div>
+										<div class="card-footer py-2"><button type="submit" class="btn btn-sm btn-success">Confirm joining</button></div>
+									</form>
+								</div>
+							</div>
+						</div>
+
+						<!-- history -->
+						<div class="col-lg-5">
+							<h5>History</h5>
+							<ul class="lv-timeline">
+								<li th:if="${legacy}" class="lv-ok">
+									<strong>Applied</strong> <span class="small text-muted" th:text="${#temporals.format(leave.createdAt, 'dd MMM yyyy HH:mm')}">06 Dec</span>
+									<div class="small" th:text="${leave.displayName}">Snk Rahim</div>
+								</li>
+								<li th:if="${legacy and leave.decidedByName != null}" th:class="${leave.status.name() == 'REJECTED'} ? 'lv-no' : 'lv-ok'">
+									<strong th:text="${leave.status.name() == 'REJECTED'} ? 'Rejected' : 'Approved'">Approved</strong>
+									<span class="small text-muted" th:text="${#temporals.format(leave.decidedAt, 'dd MMM yyyy HH:mm')}">06 Dec</span>
+									<div class="small" th:text="${leave.decidedByName}">Capt X</div>
+								</li>
+								<li th:each="e : ${history}"
+									th:class="${e.state.name() == 'PENDING'} ? 'lv-wait' : (${e.state.name() == 'REJECTED' or e.kind.name() == 'REJECTED' or e.kind.name() == 'CANCELLED'} ? 'lv-no' : (${e.state.name() == 'WITHDRAWN'} ? '' : 'lv-ok'))">
+									<strong th:text="${e.kind.label}">Applied</strong>
+									<span th:if="${e.request}" class="badge" th:classappend="${e.state.name() == 'APPROVED'} ? 'badge-success' : (${e.state.name() == 'REJECTED'} ? 'badge-danger' : (${e.state.name() == 'PENDING'} ? 'badge-warning' : 'badge-secondary'))"
+										  th:text="${#strings.capitalize(#strings.toLowerCase(e.state.name()))}">Pending</span>
+									<span class="small text-muted" th:text="${#temporals.format(e.createdAt, 'dd MMM yyyy HH:mm')}">06 Dec</span>
+									<div class="small" th:text="${e.byName}">Capt X</div>
+									<div class="small" th:if="${e.kind.name() == 'EXTENSION'}"
+										 th:text="'Return ' + ${#temporals.format(e.oldToDate.plusDays(1), 'dd MMM')} + ' → ' + ${#temporals.format(e.newReturn, 'dd MMM yyyy')} + ' (+' + ${e.extraDays} + 'd)'">Return 21 → 25 Dec</div>
+									<div class="small" th:if="${e.kind.name() == 'JOINING'}"
+										 th:text="'Joined ' + ${#temporals.format(e.joinedOn, 'dd MMM yyyy')} + (${e.newToDate != null} ? '; last day ' + ${#temporals.format(e.oldToDate, 'dd MMM')} + ' → ' + ${#temporals.format(e.newToDate, 'dd MMM')} : '')">Joined</div>
+									<div class="small text-muted" th:if="${e.reason != null}" th:text="${e.reason}">Reason</div>
+									<div class="small" th:if="${e.decidedByName != null}">
+										<span th:text="${e.decidedByName}">Maj Y</span>, <span th:text="${#temporals.format(e.decidedAt, 'dd MMM HH:mm')}">07 Dec</span>
+									</div>
+									<div class="small text-muted" th:if="${e.remarks != null and e.kind.name() != 'JOINING'}" th:text="'Remarks: ' + ${e.remarks}">Remarks</div>
+									<div class="small text-muted" th:if="${e.remarks != null and e.kind.name() == 'JOINING'}" th:text="${e.remarks}">Remarks</div>
+								</li>
+								<li th:if="${#lists.isEmpty(history) and !legacy}" class="text-muted">No history.</li>
+							</ul>
+							<p th:if="${legacy}" class="small text-muted mt-2">Applied before the history was kept: only the application and its decision are known.</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>
