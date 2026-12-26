@@ -92,10 +92,34 @@
 						<p class="bio-pre" th:text="${s.catC}">CAT-C</p>
 					</section>
 				</div>
+
+				<!-- IPFT / RET results by year (FitnessTestService.history) -->
+				<div class="bio-tests">
+					<h3><i class="fas fa-running"></i> IPFT / RET</h3>
+					<p class="bio-empty" th:if="${#lists.isEmpty(tests)}">No IPFT or RET result entered yet.</p>
+					<table class="table table-sm table-bordered mb-0" th:unless="${#lists.isEmpty(tests)}">
+						<thead><tr><th>Year</th><th>IPFT 1st Bi-Annual</th><th>IPFT 2nd Bi-Annual</th><th>RET</th></tr></thead>
+						<tbody>
+						<tr th:each="y : ${tests}">
+							<th th:text="${y.year}">2026</th>
+							<td th:each="t : ${ {y.ipft1, y.ipft2, y.ret} }">
+								<span th:if="${t == null}" class="text-muted">-</span>
+								<th:block th:if="${t != null}">
+									<b th:text="${t.result.label}" th:class="${t.result.name() == 'PASS'} ? 'text-success' : (${t.result.name() == 'FAIL'} ? 'text-danger' : '')">Pass</b>
+									<small class="text-muted" th:if="${t.remark != null}" th:text="'(' + ${t.remark} + ')'">(Excellent)</small>
+								</th:block>
+							</td>
+						</tr>
+						</tbody>
+					</table>
+				</div>
 			</div>
 		</div>
 	</section>
 	<style>
+		.bio-tests { padding: 0 28px 28px; }
+		.bio-tests h3 { margin: 0 0 10px; color: #1e5631; font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+		.bio-tests h3 i { width: 18px; margin-right: 4px; color: #c98a19; }
 		.bio-card { max-width: 980px; overflow: hidden; border: 1px solid #e1e7e3; border-radius: 16px; background: #fff;
 			box-shadow: 0 6px 24px rgba(20, 40, 28, .08); }
 		.bio-head { display: flex; align-items: center; gap: 22px; padding: 24px 28px;

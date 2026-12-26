@@ -24,6 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class ManpowerController {
 
     @Autowired
+    private FitnessTestService fitnessTests;
+    @Autowired
     private ManpowerService service;
     @Autowired
     private UserAuthorizationService authz;
@@ -94,6 +96,7 @@ public class ManpowerController {
                 .orElseThrow(() -> new AccessDeniedException("No biodata for this member, or not allowed."));
         model.addAttribute("b", bio);
         model.addAttribute("s", bio.sheet());
+        model.addAttribute("tests", fitnessTests.history(userId));
         return "manpower/member";
     }
 

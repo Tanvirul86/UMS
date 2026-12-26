@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>IPFT / RET State</title>
+</head>
+<body>
+<!-- Manpower State > IPFT / RET (FitnessTestController, FitnessTestService): one test of one year (IPFT 1st or 2nd
+     bi-annual, or RET), coy-wise, with Pass / Fail / Excused / not entered counts. Everyone with Manpower access sees it;
+     the Trg Clk, CSM, BSM, SuperAdmin and Admin (canEdit) enter results, one coy form at a time. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header d-flex flex-wrap align-items-center">
+					<h3 class="custom-title mb-0 mr-auto">IPFT / RET State
+						<small class="text-muted ml-2" th:text="${board.test.label} + ' ' + ${board.year}">IPFT 1st Bi-Annual 2026</small>
+					</h3>
+					<a class="btn btn-sm btn-outline-secondary" th:href="@{/manpower}"><i class="fas fa-arrow-left"></i> Manpower State</a>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<!-- which test -->
+					<form class="form-inline mb-3 ums-no-print" th:action="@{/manpower/tests}" method="get">
+						<label class="mr-1" for="ft-year">Year</label>
+						<select id="ft-year" name="year" class="form-control form-control-sm mr-3" onchange="this.form.submit()">
+							<option th:each="y : ${years}" th:value="${y}" th:text="${y}" th:selected="${y == board.year}">2026</option>
+						</select>
+						<div class="btn-group btn-group-sm mr-3" role="group" aria-label="Test">
+							<a th:each="t : ${tests}" class="btn" th:classappend="${t == board.test} ? 'btn-success' : 'btn-outline-success'"
+							   th:href="@{/manpower/tests(year=${board.year},test=${t},coy=${coy})}" th:text="${t.label}">IPFT 1st Bi-Annual</a>
+						</div>
+						<input type="hidden" name="test" th:value="${board.test}"/>
+						<label class="mr-1" for="ft-coy">Coy</label>
+						<select id="ft-coy" name="coy" class="form-control form-control-sm" onchange="this.form.submit()">
+							<option value="">All</option>
+							<option th:each="g : ${board.coys}" th:value="${g.key}" th:text="${g.label}" th:selected="${g.key == coy}">BHQ</option>
+						</select>
+					</form>
+
+					<!-- state: coy x result -->
+					<div class="table-responsive mb-3">
+						<table class="table table-sm table-bordered ums-no-pager ft-state">
+							<thead>
+							<tr><th>Coy</th><th class="text-success">Pass</th><th class="text-danger">Fail</th><th>Excused</th><th class="text-muted">Not entered</th><th>Total</th></tr>
+							</thead>
+							<tbody>
+							<tr th:each="g : ${board.coys}">
+								<th><a th:href="@{/manpower/tests(year=${board.year},test=${board.test},coy=${g.key})}" th:text="${g.label}">BHQ</a></th>
+								<td th:text="${g.counts.pass}">40</td>
+								<td th:text="${g.counts.fail}">2</td>
+								<td th:text="${g.counts.excused}">1</td>
+								<td th:text="${g.counts.notEntered}">1</td>
+								<td class="font-weight-bold" th:text="${g.counts.total}">44</td>
+							</tr>
+							</tbody>
+							<tfoot>
+							<tr><th>Total</th><th th:text="${board.total.pass}">300</th><th th:text="${board.total.fail}">10</th>
+								<th th:text="${board.total.excused}">5</th><th th:text="${board.total.notEntered}">84</th><th th:text="${board.total.total}">399</th></tr>
+							</tfoot>
+						</table>
+					</div>
+
+					<!-- members, one form per coy -->
+					<th:block th:each="g : ${board.coys}" th:if="${coy == null or coy == '' or coy == g.key}">
+						<form th:action="@{/manpower/tests}" method="post" autocomplete="off" class="mb-4">
+							<input type="hidden" name="year" th:value="${board.year}"/>
+							<input type="hidden" name="test" th:value="${board.test}"/>
+							<input type="hidden" name="coy" th:value="${coy}"/>
+							<div class="d-flex align-items-center mb-1">
+								<h5 class="mb-0 mr-auto" th:text="${g.label} + ' (' + ${#lists.size(g.members)} + ')'">BHQ (44)</h5>
+								<button type="submit" class="btn btn-sm btn-success ums-no-print" th:if="${canEdit and !#lists.isEmpty(g.members)}">Save</button>
+							</div>
+							<div class="table-responsive">
+								<table class="table table-sm table-striped ums-no-pager ft-list">
+									<thead>
+									<tr><th>Ser</th><th>Army / BA No</th><th>Rank</th><th>Name</th><th>Result</th><th>Remark</th></tr>
+									</thead>
+									<tbody>
+									<tr th:each="m, st : ${g.members}" th:with="t=${board.results.get(m.userId)}"
+										th:classappend="${t == null} ? '' : (${t.result.name() == 'FAIL'} ? 'ft-fail' : '')">
+										<td th:text="${st.count}">1</td>
+										<td th:text="${m.armyNo}">1600000</td>
+										<td th:text="${m.rank}">Snk</td>
+										<td th:text="${m.name}">MD RAHIM</td>
+										<td>
+											<select th:if="${canEdit}" class="form-control form-control-sm ft-res" th:name="'r_' + ${m.userId}" aria-label="Result">
+												<option value=""></option>
+												<option th:each="r : ${results}" th:value="${r}" th:text="${r.label}"
+														th:selected="${t != null and t.result == r}">Pass</option>
+											</select>
+											<span th:unless="${canEdit}" th:text="${t == null} ? '-' : ${t.result.label}"
+												  th:class="${t == null} ? 'text-muted' : (${t.result.name() == 'PASS'} ? 'text-success font-weight-bold' : (${t.result.name() == 'FAIL'} ? 'text-danger font-weight-bold' : ''))">Pass</span>
+										</td>
+										<td>
+											<input th:if="${canEdit}" class="form-control form-control-sm" th:name="'m_' + ${m.userId}"
+												   th:value="${t == null} ? '' : ${t.remark}" th:maxlength="${maxRemark}" aria-label="Remark"/>
+											<span th:unless="${canEdit}" class="small" th:text="${t == null} ? '' : ${t.remark}">Excellent</span>
+										</td>
+									</tr>
+									</tbody>
+								</table>
+							</div>
+						</form>
+					</th:block>
+				</div>
+			</div>
+		</div>
+	</section>
+	<style>
+		.ft-state th, .ft-state td { text-align: center; }
+		.ft-state th:first-child { text-align: left; }
+		.ft-list .ft-res { width: 110px; }
+		.ft-list tr.ft-fail td { background: #fff1f2; }
+		.ft-list td { vertical-align: middle; }
+	</style>
+</div>
+</body>
+</html>

@@ -14,6 +14,7 @@
 				<div class="card-header">
 					<h3 class="custom-title">Manpower State
 						<small class="text-muted ml-2" th:text="${state.total} + ' members'">399 members</small>
+						<a class="btn btn-sm btn-outline-success ml-2 ums-no-print" th:href="@{/manpower/tests}"><i class="fas fa-running"></i> IPFT / RET State</a>
 					</h3>
 				</div>
 				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-danger m-3 mb-0'">
