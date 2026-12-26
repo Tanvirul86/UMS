@@ -50,8 +50,8 @@
 								</div>
 							</div>
 							<div class="form-group">
-								<label for="cp-subject">Subject</label>
-								<input id="cp-subject" name="subject" class="form-control" required th:maxlength="${maxSubject}" th:value="${draftSubject}"/>
+								<label for="cp-subject">Subject <small class="text-muted">(optional)</small></label>
+								<input id="cp-subject" name="subject" class="form-control" th:maxlength="${maxSubject}" th:value="${draftSubject}"/>
 							</div>
 							<div class="form-group">
 								<label for="cp-message">Details</label>
@@ -85,7 +85,7 @@
 						<div class="card-body py-2">
 							<div class="d-flex flex-wrap align-items-center mb-1">
 								<span class="badge mr-2" th:classappend="${r.kind.name() == 'COMPLAINT'} ? 'badge-warning' : 'badge-info'" th:text="${r.kind.label}">Complain</span>
-								<b class="mr-2" th:text="${r.subject}">Subject</b>
+								<b class="mr-2" th:if="${r.subject != null}" th:text="${r.subject}">Subject</b>
 								<span class="badge badge-light mr-2" th:text="${r.status.label}">New</span>
 								<small class="text-muted" th:text="${#temporals.format(r.createdAt, 'dd MMM yyyy')}">26 Dec 2026</small>
 								<small class="ml-auto text-danger" th:if="${r.author != null}"><i class="fas fa-user mr-1"></i><span th:text="${r.author}">Snk X (1600000)</span></small>

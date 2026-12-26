@@ -43,7 +43,8 @@ public class Complaint {
     @Column(name = "kind", nullable = false, length = 20)
     private Kind kind;
 
-    @Column(name = "subject", nullable = false, length = 150)
+    /** Optional. */
+    @Column(name = "subject", length = 150)
     private String subject;
 
     @Column(name = "message", nullable = false, length = 2000)

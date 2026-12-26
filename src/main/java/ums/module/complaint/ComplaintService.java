@@ -67,8 +67,8 @@ public class ComplaintService {
         Rights me = rights();
         if (!me.canWrite()) return "Only JCOs and soldiers can send a complain or advice here.";
         String s = clean(subject), m = message == null ? null : message.trim();
-        if (kind == null || s == null || m == null || m.isEmpty()) return "Choose Complain or Advice and write the subject and the details.";
-        if (s.length() > MAX_SUBJECT) return "The subject can be at most " + MAX_SUBJECT + " characters.";
+        if (kind == null || m == null || m.isEmpty()) return "Choose Complain or Advice and write the details.";
+        if (s != null && s.length() > MAX_SUBJECT) return "The subject can be at most " + MAX_SUBJECT + " characters.";
         if (m.length() > MAX_MESSAGE) return "The details can be at most " + MAX_MESSAGE + " characters.";
         Complaint c = new Complaint();
         c.setKind(kind);
@@ -80,7 +80,7 @@ public class ComplaintService {
         repository.save(c);
         // tell the readers, without any name
         notificationService.notifyUsers(readerIds(me.userId()), "New " + kind.getLabel().toLowerCase(Locale.ROOT) + " (anonymous)",
-                s, "/complaint?tab=all");
+                title(c), "/complaint?tab=all");
         return null;
     }
 
@@ -104,7 +104,7 @@ public class ComplaintService {
         repository.save(c);
         if (replyChanged && c.getResponse() != null) {
             notificationService.notifyUser(c.getUserId(), "Reply to your " + c.getKind().getLabel().toLowerCase(Locale.ROOT),
-                    c.getSubject() + " · " + c.getResponse(), "/complaint?tab=mine");
+                    title(c) + " · " + c.getResponse(), "/complaint?tab=mine");
         }
         return null;
     }
@@ -180,6 +180,13 @@ public class ComplaintService {
     private static boolean hasRole(AuthUser u, String role) {
         return u.getAuthRoles() != null && u.getAuthRoles().stream()
                 .anyMatch(r -> r.getAuthority() != null && r.getAuthority().equalsIgnoreCase(role));
+    }
+
+    /** The subject, or the start of the details when there is none (for notifications). */
+    private static String title(Complaint c) {
+        if (c.getSubject() != null) return c.getSubject();
+        String m = c.getMessage().replaceAll("\\s+", " ").trim();
+        return m.length() > 60 ? m.substring(0, 60) + "…" : m;
     }
 
     private static String clean(String s) {
