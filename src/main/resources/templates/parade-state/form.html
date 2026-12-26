@@ -54,15 +54,16 @@
 						<tbody>
 						<tr th:each="r : ${rows}" th:classappend="${r.input} ? '' : 'ums-ps-sum'" th:attr="data-row=${r.key},data-section=${r.section},data-kind=${r.kind}">
 							<th class="ums-ps-label" th:if="${r.custom}">
-								<span class="ps-name"><input type="text" maxlength="100" placeholder="Row name" aria-label="Row name" th:name="'x.' + ${r.key}" th:value="${r.label}"/>
+								<span class="ps-name"><input type="text" maxlength="100" placeholder="Row name" aria-label="Row name" th:name="'x.' + ${r.key}" th:value="${r.label}" th:readonly="${!psAll}"/>
 								<button type="button" class="ps-del" title="Remove this row" aria-label="Remove this row">&times;</button></span>
 							</th>
 							<th class="ums-ps-label" th:unless="${r.custom}"><th:block th:text="${r.label}">প্যারেডে হাজির</th:block>
-								<button type="button" class="ps-add" th:if="${r.key == 'total_parade' or r.key == 'employed' or r.key == 'absent'}" title="Add a row above">+ Add row</button>
+								<button type="button" class="ps-add" th:if="${psAll and (r.key == 'total_parade' or r.key == 'employed' or r.key == 'absent')}" title="Add a row above">+ Add row</button>
 							</th>
 							<td th:each="c : ${columns}">
 								<input th:if="${r.input}" type="number" min="0" max="9999" step="1" inputmode="numeric"
 									   th:name="'v.' + ${r.key} + '.' + ${c.key}" th:value="${values[r.key + '|' + c.key]}"
+									   th:readonly="${!psAll and c.unit != psUnit}" th:classappend="${!psAll and c.unit != psUnit} ? 'ps-ro'"
 									   th:attr="data-col=${c.key},aria-label=${r.label} + ' ' + ${c.unitLabel} + ' ' + ${c.rankLabel}"/>
 								<span th:unless="${r.input}" class="ps-sum" th:attr="data-col=${c.key}">0</span>
 							</td>
@@ -74,6 +75,7 @@
 					</div>
 					<th:block th:replace="~{parade-state/names :: popup('ps-grid')}"></th:block>
 					<small class="text-muted" th:if="${!#maps.isEmpty(names)}">Click any cell to see who it is (duty from the Duty Allotment, leave from Leave Management, প্যারেডে হাজির from the Manpower State).</small>
+					<small class="d-block text-info" th:if="${!psAll}">You can change only your coy's columns; the other columns are read only.</small>
 					<small class="text-muted">Empty = 0. মোট প্যারেডে হাজির, নিয়োগ জনবল, উপস্থিত জনবল, অনুপস্থিত জনবল, সর্বমোট জনবল and the মোট / সর্বমোট columns are worked out. "+ Add row" adds a row to that part; a new day starts with the rows of the last one.</small>
 				</div>
 				<div class="card-footer">
@@ -141,6 +143,7 @@
 			recalc();
 		})();
 	</script>
+	<style>.ps-ro { background: #f1f3f2; color: #6c757d; }</style>
 </div>
 </body>
 </html>

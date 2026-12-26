@@ -387,3 +387,44 @@ JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'complain
 JOIN `action` a ON UPPER(a.en_name) = 'VIEW'
 WHERE r.AUTHORITY NOT IN ('SUPERADMIN', 'ADMIN')
   AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- ---------------------------------------------------------------- Coy-wise editing, Admin NCO (CoyAccess)
+-- Manpower State, Duty Allotment, Parade State: SUPERADMIN, ADMIN, ADJT and BSM change every coy; a CSM only their own
+-- coy. IPFT / RET: SUPERADMIN, ADMIN, TRG_CLK and BSM change every coy; a CSM and an ADMIN_NCO only their own coy.
+-- Everyone else views. The coy of a CSM / Admin NCO account is member_info.coy, set on the user form ("Coy").
+-- Admin NCO: a new role that opens what a USER opens.
+INSERT INTO auth_role (AUTHORITY, IS_ACTIVE)
+SELECT 'ADMIN_NCO', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM auth_role WHERE AUTHORITY = 'ADMIN_NCO');
+
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT n.ID, x.form_id, x.action_id, x.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM access x
+JOIN auth_role u ON u.ID = x.role_id AND u.AUTHORITY = 'USER'
+JOIN auth_role n ON n.AUTHORITY = 'ADMIN_NCO'
+WHERE x.status = 1
+  AND NOT EXISTS (SELECT 1 FROM access y WHERE y.role_id = n.ID AND y.form_id = x.form_id AND y.action_id = x.action_id);
+
+-- BSM changes the Manpower State (EDIT); a CSM keeps VIEW and changes their own coy's members in the page.
+INSERT INTO access (role_id, form_id, action_id, url, status, created_date, created_by)
+SELECT r.ID, m.id, a.id, m.url, 1, NOW(), (SELECT MIN(ID) FROM auth_user)
+FROM auth_role r
+JOIN menu m ON m.p_id IS NULL AND TRIM(LEADING '/' FROM TRIM(m.url)) = 'manpower'
+JOIN `action` a ON UPPER(a.en_name) = 'EDIT'
+WHERE r.AUTHORITY = 'BSM'
+  AND NOT EXISTS (SELECT 1 FROM access x WHERE x.role_id = r.ID AND x.form_id = m.id AND x.action_id = a.id);
+
+-- The coys of the CSM accounts (change them on the user form). The Admin NCO BHQ account (nco.bhq, role Admin NCO,
+-- coy BHQ) is made on the user form, so that its password is set there.
+INSERT INTO member_info (user_id, coy, updated_at)
+SELECT u.ID, v.coy, NOW()
+FROM auth_user u
+JOIN (SELECT 'csm.hq' AS n, 'HQ' AS coy UNION ALL SELECT 'csm.op', 'OP' UNION ALL SELECT 'csm.radio', 'RDO') v ON v.n = u.USERNAME
+WHERE NOT EXISTS (SELECT 1 FROM member_info m WHERE m.user_id = u.ID);
+
+-- The five demo logins of the original template (IT Head, PD, SrEng, Eng, Dev) are removed.
+DELETE h FROM login_history h JOIN auth_user u ON u.ID = h.action_by
+WHERE (u.USERNAME, u.FULL_NAME) IN (('IT Head', 'Mr IT Head'), ('PD', 'Mr Project Director'), ('SrEng', 'Me. Sr Engineer'), ('Eng', 'Mr Eng'), ('Dev', 'Mr Dev'));
+DELETE ur FROM auth_user_auth_role ur JOIN auth_user u ON u.ID = ur.AUTH_USER_ID
+WHERE (u.USERNAME, u.FULL_NAME) IN (('IT Head', 'Mr IT Head'), ('PD', 'Mr Project Director'), ('SrEng', 'Me. Sr Engineer'), ('Eng', 'Mr Eng'), ('Dev', 'Mr Dev'));
+DELETE FROM auth_user
+WHERE (USERNAME, FULL_NAME) IN (('IT Head', 'Mr IT Head'), ('PD', 'Mr Project Director'), ('SrEng', 'Me. Sr Engineer'), ('Eng', 'Mr Eng'), ('Dev', 'Mr Dev'));

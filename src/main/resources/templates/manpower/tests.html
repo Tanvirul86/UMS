@@ -6,7 +6,8 @@
 <body>
 <!-- Manpower State > IPFT / RET (FitnessTestController, FitnessTestService): one test of one year (IPFT 1st or 2nd
      bi-annual, or RET), coy-wise, with Pass / Fail / Excused / not entered counts. Everyone with Manpower access sees it;
-     the Trg Clk, CSM, BSM, SuperAdmin and Admin (canEdit) enter results, one coy form at a time. -->
+     SuperAdmin, Admin, Trg Clk and BSM enter every coy's results, a CSM and an Admin NCO their own coy's (scope),
+     one coy form at a time. -->
 <div class="right_col" role="main" layout:fragment="content">
 	<section class="content">
 		<div class="container-fluid">
@@ -65,7 +66,7 @@
 
 					<!-- members, one form per coy -->
 					<th:block th:each="g : ${board.coys}" th:if="${coy == null or coy == '' or coy == g.key}">
-						<form th:action="@{/manpower/tests}" method="post" autocomplete="off" class="mb-4">
+						<form th:action="@{/manpower/tests}" method="post" autocomplete="off" class="mb-4" th:with="canEdit=${scope.allows(g.key)}">
 							<input type="hidden" name="year" th:value="${board.year}"/>
 							<input type="hidden" name="test" th:value="${board.test}"/>
 							<input type="hidden" name="coy" th:value="${coy}"/>

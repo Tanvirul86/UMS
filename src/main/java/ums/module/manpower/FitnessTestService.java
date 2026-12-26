@@ -2,7 +2,6 @@ package ums.module.manpower;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,14 +16,13 @@ import java.util.*;
 
 /**
  * IPFT and RET state (Manpower State > IPFT / RET): each member's result in IPFT 1st and 2nd bi-annual and in RET, by
- * year. Everyone with Manpower access sees it; the Trg Clk, CSM, BSM, SuperAdmin and Admin enter the results. A member's
- * own results are also on their biodata (ManpowerController.member).
+ * year. Everyone with Manpower access sees it. SuperAdmin, Admin, Trg Clk and BSM enter the results of every coy; a CSM
+ * and an Admin NCO only of their own coy (CoyAccess.tests). A member's results are also on their biodata
+ * (ManpowerController.member).
  */
 @Service
 public class FitnessTestService {
 
-    /** Roles that enter and change the results. */
-    public static final Set<String> EDITOR_ROLES = Set.of("SUPERADMIN", "ADMIN", "TRG_CLK", "CSM", "BSM");
     public static final int MAX_REMARK = 100;
     /** Years offered on the page: this year and the years before it. */
     private static final int YEARS_BACK = 5;
@@ -35,6 +33,8 @@ public class FitnessTestService {
     private ManpowerService manpower;
     @Autowired
     private AuthUserRepository users;
+    @Autowired
+    private CoyAccess coyAccess;
 
     /** Counts of one coy (or the whole unit) in one test. */
     public record Counts(int pass, int fail, int excused, int notEntered) {
@@ -49,14 +49,9 @@ public class FitnessTestService {
     /** One year of a member's record: the result of each test, or null when not entered. */
     public record YearRow(int year, FitnessTest ipft1, FitnessTest ipft2, FitnessTest ret) { }
 
-    public boolean canCurrentUserEdit() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null) return false;
-        for (GrantedAuthority a : auth.getAuthorities()) {
-            String name = a.getAuthority().startsWith("ROLE_") ? a.getAuthority().substring(5) : a.getAuthority();
-            if (EDITOR_ROLES.contains(name)) return true;
-        }
-        return false;
+    /** The coys the signed-in user may enter results for. */
+    public CoyAccess.Scope scope() {
+        return coyAccess.tests();
     }
 
     public List<Integer> years() {
@@ -100,17 +95,24 @@ public class FitnessTestService {
 
     /**
      * Saves the results of the members on the form for the test of the year: a blank result removes the entry.
-     * Returns the number of changed entries, or -1 when the user may not enter results.
+     * Members of a coy the user may not change are left as they are. Returns the number of changed entries, or -1 when
+     * the user may not enter results.
      */
     @Transactional
     public int save(int year, Test test, Map<Long, String> resultByUser, Map<Long, String> remarkByUser) {
-        if (!canCurrentUserEdit() || test == null || !years().contains(year)) return -1;
+        CoyAccess.Scope scope = scope();
+        if (!scope.any() || test == null || !years().contains(year)) return -1;
+        Map<Long, String> coyOf = new HashMap<>();
+        for (ManpowerService.CoyGroup g : manpower.state().coys()) {
+            for (ManpowerService.Member m : g.members()) coyOf.put(m.userId(), m.getCoyKey());
+        }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         AuthUser me = users.findByUsername(auth.getName());
         Long by = me == null ? null : me.getId();
         int changed = 0;
         for (Map.Entry<Long, String> e : resultByUser.entrySet()) {
             Long userId = e.getKey();
+            if (!coyOf.containsKey(userId) || !scope.allows(coyOf.get(userId))) continue;
             Result result = parse(e.getValue());
             String remark = clean(remarkByUser.get(userId));
             Optional<FitnessTest> old = repo.findByUserIdAndYearAndTest(userId, year, test);
@@ -121,7 +123,6 @@ public class FitnessTestService {
                 }
                 continue;
             }
-            if (!users.existsById(userId)) continue;
             FitnessTest t = old.orElseGet(FitnessTest::new);
             if (old.isPresent() && t.getResult() == result && Objects.equals(t.getRemark(), remark)) continue;
             t.setUserId(userId);

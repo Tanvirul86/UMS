@@ -51,6 +51,11 @@ public class DutyAllotService {
     private static final Map<String, String> COY_UNITS = Map.of(
             "BHQ", "bhq", "HQ", "hq", "OP", "op", "RDO", "radio", "EME", "eme");
 
+    /** The parade state unit (column prefix) of a Manpower coy key, or null. */
+    public static String paradeUnit(String coy) {
+        return coy == null ? null : COY_UNITS.get(coy);
+    }
+
     @Autowired
     private DutyRequirementRepository requirements;
     @Autowired

@@ -1,5 +1,7 @@
 package ums.module.paradestate;
 
+import ums.module.manpower.CoyAccess;
+
 import ums.auth.model.AuthUser;
 import ums.auth.service.AuthUserService;
 import ums.auth.service.UserAuthorizationService;
@@ -32,6 +34,8 @@ import java.util.Set;
 @RequestMapping("parade-state")
 public class ParadeStateController {
 
+    @Autowired
+    private CoyAccess coyAccess;
     @Autowired
     private ParadeStateService paradeStateService;
     @Autowired
@@ -92,6 +96,7 @@ public class ParadeStateController {
         layout(model, day, paradeStateService.customRows(source));
         model.addAttribute("values", values);
         model.addAttribute("approvedLeave", leaveService.onLeave(day).size());
+        scope(model);
         return "parade-state/form";
     }
 
@@ -99,6 +104,15 @@ public class ParadeStateController {
     @PostMapping("/edit")
     public String save(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        @RequestParam Map<String, String> form, Model model, RedirectAttributes redirect) {
+        CoyAccess.Scope scope = coyAccess.paradeState();
+        if (!scope.all()) {
+            String unit = DutyAllotService.paradeUnit(scope.coy());
+            if (unit == null || date == null) {
+                redirect.addFlashAttribute("flash", "You cannot change the parade state: your account has no coy.");
+                return "redirect:/parade-state" + (date == null ? "" : "?date=" + date);
+            }
+            form = ownUnitOnly(date, form, unit);
+        }
         AuthUser user = authUserService.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
         String rank = dashboardService.rankLabel(user.getRankId());
         String name = rank == null ? user.getFullName() : rank + " " + user.getFullName();
@@ -113,10 +127,54 @@ public class ParadeStateController {
             model.addAttribute("values", values);
             model.addAttribute("approvedLeave", leaveService.onLeave(day).size());
             model.addAttribute("error", error);
+            scope(model);
             return "parade-state/form";
         }
         redirect.addFlashAttribute("flash", "Parade state saved.");
         return "redirect:/parade-state?date=" + date;
+    }
+
+    /** psAll: every column can be changed; psUnit: the CSM's own unit (column prefix), the rest is read only. */
+    private void scope(Model model) {
+        CoyAccess.Scope scope = coyAccess.paradeState();
+        model.addAttribute("psAll", scope.all());
+        model.addAttribute("psUnit", scope.all() ? null : DutyAllotService.paradeUnit(scope.coy()));
+    }
+
+    /**
+     * A CSM's form: their unit's numbers from the form, everything else (other units, added rows) as the update page
+     * showed it: the day's saved state, or for a day not reported yet the last state with the day's duty and leave.
+     */
+    private Map<String, String> ownUnitOnly(LocalDate day, Map<String, String> form, String unit) {
+        Map<String, String> base = new HashMap<>();
+        Map<String, String> custom;
+        if (paradeStateService.report(day).isPresent()) {
+            paradeStateService.values(day).forEach((k, v) -> base.put(k, String.valueOf(v)));
+            custom = paradeStateService.customRows(day);
+        } else {
+            LocalDate source = paradeStateService.previousDate(day).orElse(null);
+            paradeStateService.values(source).forEach((k, v) -> base.put(k, String.valueOf(v)));
+            paradeSyncService.apply(day, base);
+            custom = paradeStateService.customRows(source);
+        }
+        Map<String, String> unitOf = new HashMap<>();
+        ParadeLayout.COLUMNS.forEach(c -> unitOf.put(c.key(), c.unit()));
+        Map<String, String> out = new LinkedHashMap<>();
+        form.forEach((k, v) -> {
+            if (!k.startsWith("v.") && !k.startsWith("x.")) out.put(k, v);
+        });
+        custom.forEach((k, label) -> out.put("x." + k, label));
+        base.forEach((k, v) -> {
+            String[] rc = k.split("\\|", 2);
+            if (rc.length == 2 && !unit.equals(unitOf.get(rc[1]))) out.put("v." + rc[0] + "." + rc[1], v);
+        });
+        form.forEach((k, v) -> {
+            if (!k.startsWith("v.")) return;
+            String[] parts = k.split("\\.", 3);
+            if (parts.length == 3 && unit.equals(unitOf.get(parts[2]))
+                    && (ParadeLayout.isInputRow(parts[1]) || custom.containsKey(parts[1]))) out.put(k, v);
+        });
+        return out;
     }
 
     /** Puts the day's duty allotment, approved leave and the rest of the held strength into the form's values ("row|col"). */

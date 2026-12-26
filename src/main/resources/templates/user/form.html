@@ -73,10 +73,20 @@
                                             <label for="selectedRoleId">Role<span class="required">*</span></label>
                                             <select id="selectedRoleId" name="selectedRoleId" class="form-control" tabindex="9">
                                                 <option th:each="role : ${RoleList}" th:value="${role.id}"
-                                                        th:text="${role.authority == 'ADJT'} ? 'Adjt' : (${role.authority == 'BSM' or role.authority == 'CSM'} ? ${role.authority} : (${role.authority == 'COY_COMD'} ? 'Coy Comd' : (${role.authority == 'TRG_CLK'} ? 'Trg Clk' : ${#strings.capitalize(#strings.toLowerCase(role.authority))})))"
+                                                        th:text="${role.authority == 'ADJT'} ? 'Adjt' : (${role.authority == 'BSM' or role.authority == 'CSM'} ? ${role.authority} : (${role.authority == 'COY_COMD'} ? 'Coy Comd' : (${role.authority == 'TRG_CLK'} ? 'Trg Clk' : (${role.authority == 'ADMIN_NCO'} ? 'Admin NCO' : ${#strings.capitalize(#strings.toLowerCase(role.authority))}))))"
                                                         th:selected="${role.id == selectedRoleId}">User</option>
                                             </select>
                                             <small class="text-muted">Out-pass: Adjt, BSM, CSM, Coy Comd. Leave: CSM, Coy Comd, Adjt.</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6" th:if="${coyList != null}">
+                                        <div class="form-group">
+                                            <label for="appointmentCoy">Coy (CSM / Admin NCO)</label>
+                                            <select id="appointmentCoy" name="appointmentCoy" class="form-control" tabindex="9">
+                                                <option value="">None</option>
+                                                <option th:each="c : ${coyList}" th:value="${c[0]}" th:text="${c[1]}" th:selected="${c[0] == appointmentCoy}">OP Coy</option>
+                                            </select>
+                                            <small class="text-muted">A CSM changes Manpower, Duty Allotment, Parade State and IPFT / RET of this coy only; an Admin NCO its IPFT / RET.</small>
                                         </div>
                                     </div>
                                     <div class="col-md-6">

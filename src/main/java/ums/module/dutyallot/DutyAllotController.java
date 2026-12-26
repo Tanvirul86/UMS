@@ -1,5 +1,7 @@
 package ums.module.dutyallot;
 
+import ums.module.manpower.CoyAccess;
+
 import ums.module.paradestate.ParadeLayout;
 import ums.auth.model.AuthUser;
 import ums.auth.service.AuthUserService;
@@ -39,6 +41,12 @@ import java.util.TreeSet;
 public class DutyAllotController {
 
     @Autowired
+    private CoyAccess coyAccess;
+    @Autowired
+    private DutyHolderRepository holders;
+    @Autowired
+    private DutyAssignmentRepository assignments;
+    @Autowired
     private DutyAllotService service;
     @Autowired
     private UserAuthorizationService authz;
@@ -61,7 +69,8 @@ public class DutyAllotController {
         model.addAttribute("recent", service.recentDates());
         model.addAttribute("hasRequirements", service.hasRequirements());
         model.addAttribute("window", DutyAllotService.WINDOW);
-        model.addAttribute("canEdit", authz.isAccess("duty-allot", "EDIT"));
+        model.addAttribute("canEdit", coyAccess.dutyAllot().all());
+        model.addAttribute("dutyScope", coyAccess.dutyAllot());
         model.addAttribute("canParade", authz.isAccess("parade-state", "EDIT"));
         return "duty-allot/index";
     }
@@ -78,7 +87,8 @@ public class DutyAllotController {
         model.addAttribute("coys", ManpowerService.COYS);
         model.addAttribute("maxPoints", DutyAllotService.MAX_POINTS);
         model.addAttribute("window", DutyAllotService.WINDOW);
-        model.addAttribute("canEdit", authz.isAccess("duty-allot", "EDIT"));
+        model.addAttribute("canEdit", coyAccess.dutyAllot().all());
+        model.addAttribute("dutyScope", coyAccess.dutyAllot());
         model.addAttribute("added", ParadeLayout.isAddedDuty(key));
         return "duty-allot/duty";
     }
@@ -88,6 +98,7 @@ public class DutyAllotController {
     @PostMapping("/types")
     public String addDuty(@RequestParam(required = false) String label,
                           @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        if (!coyAccess.dutyAllot().all()) return flash(redirect, date, null, ALL_ONLY, false);
         DutyTypeService.Added r = dutyTypes.add(label, currentName());
         if (r.error() != null) return flash(redirect, date, null, r.error(), false);
         return flash(redirect, date, r.key(), "Duty added. Set its requirement below: which ranks and how many a day.", true);
@@ -97,6 +108,7 @@ public class DutyAllotController {
     @PostMapping("/duty/{key}/rename")
     public String renameDuty(@PathVariable String key, @RequestParam(required = false) String label,
                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        if (!coyAccess.dutyAllot().all()) return flash(redirect, date, key, ALL_ONLY, false);
         String error = dutyTypes.rename(key, label);
         return flash(redirect, date, key, error == null ? "Renamed." : error, error == null);
     }
@@ -105,6 +117,7 @@ public class DutyAllotController {
     @PostMapping("/duty/{key}/delete")
     public String deleteDuty(@PathVariable String key,
                              @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        if (!coyAccess.dutyAllot().all()) return flash(redirect, date, key, ALL_ONLY, false);
         String label = DutyAllotService.dutyLabel(key);
         String error = dutyTypes.delete(key);
         return error == null ? flash(redirect, date, null, "Deleted \"" + label + "\".", true)
@@ -115,6 +128,7 @@ public class DutyAllotController {
     @PostMapping("/duty/{key}/requirement")
     public String saveRequirement(@PathVariable String key, @RequestParam Map<String, String> form,
                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        if (!coyAccess.dutyAllot().all()) return flash(redirect, date, key, ALL_ONLY, false);
         String error = service.saveRequirement(key, form);
         return flash(redirect, date, key, error == null ? "Requirement saved." : error, error == null);
     }
@@ -125,6 +139,7 @@ public class DutyAllotController {
     public String auto(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                        @RequestParam(defaultValue = "false") boolean redo, @RequestParam(required = false) String duty,
                        RedirectAttributes redirect) {
+        if (!coyAccess.dutyAllot().all()) return flash(redirect, date, duty, ALL_ONLY, false);
         String back = duty == null || duty.isBlank() ? null : duty;
         if (!service.hasRequirements()) {
             return flash(redirect, date, back, "Open a duty and set its requirement first (which ranks, how many).", false);
@@ -142,6 +157,7 @@ public class DutyAllotController {
     @PostMapping("/assign")
     public String assign(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                          @RequestParam String duty, @RequestParam(required = false) Long userId, RedirectAttributes redirect) {
+        if (!mayChange(userId)) return flash(redirect, date, duty, notYourCoy(), false);
         String error = service.assign(date, duty, userId, currentName());
         syncParade(date);
         return flash(redirect, date, duty, error == null ? service.member(userId).map(m -> m.rank() + " " + m.name() + " added.").orElse("Added.") : error,
@@ -153,6 +169,7 @@ public class DutyAllotController {
     @PostMapping("/fix")
     public String fix(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                       @RequestParam String duty, @RequestParam Long userId, RedirectAttributes redirect) {
+        if (!mayChange(userId)) return flash(redirect, date, duty, notYourCoy(), false);
         String error = service.fix(date, duty, userId, currentName());
         syncParade(date, LocalDate.now(), LocalDate.now().plusDays(1));
         String who = service.member(userId).map(m -> m.rank() + " " + m.name()).orElse("The member");
@@ -164,6 +181,7 @@ public class DutyAllotController {
     @PostMapping("/holder/{id}/release")
     public String release(@PathVariable Long id, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                           RedirectAttributes redirect) {
+        if (!mayChange(holders.findById(id).map(DutyHolder::getUserId).orElse(null))) return flash(redirect, date, null, notYourCoy(), false);
         String duty = service.release(id, date);
         syncParade(date, LocalDate.now(), LocalDate.now().plusDays(1));
         return flash(redirect, date, duty, duty == null ? "That member no longer keeps the duty."
@@ -174,6 +192,7 @@ public class DutyAllotController {
     @PostMapping("/{id}/replace")
     public String replace(@PathVariable Long id, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                           @RequestParam(required = false) String back, RedirectAttributes redirect) {
+        if (!mayChange(assignments.findById(id).map(DutyAssignment::getUserId).orElse(null))) return flash(redirect, date, back, notYourCoy(), false);
         String error = service.replace(id, null, currentName());
         syncParade(date);
         return flash(redirect, date, back, error == null ? "Given to the next member." : error, error == null);
@@ -183,6 +202,7 @@ public class DutyAllotController {
     @PostMapping("/{id}/remove")
     public String remove(@PathVariable Long id, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                          @RequestParam(required = false) String back, RedirectAttributes redirect) {
+        if (!mayChange(assignments.findById(id).map(DutyAssignment::getUserId).orElse(null))) return flash(redirect, date, back, notYourCoy(), false);
         service.remove(id, currentName());
         syncParade(date);
         return flash(redirect, date, back, "Removed from the duty; not allotted again that day.", true);
@@ -191,6 +211,7 @@ public class DutyAllotController {
     @PreAuthorize("@userAuthorizationService.isAccess('duty-allot','EDIT')")
     @PostMapping("/clear")
     public String clear(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        if (!coyAccess.dutyAllot().all()) return flash(redirect, date, null, ALL_ONLY, false);
         service.clear(date);
         syncParade(date);
         return flash(redirect, date, null, "The day's allotment was cleared.", true);
@@ -201,6 +222,7 @@ public class DutyAllotController {
     public String exempt(@PathVariable Long userId, @RequestParam boolean exempt,
                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                          @RequestParam(required = false) String back, RedirectAttributes redirect) {
+        if (!mayChange(userId)) return flash(redirect, date, back, notYourCoy(), false);
         service.setExempt(userId, exempt);
         String who = service.member(userId).map(m -> m.rank() + " " + m.name()).orElse("The member");
         return flash(redirect, date, back, who + (exempt ? " is left out of the automatic allotment." : " is in the automatic allotment again."), true);
@@ -243,7 +265,8 @@ public class DutyAllotController {
         model.addAttribute("totalDuties", rows.stream().mapToInt(r -> r.stat().count()).sum());
         model.addAttribute("noDuty", rows.stream().filter(r -> r.stat().count() == 0).count());
         model.addAttribute("duties", DutyAllotService.duties());
-        model.addAttribute("canEdit", authz.isAccess("duty-allot", "EDIT"));
+        model.addAttribute("canEdit", coyAccess.dutyAllot().any());
+        model.addAttribute("dutyScope", coyAccess.dutyAllot());
         model.addAttribute("open", open);
         return "duty-allot/summary";
     }
@@ -254,6 +277,12 @@ public class DutyAllotController {
     public String setDay(@PathVariable Long userId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
                          @RequestParam(required = false) String duty,
                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate upTo, RedirectAttributes redirect) {
+        if (!mayChange(userId)) {
+            redirect.addFlashAttribute("flash", notYourCoy());
+            redirect.addFlashAttribute("flashOk", false);
+            return "redirect:" + UriComponentsBuilder.fromPath("/duty-allot/summary")
+                    .queryParam("date", upTo).queryParam("open", userId).toUriString();
+        }
         String error = service.setDay(userId, day, duty, currentName());
         syncParade(day);
         redirect.addFlashAttribute("flash", error == null ? "Saved." : error);
@@ -284,6 +313,20 @@ public class DutyAllotController {
                 LOG.warn("Parade state {} not updated from the duty allotment: {}", d, ex.getMessage(), ex);
             }
         }
+    }
+
+    private static final String ALL_ONLY = "Only the BSM, Adjt and Admin change the duties and allot the whole day.";
+
+    /** Whether the signed-in user may change this member's duties: every coy, or a CSM their own coy (CoyAccess). */
+    private boolean mayChange(Long userId) {
+        CoyAccess.Scope scope = coyAccess.dutyAllot();
+        if (scope.all()) return true;
+        return userId != null && scope.allows(service.member(userId).map(ManpowerService.Member::coy).orElse(null));
+    }
+
+    private String notYourCoy() {
+        CoyAccess.Scope scope = coyAccess.dutyAllot();
+        return scope.any() ? "You can change only the duties of " + scope.label() + "." : "You cannot change the duties.";
     }
 
     private String currentName() {

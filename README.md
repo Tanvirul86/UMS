@@ -35,6 +35,7 @@ src/main/resources/
 | Important Events | `module/impevent` | `templates/imp-events` | `/imp-events` |
 | Leave | `module/leave` | `templates/leave` | `/leave` |
 | Manpower State (+ master sheet, member photos, biodata) | `module/manpower` | `templates/manpower` | `/manpower` |
+| IPFT / RET State (part of Manpower State) | `module/manpower` (`FitnessTest*`) | `templates/manpower/tests.html` | `/manpower/tests` |
 | Officers list | `module/officers` | `templates/officers` | `/officers` |
 | Out Pass | `module/outpass` | `templates/outpass` | `/outpass` |
 | Parade State | `module/paradestate` | `templates/parade-state` | `/parade-state` |
@@ -52,3 +53,16 @@ src/main/resources/
    Spring finds them on its own (`Application` scans all of `ums`).
 2. Put its pages in `src/main/resources/templates/<name>/`.
 3. Add its menu row to `db/migration/seed-unit-modules.sql` and its access in `auth`.
+
+## Who changes what (coy-wise)
+
+`module/manpower/CoyAccess.java` decides it.
+
+| | Every coy | Own coy only | Everyone else |
+|---|---|---|---|
+| Manpower State, Duty Allotment, Parade State | SuperAdmin, Admin, Adjt, BSM | CSM | view |
+| IPFT / RET | SuperAdmin, Admin, Trg Clk, BSM | CSM, Admin NCO | view |
+
+The coy of a CSM or Admin NCO account is set on the user form ("Coy"). In Duty Allotment a CSM changes only their
+coy's members (add, keep, replace, remove, leave out); duties, requirements, auto allot and clearing a day stay with the
+BSM, Adjt and Admin.

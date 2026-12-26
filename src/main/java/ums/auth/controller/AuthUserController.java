@@ -34,6 +34,8 @@ import java.util.*;
 public class AuthUserController extends Collective {
     //region Autowired
     @Autowired
+    private ums.module.manpower.CoyAccess coyAccess;
+    @Autowired
     private AuthUserService authUserService;
 
     @Autowired
@@ -88,6 +90,7 @@ public class AuthUserController extends Collective {
 //        roleList.remove(0);
         model.addAttribute("RoleList", roleList(session));
         model.addAttribute("selectedRoleId", selectedRoleId(null, session));
+        model.addAttribute("coyList", ums.module.manpower.ManpowerService.COYS);
 
         model.addAttribute("mode", "create");
         Message("", false, model);
@@ -96,7 +99,7 @@ public class AuthUserController extends Collective {
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','ADD')")
     @PostMapping(value = "/create")
-    public String save(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, Model model, HttpSession session) {
+    public String save(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, @RequestParam(required = false) String appointmentCoy, Model model, HttpSession session) {
         if (!bindingResult.hasErrors()) {
 //            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
                 try {
@@ -138,6 +141,7 @@ public class AuthUserController extends Collective {
                         authUser.setOrganizationId(sessionOrganizationId(session));
                     }
                     this.authUserService.save(authUser);
+                    if (appointmentCoy != null && authUser.getId() != null) coyAccess.setCoy(authUser.getId(), appointmentCoy);
                     create(model, session);
                     Message("Successfully Inserted. Welcome to " + authUser.getFullName() + " as a new Login User.", true, model);
                     return "user/form";
@@ -168,6 +172,8 @@ public class AuthUserController extends Collective {
 
             model.addAttribute("RoleList", roleList(session));
             model.addAttribute("selectedRoleId", selectedRoleId(authUser, session));
+            model.addAttribute("coyList", ums.module.manpower.ManpowerService.COYS);
+            model.addAttribute("appointmentCoy", coyAccess.coyOf(authUser.getId()));
 
 
 //            model.addAttribute("RankList", this.rankService.findAll());
@@ -187,7 +193,7 @@ public class AuthUserController extends Collective {
 
     @PreAuthorize("@userAuthorizationService.isAccess('profile','EDIT')")
     @PostMapping(value = "/edit")
-    public String update(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, Model model, HttpSession session) {
+    public String update(@ModelAttribute("AuthUser") AuthUser authUser, BindingResult bindingResult, @RequestParam(required = false) Long selectedRoleId, @RequestParam(required = false) String appointmentCoy, Model model, HttpSession session) {
 //        if (!bindingResult.hasErrors()) {
 //            if((checkImage(authUser.getPhotos()) && session.getAttribute("roleId").toString().equals("2")) || (session.getAttribute("roleId").toString().equals("1"))) {
                 // Only the fields on the form are copied, so roles, lock state, owner etc. cannot be set by a crafted request.
@@ -217,6 +223,7 @@ public class AuthUserController extends Collective {
                         }
                     }
                     this.authUserService.save(user);
+                    if (appointmentCoy != null) coyAccess.setCoy(user.getId(), appointmentCoy);
                     edit(user.getId(), model, session);
                     Message("Successfully Update " + user.getFullName(), true, model);
                     return "user/form";
@@ -511,14 +518,14 @@ public class AuthUserController extends Collective {
         binder.setDisallowedFields("authRoles*", "failedAttempt*", "lastFailedAt", "createdBy", "createdDate");
     }
 
-    /** Roles the signed-in user may give on the user form: SUPERADMIN and ADMIN also give ADMIN; everyone gives ADJT, BSM, CSM, COY_COMD, TRG_CLK, USER. */
+    /** Roles the signed-in user may give on the user form: SUPERADMIN and ADMIN also give ADMIN; everyone gives ADJT, BSM, CSM, COY_COMD, TRG_CLK, ADMIN_NCO, USER. */
     private List<AuthRole> roleList(HttpSession session) {
         boolean superAdmin = fullAccess(session);
         List<AuthRole> roleList = new ArrayList<>();
         for (AuthRole role : authRoleService.findAll()) {
             String authority = role.getAuthority() == null ? "" : role.getAuthority().trim().toUpperCase(java.util.Locale.ROOT);
             if (authority.equals("USER") || authority.equals("ADJT") || authority.equals("BSM") || authority.equals("CSM")
-                    || authority.equals("COY_COMD") || authority.equals("TRG_CLK")
+                    || authority.equals("COY_COMD") || authority.equals("TRG_CLK") || authority.equals("ADMIN_NCO")
                     || (superAdmin && authority.equals("ADMIN"))) {
                 roleList.add(role);
             }

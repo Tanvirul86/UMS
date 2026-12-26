@@ -24,6 +24,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class ManpowerController {
 
     @Autowired
+    private CoyAccess coyAccess;
+    @Autowired
     private FitnessTestService fitnessTests;
     @Autowired
     private ManpowerService service;
@@ -48,6 +50,7 @@ public class ManpowerController {
         model.addAttribute("skills", ManpowerService.SKILLS);
         model.addAttribute("columns", ManpowerService.COLUMNS);
         model.addAttribute("canEdit", authz.isAccess("manpower", "EDIT"));
+        model.addAttribute("mpScope", coyAccess.manpower());
         boolean canManage = service.canCurrentUserManage();
         model.addAttribute("canManage", canManage);
         model.addAttribute("canBio", bioService.canCurrentUserViewAll());
@@ -77,12 +80,20 @@ public class ManpowerController {
         return "redirect:/manpower";
     }
 
-    @PreAuthorize("@userAuthorizationService.isAccess('manpower','EDIT')")
+    /** Coy, trade and skill of a member: every coy with Manpower EDIT, a CSM their own coy's members (CoyAccess). */
+    @PreAuthorize("@userAuthorizationService.isAccess('manpower','VIEW')")
     @PostMapping("/{userId}")
     public String update(@PathVariable Long userId, @RequestParam(required = false) String coy,
                          @RequestParam(required = false) String trade, @RequestParam(required = false) String skill,
                          RedirectAttributes redirect) {
-        String error = service.update(userId, coy, trade, skill);
+        CoyAccess.Scope scope = coyAccess.manpower();
+        String error;
+        if (!scope.any() || !scope.allows(coyAccess.coyOf(userId))) {
+            error = scope.any() ? "You can change only the members of " + scope.label() + "." : "You cannot change the manpower.";
+        } else {
+            // a CSM keeps the member in their coy
+            error = service.update(userId, scope.all() ? coy : scope.coy(), trade, skill);
+        }
         redirect.addFlashAttribute("flash", error == null ? service.describe(userId) : error);
         redirect.addFlashAttribute("flashOk", error == null);
         return "redirect:/manpower?moved=" + userId + "#edit";

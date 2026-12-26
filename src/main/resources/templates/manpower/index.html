@@ -97,7 +97,7 @@
 						<span class="mb-2 d-inline-block"><b id="mp-count" th:text="${state.total}">399</b> shown</span>
 						<button type="button" class="btn btn-sm btn-link mb-2" id="mp-clear" hidden>Clear filters</button>
 						<button type="button" class="btn btn-sm btn-outline-dark ml-2 mb-2" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
-						<button type="button" class="btn btn-sm btn-outline-primary ml-2 mb-2" id="mp-edit-toggle" th:if="${canEdit or canManage}"><i class="far fa-edit"></i> Edit coy / trade / skill</button>
+						<button type="button" class="btn btn-sm btn-outline-primary ml-2 mb-2" id="mp-edit-toggle" th:if="${canEdit or canManage or mpScope.any()}"><i class="far fa-edit"></i> Edit coy / trade / skill</button>
 						<button type="button" class="btn btn-sm btn-outline-success ml-2 mb-2" th:if="${canEdit}" data-toggle="collapse" data-target="#mp-import">
 							<i class="fas fa-sync-alt"></i> Master sheet</button>
 						<button type="button" class="btn btn-sm btn-success ml-2 mb-2" th:if="${canManage}" data-toggle="collapse" data-target="#mp-add">
@@ -176,7 +176,7 @@
 							<thead>
 							<tr><th style="width: 50px">Ser</th><th style="width: 120px">Army / BA No</th><th style="width: 80px">Rank</th>
 								<th style="width: 90px" >Trade</th><th>Name</th><th style="width: 24%">Special Skill</th>
-								<th style="width: 400px" th:if="${canEdit}" class="ums-no-print mp-edit" >Coy / Trade / Skill</th>
+								<th style="width: 400px" th:if="${mpScope.any()}" class="ums-no-print mp-edit" >Coy / Trade / Skill</th>
 								<th style="width: 40px" th:if="${canManage}" class="ums-no-print mp-edit"></th></tr>
 							</thead>
 							<tbody>
@@ -189,7 +189,9 @@
 								<td><a th:if="${canBio}" th:href="@{/manpower/member/{id}(id=${m.userId})}" class="mp-bio" th:text="${m.name}">MD RAHIM</a>
 									<span th:unless="${canBio}" th:text="${m.name}">MD RAHIM</span></td>
 								<td class="small" th:text="${m.skill}">GOOD OPERATOR</td>
-								<td th:if="${canEdit and m.officer}" class="ums-no-print mp-edit">
+								<td th:if="${mpScope.any() and !(mpScope.all() and m.officer) and !mpScope.allows(m.coyKey)}" class="ums-no-print mp-edit"></td>
+								<td th:if="${mpScope.any() and !mpScope.all() and m.officer and mpScope.allows(m.coyKey)}" class="ums-no-print mp-edit"></td>
+								<td th:if="${mpScope.all() and m.officer}" class="ums-no-print mp-edit">
 									<!-- officer: one of the coys, or any other text -->
 									<form class="form-inline flex-nowrap mp-offr-coy" th:action="@{/manpower/{id}(id=${m.userId})}" method="post" autocomplete="off">
 										<select class="form-control form-control-sm mr-1" style="width: 90px" aria-label="Coy">
@@ -205,13 +207,14 @@
 										<button type="submit" class="btn btn-xs btn-outline-success" title="Save">✓</button>
 									</form>
 								</td>
-								<td th:if="${canEdit and !m.officer}" class="ums-no-print mp-edit">
+								<td th:if="${!m.officer and mpScope.allows(m.coyKey)}" class="ums-no-print mp-edit">
 									<form class="form-inline flex-nowrap" th:action="@{/manpower/{id}(id=${m.userId})}" method="post" autocomplete="off">
-										<select name="coy" class="form-control form-control-sm mr-1" style="width: 80px" aria-label="Coy"
+										<select th:if="${mpScope.all()}" name="coy" class="form-control form-control-sm mr-1" style="width: 80px" aria-label="Coy"
 												title="Choosing a coy saves at once" onchange="this.form.submit()">
 											<option value=""></option>
 											<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[0]}" th:selected="${m.coy == c[0]}">BHQ</option>
 										</select>
+										<span th:unless="${mpScope.all()}" class="mr-1 text-muted" style="width: 80px" th:text="${m.coy}">OP</span>
 										<select name="trade" class="form-control form-control-sm" style="width: 96px" aria-label="Trade"
 												title="Choosing a trade saves at once" onchange="this.form.submit()">
 											<option value=""></option>

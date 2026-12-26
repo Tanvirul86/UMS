@@ -18,7 +18,8 @@ import java.util.Map;
 
 /**
  * Manpower State > IPFT / RET (FitnessTestService): the results of one test of one year, coy-wise. Seen by everyone with
- * Manpower access; the Trg Clk, CSM, BSM, SuperAdmin and Admin save the results, one coy at a time.
+ * Manpower access; SuperAdmin, Admin, Trg Clk and BSM save every coy's results, a CSM and an Admin NCO their own coy's
+ * (CoyAccess.tests), one coy at a time.
  */
 @Controller
 @RequestMapping("manpower/tests")
@@ -35,12 +36,15 @@ public class FitnessTestController {
                         @RequestParam(required = false) String coy, Model model) {
         if (year == null || !service.years().contains(year)) year = LocalDate.now().getYear();
         if (test == null) test = LocalDate.now().getMonthValue() <= 6 ? Test.IPFT_1 : Test.IPFT_2;
+        CoyAccess.Scope scope = service.scope();
+        // a CSM / Admin NCO opens on their own coy
+        if (coy == null && !scope.all() && scope.coy() != null) coy = scope.coy();
         model.addAttribute("board", service.board(year, test));
         model.addAttribute("years", service.years());
         model.addAttribute("tests", Test.values());
         model.addAttribute("results", FitnessTest.Result.values());
         model.addAttribute("coy", coy);
-        model.addAttribute("canEdit", service.canCurrentUserEdit());
+        model.addAttribute("scope", scope);
         model.addAttribute("maxRemark", FitnessTestService.MAX_REMARK);
         return "manpower/tests";
     }
@@ -60,7 +64,7 @@ public class FitnessTestController {
             else if (name.startsWith("m_")) remarks.put(id, values[0]);
         });
         int changed = service.save(year, test, results, remarks);
-        redirect.addFlashAttribute("flash", changed < 0 ? "Only the Trg Clk, CSM, BSM, SuperAdmin and Admin can enter results."
+        redirect.addFlashAttribute("flash", changed < 0 ? "You cannot enter results."
                 : changed == 0 ? "No change." : "Saved " + changed + (changed == 1 ? " result." : " results."));
         redirect.addFlashAttribute("flashOk", changed >= 0);
         redirect.addAttribute("year", year);
