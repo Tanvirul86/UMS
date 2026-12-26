@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Duty</title>
+</head>
+<body>
+<!-- One duty (DutyAllotController.duty): its requirement, who is on it that day and every member who can do it, fairest first. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">
+						<a th:href="@{/duty-allot(date=${page.date})}" class="text-muted" title="All duties">Duty Allotment</a> &rsaquo;
+						<span th:text="${page.duty.label}">ডিউটি জেসিও</span>
+						<small class="text-muted ml-2" th:text="${#temporals.format(page.date, 'dd MMM yyyy, EEEE')}">09 Dec 2026</small>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-warning m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<div class="form-inline mb-3 ums-no-print">
+						<a class="btn btn-sm btn-outline-secondary mr-1" th:href="@{/duty-allot/duty/{k}(k=${page.duty.key},date=${page.date.minusDays(1)})}" title="Previous day">&lsaquo;</a>
+						<form class="form-inline mr-1" th:action="@{/duty-allot/duty/{k}(k=${page.duty.key})}" method="get">
+							<input type="date" name="date" class="form-control form-control-sm" th:value="${page.date}" aria-label="Date" onchange="this.form.submit()"/>
+						</form>
+						<a class="btn btn-sm btn-outline-secondary mr-3" th:href="@{/duty-allot/duty/{k}(k=${page.duty.key},date=${page.date.plusDays(1)})}" title="Next day">&rsaquo;</a>
+						<a class="btn btn-sm btn-secondary" th:href="@{/duty-allot(date=${page.date})}">&larr; All duties</a>
+					</div>
+
+					<!-- requirement -->
+					<h5>Requirement <small class="text-muted">who can do this duty and how many a day</small></h5>
+					<form th:action="@{/duty-allot/duty/{k}/requirement(k=${page.duty.key})}" method="post" autocomplete="off" class="mb-4">
+						<input type="hidden" name="date" th:value="${page.date}"/>
+						<table class="table table-sm table-bordered ums-no-pager" style="width: auto">
+							<thead>
+							<tr><th th:each="r : ${ranks}" class="text-center" th:text="${r[1]}">JCO</th>
+								<th>Coy</th><th>Trade</th><th>Points</th><th>Fixed</th><th th:if="${canEdit}"></th></tr>
+							</thead>
+							<tbody>
+							<tr>
+								<td th:each="r : ${ranks}">
+									<input type="number" min="0" max="99" step="1" inputmode="numeric" class="form-control form-control-sm" style="width: 62px"
+										   th:name="'n.' + ${r[0]}" th:value="${page.req.needed[r[0]] > 0} ? ${page.req.needed[r[0]]} : ''"
+										   th:attr="aria-label=${r[1]}" th:disabled="${!canEdit}" placeholder="0"/>
+								</td>
+								<td>
+									<select name="coy" class="form-control form-control-sm" style="width: 85px" th:disabled="${!canEdit}" aria-label="Coy">
+										<option value="">Any</option>
+										<option th:each="c : ${coys}" th:value="${c[0]}" th:text="${c[0]}" th:selected="${page.req.coy == c[0]}">BHQ</option>
+									</select>
+								</td>
+								<td><input name="trade" maxlength="100" class="form-control form-control-sm" style="width: 130px" th:value="${page.req.trade}"
+										   placeholder="Any" title="Only these trades, e.g. DVR or DVR, OPR (empty = any)" th:disabled="${!canEdit}" aria-label="Trade"/></td>
+								<td><input type="number" name="pts" min="1" th:max="${maxPoints}" step="1" class="form-control form-control-sm" style="width: 62px"
+										   th:value="${page.req.points}" th:disabled="${!canEdit}" aria-label="Points"
+										   title="What one day of this duty counts in the 30-day count, e.g. 2 for a 24-hour guard"/></td>
+								<td class="text-center align-middle">
+									<input type="checkbox" name="fixed" value="true" th:checked="${page.req.fixed}" th:disabled="${!canEdit}" aria-label="Fixed duty"
+										   title="The same members keep this duty every day until released by hand (a replacement covers only their days away)"/>
+								</td>
+								<td th:if="${canEdit}"><button type="submit" class="btn btn-sm btn-success">Save</button></td>
+							</tr>
+							</tbody>
+						</table>
+						<small class="text-muted">The number under a rank = how many of that rank this duty needs a day; only those ranks can be allotted.
+							Points: one day of a 24-hour guard can count 2, a short duty 1 — who has the fewest points gets the next duty.
+							Fixed: the same members keep the duty day after day until released; while one is on leave or kept off, a replacement covers those days only.</small>
+					</form>
+
+					<!-- holders of a fixed duty -->
+					<th:block th:if="${page.req.fixed}">
+						<h5>Kept by <small class="text-muted">fixed duty: they stay on it until released</small></h5>
+						<table class="table table-sm table-bordered ums-no-pager mb-4" th:if="${!#lists.isEmpty(page.holders)}" style="width: auto">
+							<thead>
+							<tr><th style="width: 110px">Army No</th><th style="width: 70px">Rank</th><th style="width: 220px">Name</th>
+								<th style="width: 150px">Since</th><th style="width: 170px">This day</th><th th:if="${canEdit}" class="ums-no-print"></th></tr>
+							</thead>
+							<tbody>
+							<tr th:each="h : ${page.holders}" th:classappend="${h.away != null} ? 'table-warning'">
+								<td th:text="${h.member != null} ? ${h.member.armyNo} : '—'">1600000</td>
+								<td th:text="${h.member != null} ? ${h.member.rank} : ${h.holder.rankKey}">Snk</td>
+								<td><a th:if="${h.member != null}" th:href="@{/duty-allot/member/{id}(id=${h.member.userId},date=${page.date},back=${page.duty.key})}" th:text="${h.member.name}">MD KARIM</a>
+									<span th:if="${h.member == null}" class="text-muted">Not in the unit any more</span></td>
+								<td><span th:text="${#temporals.format(h.holder.since, 'dd MMM yyyy')}">01 Dec 2026</span>
+									<small class="text-muted" th:if="${h.days > 0}" th:text="'(' + ${h.days} + ' days)'">(23 days)</small></td>
+								<td><span th:if="${h.away != null}" class="badge badge-warning" th:text="${h.away}">On leave</span>
+									<small th:if="${h.away != null}" class="text-muted d-block">a replacement covers the day</small>
+									<span th:if="${h.away == null}" class="text-success small">On the duty</span></td>
+								<td th:if="${canEdit}" class="ums-no-print">
+									<form th:action="@{/duty-allot/holder/{id}/release(id=${h.holder.id})}" method="post" class="d-inline"
+										  onsubmit="return confirm('Release this member from the fixed duty? From this day on someone else keeps it.')">
+										<input type="hidden" name="date" th:value="${page.date}"/>
+										<button type="submit" class="btn btn-xs btn-outline-danger" title="No longer keeps this duty (from this day on)">Release</button>
+									</form>
+								</td>
+							</tr>
+							</tbody>
+						</table>
+						<p th:if="${#lists.isEmpty(page.holders)}" class="text-muted mb-4">Nobody keeps this duty yet: Auto fill picks the fairest, or choose with 📌 Keep below.</p>
+					</th:block>
+
+					<!-- on duty -->
+					<h5>
+						On duty
+						<small th:if="${page.req.set}" th:classappend="${#lists.size(page.slots) < page.req.total} ? 'text-danger' : 'text-success'"
+							   th:text="${#lists.size(page.slots)} + ' / ' + ${page.req.total}">1 / 1</small>
+					</h5>
+					<div class="form-inline mb-2 ums-no-print" th:if="${canEdit and page.req.set}">
+						<form th:action="@{/duty-allot/auto}" method="post" class="mr-1">
+							<input type="hidden" name="date" th:value="${page.date}"/>
+							<input type="hidden" name="duty" th:value="${page.duty.key}"/>
+							<button type="submit" class="btn btn-sm btn-success"><i class="fas fa-magic"></i> Auto fill</button>
+						</form>
+						<form th:action="@{/duty-allot/auto}" method="post" onsubmit="return confirm('Allot this duty again from the start?')">
+							<input type="hidden" name="date" th:value="${page.date}"/>
+							<input type="hidden" name="duty" th:value="${page.duty.key}"/>
+							<input type="hidden" name="redo" value="true"/>
+							<button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-redo"></i> Re-allot</button>
+						</form>
+					</div>
+					<table class="table table-sm table-bordered ums-no-pager mb-4" th:if="${!#lists.isEmpty(page.slots)}">
+						<thead>
+						<tr><th style="width: 45px">Ser</th><th style="width: 110px">Army No</th><th style="width: 70px">Rank</th><th>Name</th>
+							<th style="width: 60px">Coy</th><th style="width: 70px">Trade</th><th style="width: 80px">30 days</th><th style="width: 200px">Last duty</th>
+							<th style="width: 100px"></th><th style="width: 100px" th:if="${canEdit}" class="ums-no-print"></th></tr>
+						</thead>
+						<tbody>
+						<tr th:each="s, it : ${page.slots}" th:classappend="${s.problem} ? 'table-danger'">
+							<td th:text="${it.count}">1</td>
+							<td th:text="${s.member != null} ? ${s.member.armyNo} : '—'">1600000</td>
+							<td th:text="${s.member != null} ? ${s.member.rank} : ${s.assignment.rankKey}">WO</td>
+							<td><a th:if="${s.member != null}" th:href="@{/duty-allot/member/{id}(id=${s.member.userId},date=${page.date},back=${page.duty.key})}" th:text="${s.member.name}">MD KARIM</a>
+								<span th:if="${s.member == null}" class="text-muted">Not in the unit any more</span></td>
+							<td th:text="${s.member != null and s.member.coy != 'NONE'} ? ${s.member.coy} : '—'">HQ</td>
+							<td th:text="${s.member != null} ? ${s.member.trade} : ''">OPR</td>
+							<td th:text="${s.stat.count}" th:title="${s.stat.duties}">3</td>
+							<td><th:block th:if="${s.stat.last != null}"><span th:text="${#temporals.format(s.stat.last, 'dd MMM')}">01 Dec</span> —
+								<span th:text="${s.stat.lastDuty}">পিকেট ডিউটি</span></th:block><th:block th:if="${s.stat.last == null}">—</th:block></td>
+							<td>
+								<span th:if="${s.onLeave}" class="badge badge-danger">On leave</span>
+								<span th:if="${page.req.fixed and s.holder}" class="badge badge-primary" title="Keeps this duty">Fixed</span>
+								<span th:if="${page.req.fixed and !s.holder}" class="badge badge-light" title="Covers for a member who keeps this duty">Replacement</span>
+								<span th:unless="${s.assignment.auto}" class="badge badge-secondary" th:title="'Set by ' + ${s.assignment.createdByName}">By hand</span>
+							</td>
+							<td th:if="${canEdit}" class="ums-no-print text-nowrap">
+								<form th:action="@{/duty-allot/{id}/replace(id=${s.assignment.id})}" method="post" class="d-inline">
+									<input type="hidden" name="date" th:value="${page.date}"/>
+									<input type="hidden" name="back" th:value="${page.duty.key}"/>
+									<button type="submit" class="btn btn-xs btn-outline-primary" title="Give this duty to the next fair member">↻ Next</button>
+								</form>
+								<form th:action="@{/duty-allot/{id}/remove(id=${s.assignment.id})}" method="post" class="d-inline">
+									<input type="hidden" name="date" th:value="${page.date}"/>
+									<input type="hidden" name="back" th:value="${page.duty.key}"/>
+									<button type="submit" class="btn btn-xs btn-outline-danger" title="Remove from this duty (not allotted again this day, e.g. sick)">&times;</button>
+								</form>
+							</td>
+						</tr>
+						</tbody>
+					</table>
+					<p th:if="${#lists.isEmpty(page.slots)}" class="text-muted mb-4">Nobody on this duty yet.</p>
+
+					<!-- who can do it -->
+					<h5 id="eligible">Manpower for this duty
+						<small class="text-muted" th:text="${page.freeCount} + ' free of ' + ${#lists.size(page.eligible)}">20 free of 25</small></h5>
+					<p th:if="${!page.req.set}" class="text-muted">Set the requirement above (which ranks) to see who can do this duty.</p>
+					<th:block th:if="${page.req.set}">
+						<div class="ums-no-print mb-2">
+							<input id="el-q" type="search" class="form-control form-control-sm d-inline-block mr-3" style="width: 220px" placeholder="Search name, army no, trade" aria-label="Search"/>
+							<label class="mb-0 small"><input type="checkbox" id="el-free" class="mr-1"/> Only free members</label>
+						</div>
+						<p class="text-muted small">Least duty in the last <span th:text="${window}">30</span> days first (per day present, so a member back from leave is not given every duty),
+							then who has done this duty least. Members on leave, on another duty that day, exempt or kept off today are at the end.</p>
+						<div class="table-responsive">
+							<table class="table table-sm table-striped table-bordered ums-no-pager" id="el-list">
+								<thead>
+								<tr><th style="width: 45px">Ser</th><th style="width: 110px">Army No</th><th style="width: 70px">Rank</th><th>Name</th>
+									<th style="width: 60px">Coy</th><th style="width: 70px">Trade</th><th style="width: 60px">Duties</th><th>Duties done (last 30 days)</th>
+									<th style="width: 180px">Last duty</th><th style="width: 150px">This day</th>
+									<th style="width: 130px" th:if="${canEdit}" class="ums-no-print"></th></tr>
+								</thead>
+								<tbody>
+								<tr th:each="f : ${page.eligible}" th:attr="data-free=${f.free},data-s=${f.member.search}" th:classappend="${f.free} ? '' : 'text-muted'">
+									<td class="el-ser"></td>
+									<td th:text="${f.member.armyNo}">1600000</td>
+									<td th:text="${f.member.rank}">WO</td>
+									<td><a th:href="@{/duty-allot/member/{id}(id=${f.member.userId},date=${page.date},back=${page.duty.key})}" th:text="${f.member.name}">MD KARIM</a></td>
+									<td th:text="${f.member.coy == 'NONE'} ? '—' : ${f.member.coy}">HQ</td>
+									<td th:text="${f.member.trade}">OPR</td>
+									<td><span th:text="${f.stat.count}">2</span>
+										<small th:if="${f.present < window}" class="text-muted d-block" th:title="'On leave ' + (${window} - ${f.present}) + ' of the last ' + ${window} + ' days; duty is counted per day present'"
+											   th:text="'in ' + ${f.present} + ' days'">in 12 days</small></td>
+									<td class="small" th:text="${f.stat.count > 0} ? ${f.stat.duties} : '—'">ডিউটি জেসিও ×2</td>
+									<td><th:block th:if="${f.stat.last != null}"><span th:text="${#temporals.format(f.stat.last, 'dd MMM')}">01 Dec</span> —
+										<span th:text="${f.stat.lastDuty}">ডিউটি জেসিও</span></th:block><th:block th:if="${f.stat.last == null}">—</th:block></td>
+									<td>
+										<span th:if="${f.today != null}" class="badge badge-secondary" th:text="${f.today}">পিকেট ডিউটি</span>
+										<span th:if="${f.holds != null}" class="badge badge-primary" th:text="'Keeps ' + ${f.holds}" title="Fixed duty: not allotted to other duties">Keeps রানার</span>
+										<span th:if="${f.onLeave}" class="badge badge-info">On leave</span>
+										<span th:if="${f.exempt}" class="badge badge-warning">Exempt</span>
+										<span th:if="${f.excused}" class="badge badge-light" title="Taken off a duty by hand this day: not allotted again automatically (+ Add still works)">Kept off today</span>
+										<span th:if="${f.free}" class="text-success small">Free</span>
+									</td>
+									<td th:if="${canEdit}" class="ums-no-print text-nowrap">
+										<form th:if="${f.today == null and !f.onLeave}" th:action="@{/duty-allot/assign}" method="post" class="d-inline">
+											<input type="hidden" name="date" th:value="${page.date}"/>
+											<input type="hidden" name="duty" th:value="${page.duty.key}"/>
+											<input type="hidden" name="userId" th:value="${f.member.userId}"/>
+											<button type="submit" class="btn btn-xs btn-success" title="Put on this duty">+ Add</button>
+										</form>
+										<form th:if="${page.req.fixed and f.holds == null}" th:action="@{/duty-allot/fix}" method="post" class="d-inline">
+											<input type="hidden" name="date" th:value="${page.date}"/>
+											<input type="hidden" name="duty" th:value="${page.duty.key}"/>
+											<input type="hidden" name="userId" th:value="${f.member.userId}"/>
+											<button type="submit" class="btn btn-xs btn-outline-primary" title="Keeps this duty every day until released">📌 Keep</button>
+										</form>
+										<form th:action="@{/duty-allot/exempt/{id}(id=${f.member.userId})}" method="post" class="d-inline">
+											<input type="hidden" name="date" th:value="${page.date}"/>
+											<input type="hidden" name="back" th:value="${page.duty.key}"/>
+											<input type="hidden" name="exempt" th:value="${!f.exempt}"/>
+											<button type="submit" class="btn btn-xs" th:classappend="${f.exempt} ? 'btn-outline-success' : 'btn-outline-secondary'"
+													th:text="${f.exempt} ? 'Include' : 'Exempt'"
+													th:title="${f.exempt} ? 'Allot duties to this member again' : 'Leave this member out of the automatic allotment (all duties)'">Exempt</button>
+										</form>
+									</td>
+								</tr>
+								</tbody>
+							</table>
+						</div>
+					</th:block>
+				</div>
+			</div>
+		</div>
+	</section>
+	<script>
+		(function () {
+			var table = document.getElementById('el-list');
+			if (!table) return;
+			var q = document.getElementById('el-q'), free = document.getElementById('el-free');
+			function apply() {
+				var t = q.value.trim().toLowerCase(), n = 0;
+				[].forEach.call(table.tBodies[0].rows, function (tr) {
+					var ok = (!free.checked || tr.getAttribute('data-free') === 'true') && (!t || tr.getAttribute('data-s').indexOf(t) >= 0);
+					tr.hidden = !ok;
+					if (ok) tr.querySelector('.el-ser').textContent = ++n;
+				});
+			}
+			q.addEventListener('input', apply);
+			free.addEventListener('change', apply);
+			apply();
+		})();
+	</script>
+</div>
+</body>
+</html>

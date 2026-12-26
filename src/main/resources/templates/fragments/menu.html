@@ -4,7 +4,7 @@
      decides where a top-level menu goes: sidebar (module card), top bar, or the user menu under My Profile. -->
 <div class="top-header" th:fragment="top-header" xmlns:th="http://www.thymeleaf.org"
      th:with="ico=@{/images/ums-icons.svg},
-              defaultAvatar=${session.userDesignation == 'Super Admin' or session.userDesignation == 'Administrator'} ? @{/images/unit-logo.png} : @{/images/avatar-default.svg},
+              defaultAvatar=${session.userDesignation == 'Super Admin' or session.userDesignation == 'Administrator' or session.userDesignation == 'CO'} ? @{/images/unit-logo.png} : @{/images/avatar-default.svg},
               avatar=${session.photos == null or session.photos == '' ? defaultAvatar : session.photos},
               displayName=${session.userRank != null ? session.userRank + ' ' + session.userName : session.userName},
               nav=${@userAuthorizationService.navigation()}">

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Duty Allotment</title>
+</head>
+<body>
+<!-- Duty Allotment (DutyAllotController.index): every duty of the day, what it needs and who is on it. A duty opens its own page. -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card">
+				<div class="card-header">
+					<h3 class="custom-title">Duty Allotment
+						<small class="text-muted ml-2" th:text="${#temporals.format(day.date, 'dd MMM yyyy, EEEE')}">09 Dec 2026, Wednesday</small>
+						<small class="ml-2" th:if="${day.needed > 0}" th:classappend="${day.allotted < day.needed} ? 'text-danger' : 'text-success'"
+							   th:text="${day.allotted} + ' / ' + ${day.needed} + ' allotted'">40 / 42 allotted</small>
+					</h3>
+				</div>
+				<div th:if="${flash != null}" th:class="${flashOk} ? 'alert alert-success m-3 mb-0' : 'alert alert-warning m-3 mb-0'">
+					<a href="#" class="close" data-dismiss="alert">&times;</a>
+					<strong th:text="${flash}">Saved</strong>
+				</div>
+				<div class="card-body">
+					<div class="form-inline mb-3 ums-no-print">
+						<form class="form-inline mr-3" th:action="@{/duty-allot}" method="get">
+							<a class="btn btn-sm btn-outline-secondary mr-1" th:href="@{/duty-allot(date=${day.date.minusDays(1)})}" title="Previous day">&lsaquo;</a>
+							<input type="date" name="date" class="form-control form-control-sm mr-1" th:value="${day.date}" aria-label="Date" onchange="this.form.submit()"/>
+							<a class="btn btn-sm btn-outline-secondary mr-1" th:href="@{/duty-allot(date=${day.date.plusDays(1)})}" title="Next day">&rsaquo;</a>
+							<a class="btn btn-sm btn-secondary" th:href="@{/duty-allot}">Today</a>
+						</form>
+						<th:block th:if="${canEdit and hasRequirements}">
+							<form th:action="@{/duty-allot/auto}" method="post" class="mr-1">
+								<input type="hidden" name="date" th:value="${day.date}"/>
+								<button type="submit" class="btn btn-sm btn-success" title="Fill the empty places of every duty; members on leave are taken off">
+									<i class="fas fa-magic"></i> Auto allot all</button>
+							</form>
+							<form th:action="@{/duty-allot/auto}" method="post" class="mr-1" onsubmit="return confirm('Allot every duty of this day again from the start? Changes made by hand are lost.')">
+								<input type="hidden" name="date" th:value="${day.date}"/>
+								<input type="hidden" name="redo" value="true"/>
+								<button type="submit" class="btn btn-sm btn-outline-success"><i class="fas fa-redo"></i> Re-allot all</button>
+							</form>
+							<form th:action="@{/duty-allot/clear}" method="post" class="mr-3" onsubmit="return confirm('Remove every duty of this day?')">
+								<input type="hidden" name="date" th:value="${day.date}"/>
+								<button type="submit" class="btn btn-sm btn-outline-danger"><i class="far fa-trash-alt"></i> Clear</button>
+							</form>
+						</th:block>
+						<a class="btn btn-sm btn-outline-info mr-1" th:href="@{/duty-allot/summary(date=${day.date})}"><i class="fas fa-list-ol"></i> 30-day summary</a>
+						<a th:if="${canParade}" class="btn btn-sm btn-outline-primary mr-1" th:href="@{/parade-state/edit(date=${day.date},fill=true)}"><i class="fas fa-clipboard-list"></i> Parade state</a>
+						<button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+					</div>
+
+					<div th:if="${!hasRequirements}" class="alert alert-info">
+						Click a duty and set its requirement — which ranks can do it and how many a day (e.g. ডিউটি জেসিও: 1 JCO).
+						After that the duties are allotted by themselves every day.
+					</div>
+					<p class="text-muted small ums-no-print" th:if="${hasRequirements}">
+						Allotted by itself at 00:05 and 18:05 (today and tomorrow): who has done the least duty in the last
+						<b th:text="${window}">30</b> days goes first; members on leave and exempt members are left out. Click a duty to see
+						who can do it and to add or change members.
+					</p>
+
+					<div class="ums-no-print mb-2">
+						<input id="da-q" type="search" class="form-control form-control-sm d-inline-block mr-3" style="width: 220px" placeholder="Search duty or name" aria-label="Search"/>
+						<label class="mb-0 small"><input type="checkbox" id="da-set" class="mr-1"/> Only duties with a requirement</label>
+					</div>
+					<div class="table-responsive">
+						<table class="table table-sm table-bordered table-hover ums-no-pager" id="da-duties">
+							<thead>
+							<tr><th style="width: 45px">Ser</th><th style="width: 260px">Duty</th><th style="width: 190px">Needs</th>
+								<th style="width: 80px">Allotted</th><th>On duty</th></tr>
+							</thead>
+							<tbody>
+							<tr th:each="g : ${day.groups}" style="cursor: pointer"
+								th:attr="data-set=${g.req.set},data-href=@{/duty-allot/duty/{k}(k=${g.duty.key},date=${day.date})}"
+								th:classappend="${g.missing > 0} ? 'table-warning'">
+								<td class="da-ser"></td>
+								<td><a th:href="@{/duty-allot/duty/{k}(k=${g.duty.key},date=${day.date})}" th:text="${g.duty.label}">ডিউটি জেসিও</a></td>
+								<td class="small">
+									<th:block th:if="${g.req.set}" th:text="${g.req.ranksLabel}">1 JCO</th:block>
+									<span th:if="${g.req.set and g.req.coy != null}" class="badge badge-light" th:text="${g.req.coy}">HQ</span>
+									<span th:if="${g.req.set and g.req.trade != null}" class="badge badge-light" th:text="${g.req.trade}">DVR</span>
+								<span th:if="${g.req.set and g.req.fixed}" class="badge badge-primary" title="The same members keep this duty until released">Fixed</span>
+									<span th:unless="${g.req.set}" class="text-muted">Not set</span>
+								</td>
+								<td th:classappend="${g.missing > 0} ? 'text-danger font-weight-bold'"
+									th:text="${g.req.set} ? ${#lists.size(g.slots)} + ' / ' + ${g.needed} : ${#lists.size(g.slots)}">1 / 1</td>
+								<td class="small">
+									<th:block th:each="s, it : ${g.slots}"><span th:classappend="${s.problem} ? 'text-danger'"
+										  th:text="${s.member != null} ? ${s.member.rank} + ' ' + ${s.member.name} : '?'">WO KARIM</span><span th:if="${s.onLeave}" class="badge badge-danger ml-1">On leave</span><th:block th:unless="${it.last}">, </th:block></th:block>
+								</td>
+							</tr>
+							</tbody>
+						</table>
+					</div>
+
+					<div th:if="${!#lists.isEmpty(recent)}" class="mt-3 ums-no-print">
+						<span class="text-muted small mr-2">Allotted days:</span>
+						<a th:each="d : ${recent}" class="badge mr-1" th:classappend="${d == day.date} ? 'badge-primary' : 'badge-light'"
+						   th:href="@{/duty-allot(date=${d})}" th:text="${#temporals.format(d, 'dd MMM')}">08 Dec</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+	<script>
+		(function () {
+			var table = document.getElementById('da-duties');
+			if (!table) return;
+			var q = document.getElementById('da-q'), only = document.getElementById('da-set');
+			function apply() {
+				var t = q.value.trim().toLowerCase(), n = 0;
+				[].forEach.call(table.tBodies[0].rows, function (tr) {
+					var ok = (!only.checked || tr.getAttribute('data-set') === 'true') && (!t || tr.textContent.toLowerCase().indexOf(t) >= 0);
+					tr.hidden = !ok;
+					if (ok) tr.querySelector('.da-ser').textContent = ++n;
+				});
+			}
+			table.addEventListener('click', function (e) {
+				if (e.target.closest('a')) return;
+				var tr = e.target.closest('tr[data-href]');
+				if (tr) location.href = tr.getAttribute('data-href');
+			});
+			q.addEventListener('input', apply);
+			only.addEventListener('change', apply);
+			apply();
+		})();
+	</script>
+</div>
+</body>
+</html>

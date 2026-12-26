@@ -21,6 +21,24 @@
 					<strong th:text="${flash}">Saved</strong>
 				</div>
 				<div class="card-body">
+					<!-- master Google Sheet sync (MasterSheetSyncService) -->
+					<div class="ums-no-print small mb-2" th:if="${sheetOn}">
+						<i class="fas fa-sync-alt text-muted"></i> Updated from the unit master sheet every 10 minutes.
+						<span th:if="${sheetSync != null}">
+							Last sync <b th:text="${#temporals.format(sheetSync.at, 'dd MMM HH:mm')}">13 Dec 09:30</b>:
+							<span th:class="${sheetSync.ok} ? 'text-success' : 'text-danger'" th:text="${sheetSync.message}">Synced</span>
+						</span>
+						<form th:if="${canEdit}" th:action="@{/manpower/sync}" method="post" class="d-inline ml-2">
+							<button type="submit" class="btn btn-xs btn-outline-success">Sync now</button>
+						</form>
+						<details th:if="${sheetSync != null and (!sheetSync.skipped.isEmpty() or !sheetSync.notInSheet.isEmpty())}" class="mt-1">
+							<summary th:text="${sheetSync.skipped.size()} + ' rows need a look, ' + ${sheetSync.notInSheet.size()} + ' members are not in the sheet'">details</summary>
+							<div th:unless="${sheetSync.skipped.isEmpty()}"><b>Sheet rows not applied in full:</b>
+								<ul class="mb-1"><li th:each="s : ${sheetSync.skipped}" th:text="${s}">WO X: no army no</li></ul></div>
+							<div th:unless="${sheetSync.notInSheet.isEmpty()}"><b>Active members of these coys who are not in the sheet</b> (left as they are; disable them in Users if they have left):
+								<ul class="mb-1"><li th:each="s : ${sheetSync.notInSheet}" th:text="${s}">Snk X (1600000)</li></ul></div>
+						</details>
+					</div>
 					<!-- state: coy x rank -->
 					<div class="table-responsive mb-3">
 						<table class="table table-sm table-bordered ums-no-pager ums-mp-state">

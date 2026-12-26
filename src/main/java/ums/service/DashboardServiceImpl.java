@@ -10,6 +10,8 @@ import ums.model.UnitDuty;
 import ums.model.UnitStrength;
 import ums.model.auth.AuthRole;
 import ums.model.auth.AuthUser;
+import ums.model.OfficerEntry;
+import ums.repo.OfficerEntryRepository;
 import ums.repo.RankRepository;
 
 import java.time.LocalDate;
@@ -48,6 +50,8 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
     private RankRepository rankRepository;
+    @Autowired
+    private OfficerEntryRepository officerEntryRepository;
     @Autowired
     private UnitStrengthService unitStrengthService;
     @Autowired
@@ -162,7 +166,7 @@ public class DashboardServiceImpl implements DashboardService {
                 return "Super Admin";
             }
             if ("ADMIN".equalsIgnoreCase(authority)) {
-                return "Administrator";
+                return isCo(user) ? "CO" : "Administrator";
             }
             if ("ADJT".equalsIgnoreCase(authority)) {
                 return "Adjt";
@@ -184,6 +188,20 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** True when the user's BA No is the officer marked as CO (অধিনায়ক) on the Officers list. */
+    private boolean isCo(AuthUser user) {
+        String baNo = user.getBaNo();
+        if (baNo == null || baNo.isBlank()) return false;
+        for (OfficerEntry officer : officerEntryRepository.findByStatusOrderBySeqAscIdAsc(OfficerEntry.Status.ACTIVE)) {
+            String appt = officer.getAppointment() == null ? "" : officer.getAppointment().trim();
+            if (baNo.trim().equalsIgnoreCase(officer.getBaNo())
+                    && (appt.startsWith("অধিনায়ক") || appt.equalsIgnoreCase("CO"))) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** Donut segments (percent of the ring) and legend rows for one set of counts in CATEGORIES order. */
     private static DashboardStats.StrengthView strengthView(String key, String label, boolean configured, long[] counts) {

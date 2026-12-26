@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.multipart.MultipartFile;
 import ums.service.ManpowerService;
 import ums.service.MasterSheetService;
+import ums.service.MasterSheetSyncService;
 import ums.service.auth.UserAuthorizationService;
 
 /**
@@ -34,6 +35,7 @@ public class ManpowerController {
     private AuthUserRepository authUsers;
     @Autowired
     private ums.service.MemberBioService bioService;
+    private MasterSheetSyncService sheet;
 
     @PreAuthorize("@userAuthorizationService.isAccess('manpower','VIEW')")
     @GetMapping
@@ -53,6 +55,8 @@ public class ManpowerController {
             model.addAttribute("rankChoices", service.rankChoices());
         }
         model.addAttribute("hasSheetUrl", masterSheet.hasSheetUrl());
+        model.addAttribute("sheetOn", sheet.isEnabled());
+        model.addAttribute("sheetSync", sheet.last());
         return "manpower/index";
     }
 
@@ -137,5 +141,14 @@ public class ManpowerController {
     private Long currentUserId() {
         AuthUser u = authUsers.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
         return u == null ? null : u.getId();
+    }
+    /** Pulls the master Google Sheet now, instead of waiting for the next automatic sync. */
+    @PreAuthorize("@userAuthorizationService.isAccess('manpower','EDIT')")
+    @PostMapping("/sync")
+    public String sync(RedirectAttributes redirect) {
+        MasterSheetSyncService.Result r = sheet.sync();
+        redirect.addFlashAttribute("flash", r.message());
+        redirect.addFlashAttribute("flashOk", r.ok());
+        return "redirect:/manpower";
     }
 }

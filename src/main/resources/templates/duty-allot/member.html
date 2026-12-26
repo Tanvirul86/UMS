@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{main}">
+<head>
+	<title>Member Duty</title>
+</head>
+<body>
+<!-- One member's duties in the 30 days up to a date (DutyAllotController.member). -->
+<div class="right_col" role="main" layout:fragment="content">
+	<section class="content">
+		<div class="container-fluid">
+			<div class="card" style="max-width: 820px">
+				<div class="card-header">
+					<h3 class="custom-title" th:if="${member != null}">
+						<span th:text="${member.rank} + ' ' + ${member.name}">Snk MD RAHIM</span>
+						<small class="text-muted ml-2" th:text="${member.armyNo} + (${member.coy != 'NONE'} ? ', ' + ${member.coy} : '') + (${member.trade != null} ? ', ' + ${member.trade} : '')">1600000, OP</small>
+					</h3>
+					<h3 class="custom-title" th:if="${member == null}">Member not found</h3>
+				</div>
+				<div class="card-body">
+					<p>
+						<b th:text="${#lists.size(history)}">4</b> duties
+						(<b th:text="${points}">5</b> points)
+						in the <span th:text="${window}">30</span> days up to
+						<span th:text="${#temporals.format(date, 'dd MMM yyyy')}">09 Dec 2026</span>.
+					</p>
+					<table class="table table-sm table-bordered ums-no-pager" th:if="${!#lists.isEmpty(history)}">
+						<thead><tr><th style="width: 140px">Date</th><th>Duty</th><th style="width: 60px">Points</th><th style="width: 200px">Allotted by</th></tr></thead>
+						<tbody>
+						<tr th:each="a : ${history}">
+							<td><a th:href="@{/duty-allot(date=${a.dutyDate})}" th:text="${#temporals.format(a.dutyDate, 'dd MMM yyyy, EEE')}">08 Dec 2026, Tue</a></td>
+							<td th:text="${labels[a.dutyKey]}">পিকেট ডিউটি</td>
+							<td th:text="${a.points}">1</td>
+							<td th:text="${a.auto} ? 'Automatic' : ${a.createdByName}">Automatic</td>
+						</tr>
+						</tbody>
+					</table>
+					<p th:if="${#lists.isEmpty(history)}" class="text-muted">No duty in these days.</p>
+				</div>
+				<div class="card-footer">
+					<a class="btn btn-secondary" th:if="${back == 'summary'}" th:href="@{/duty-allot/summary(date=${date})}">Back</a>
+					<a class="btn btn-secondary" th:if="${back != null and back != 'summary'}" th:href="@{/duty-allot/duty/{k}(k=${back},date=${date})}">Back</a>
+					<a class="btn btn-secondary" th:if="${back == null}" th:href="@{/duty-allot(date=${date})}">Back</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+</body>
+</html>

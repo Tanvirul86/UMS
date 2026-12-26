@@ -16,7 +16,7 @@ public class MemberInfo {
     @Column(name = "user_id")
     private Long userId;
 
-    /** BHQ, HQ, OP or RDO (ManpowerService.COYS). */
+    /** BHQ, HQ, OP, RDO or EME (ManpowerService.COYS). */
     @Column(name = "coy", length = 30)
     private String coy;
 
@@ -26,6 +26,9 @@ public class MemberInfo {
     /** Special skill from the master sheet ("SPL SKILL"), e.g. "GOOD OPERATOR, FOOTBALL". */
     @Column(name = "skill", length = 300)
     private String skill;
+    /** Left out of the automatic duty allotment (e.g. permanently employed elsewhere). Null = not exempt. */
+    @Column(name = "duty_exempt")
+    private Boolean dutyExempt;
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
@@ -38,6 +41,9 @@ public class MemberInfo {
     public void setTrade(String trade) { this.trade = trade; }
     public String getSkill() { return skill; }
     public void setSkill(String skill) { this.skill = skill; }
+    public boolean isDutyExempt() { return Boolean.TRUE.equals(dutyExempt); }
+    public void setDutyExempt(boolean dutyExempt) { this.dutyExempt = dutyExempt; }
+
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }

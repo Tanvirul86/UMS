@@ -1,0 +1,17 @@
+# Development only: `mvn spring-boot:run` turns this profile on (pom.xml, spring-boot-maven-plugin).
+# The live server runs with the prod profile and never reads this file's settings.
+spring:
+  # pages and static files straight from src: a changed .html / .css / .js shows on browser refresh, no restart
+  thymeleaf:
+    prefix: file:src/main/resources/templates/
+    cache: false
+  web:
+    resources:
+      static-locations: file:src/main/resources/static/
+      cache:
+        period: 0
+  # a changed .java restarts the app by itself; wait until the compiler has finished writing all the classes
+  devtools:
+    restart:
+      poll-interval: 2s
+      quiet-period: 1s
