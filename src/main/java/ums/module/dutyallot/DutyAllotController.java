@@ -1,5 +1,6 @@
 package ums.module.dutyallot;
 
+import ums.module.paradestate.ParadeLayout;
 import ums.auth.model.AuthUser;
 import ums.auth.service.AuthUserService;
 import ums.auth.service.UserAuthorizationService;
@@ -47,6 +48,8 @@ public class DutyAllotController {
     private DashboardService dashboardService;
     @Autowired
     private ParadeSyncService paradeSync;
+    @Autowired
+    private DutyTypeService dutyTypes;
 
     private static final Logger LOG = LoggerFactory.getLogger(DutyAllotController.class);
 
@@ -76,7 +79,36 @@ public class DutyAllotController {
         model.addAttribute("maxPoints", DutyAllotService.MAX_POINTS);
         model.addAttribute("window", DutyAllotService.WINDOW);
         model.addAttribute("canEdit", authz.isAccess("duty-allot", "EDIT"));
+        model.addAttribute("added", ParadeLayout.isAddedDuty(key));
         return "duty-allot/duty";
+    }
+
+    /** Adds a duty beside the parade state's own duty rows; it opens so its requirement can be set. */
+    @PreAuthorize("@userAuthorizationService.isAccess('duty-allot','EDIT')")
+    @PostMapping("/types")
+    public String addDuty(@RequestParam(required = false) String label,
+                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        DutyTypeService.Added r = dutyTypes.add(label, currentName());
+        if (r.error() != null) return flash(redirect, date, null, r.error(), false);
+        return flash(redirect, date, r.key(), "Duty added. Set its requirement below: which ranks and how many a day.", true);
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('duty-allot','EDIT')")
+    @PostMapping("/duty/{key}/rename")
+    public String renameDuty(@PathVariable String key, @RequestParam(required = false) String label,
+                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        String error = dutyTypes.rename(key, label);
+        return flash(redirect, date, key, error == null ? "Renamed." : error, error == null);
+    }
+
+    @PreAuthorize("@userAuthorizationService.isAccess('duty-allot','EDIT')")
+    @PostMapping("/duty/{key}/delete")
+    public String deleteDuty(@PathVariable String key,
+                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, RedirectAttributes redirect) {
+        String label = DutyAllotService.dutyLabel(key);
+        String error = dutyTypes.delete(key);
+        return error == null ? flash(redirect, date, null, "Deleted \"" + label + "\".", true)
+                : flash(redirect, date, key, error, false);
     }
 
     @PreAuthorize("@userAuthorizationService.isAccess('duty-allot','EDIT')")

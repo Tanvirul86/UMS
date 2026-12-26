@@ -12,6 +12,8 @@ public interface DutyAssignmentRepository extends JpaRepository<DutyAssignment, 
 
     List<DutyAssignment> findByDutyDate(LocalDate date);
 
+    boolean existsByDutyKey(String dutyKey);
+
     /** Every assignment from..to (both included). */
     List<DutyAssignment> findByDutyDateBetween(LocalDate from, LocalDate to);
 

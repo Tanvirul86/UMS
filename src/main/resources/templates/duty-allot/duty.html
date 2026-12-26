@@ -28,7 +28,24 @@
 						</form>
 						<a class="btn btn-sm btn-outline-secondary mr-3" th:href="@{/duty-allot/duty/{k}(k=${page.duty.key},date=${page.date.plusDays(1)})}" title="Next day">&rsaquo;</a>
 						<a class="btn btn-sm btn-secondary" th:href="@{/duty-allot(date=${page.date})}">&larr; All duties</a>
+						<th:block th:if="${added and canEdit}">
+							<button type="button" class="btn btn-sm btn-outline-primary ml-3" data-toggle="collapse" data-target="#da-rename" aria-expanded="false">
+								<i class="fas fa-pen"></i> Rename</button>
+							<form th:action="@{/duty-allot/duty/{k}/delete(k=${page.duty.key})}" method="post" class="ml-1"
+								  onsubmit="return confirm('Delete this duty? Only a duty nobody has been allotted to can be deleted.')">
+								<input type="hidden" name="date" th:value="${page.date}"/>
+								<button type="submit" class="btn btn-sm btn-outline-danger"><i class="far fa-trash-alt"></i> Delete duty</button>
+							</form>
+						</th:block>
 					</div>
+					<form th:if="${added and canEdit}" id="da-rename" class="collapse form-inline mb-3 ums-no-print"
+						  th:action="@{/duty-allot/duty/{k}/rename(k=${page.duty.key})}" method="post" autocomplete="off">
+						<input type="hidden" name="date" th:value="${page.date}"/>
+						<input name="label" maxlength="100" required class="form-control form-control-sm mr-1" style="width: 320px"
+							   th:value="${page.duty.label}" aria-label="Duty name"/>
+						<button type="submit" class="btn btn-sm btn-primary">Save name</button>
+					</form>
+					<p th:if="${added}" class="small text-muted mb-3">Added on this page. It also has its own row in the parade state's duty rows.</p>
 
 					<!-- requirement -->
 					<h5>Requirement <small class="text-muted">who can do this duty and how many a day</small></h5>

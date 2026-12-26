@@ -46,8 +46,22 @@
 						</th:block>
 						<a class="btn btn-sm btn-outline-info mr-1" th:href="@{/duty-allot/summary(date=${day.date})}"><i class="fas fa-list-ol"></i> 30-day summary</a>
 						<a th:if="${canParade}" class="btn btn-sm btn-outline-primary mr-1" th:href="@{/parade-state/edit(date=${day.date},fill=true)}"><i class="fas fa-clipboard-list"></i> Parade state</a>
-						<button type="button" class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+						<button type="button" class="btn btn-sm btn-outline-dark mr-1" onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+						<button th:if="${canEdit}" type="button" class="btn btn-sm btn-primary" data-toggle="collapse" data-target="#da-add" aria-expanded="false">
+							<i class="fas fa-plus"></i> Add duty</button>
 					</div>
+
+					<form th:if="${canEdit}" id="da-add" class="collapse card card-body bg-light mb-3 ums-no-print"
+						  th:action="@{/duty-allot/types}" method="post" autocomplete="off">
+						<input type="hidden" name="date" th:value="${day.date}"/>
+						<label for="da-add-label" class="mb-1"><b>New duty</b> <small class="text-muted">— it is added at the end of the list and of the parade state's duty rows</small></label>
+						<div class="form-inline">
+							<input id="da-add-label" name="label" maxlength="100" required class="form-control form-control-sm mr-2" style="width: 320px"
+								   placeholder="e.g. গেইট গার্ড"/>
+							<button type="submit" class="btn btn-sm btn-success">Add</button>
+						</div>
+						<small class="text-muted mt-1">Next you set its requirement: which ranks and how many a day.</small>
+					</form>
 
 					<div th:if="${!hasRequirements}" class="alert alert-info">
 						Click a duty and set its requirement — which ranks can do it and how many a day (e.g. ডিউটি জেসিও: 1 JCO).
@@ -74,7 +88,8 @@
 								th:attr="data-set=${g.req.set},data-href=@{/duty-allot/duty/{k}(k=${g.duty.key},date=${day.date})}"
 								th:classappend="${g.missing > 0} ? 'table-warning'">
 								<td class="da-ser"></td>
-								<td><a th:href="@{/duty-allot/duty/{k}(k=${g.duty.key},date=${day.date})}" th:text="${g.duty.label}">ডিউটি জেসিও</a></td>
+								<td><a th:href="@{/duty-allot/duty/{k}(k=${g.duty.key},date=${day.date})}" th:text="${g.duty.label}">ডিউটি জেসিও</a>
+									<span th:if="${g.duty.key.startsWith('d_u')}" class="badge badge-info ml-1" title="Added on this page">Added</span></td>
 								<td class="small">
 									<th:block th:if="${g.req.set}" th:text="${g.req.ranksLabel}">1 JCO</th:block>
 									<span th:if="${g.req.set and g.req.coy != null}" class="badge badge-light" th:text="${g.req.coy}">HQ</span>

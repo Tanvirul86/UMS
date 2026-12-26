@@ -139,13 +139,13 @@ public class DutyAllotService {
 
     // ------------------------------------------------------------------ duties and requirements
 
-    /** The parade state's duty rows (the duties that can be allotted). */
+    /** The parade state's duty rows (the duties that can be allotted), with the duties added on this page. */
     public static List<Row> duties() {
-        return ParadeLayout.ROWS.stream().filter(r -> r.section() == Section.DUTY && r.isInput()).toList();
+        return ParadeLayout.rows().stream().filter(r -> r.section() == Section.DUTY && r.isInput()).toList();
     }
 
     public static String dutyLabel(String key) {
-        return ParadeLayout.ROWS.stream().filter(r -> r.key().equals(key)).findFirst().map(Row::label).orElse(key);
+        return ParadeLayout.label(key);
     }
 
     private static boolean isDuty(String key) {
@@ -421,8 +421,9 @@ public class DutyAllotService {
         for (DutyAssignment a : today) filled.merge(a.getDutyKey() + "|" + a.getRankKey(), 1, Integer::sum);
 
         // scarce places first: the requirement with the fewest members to choose from per place needed
+        List<String> order = ParadeLayout.rows().stream().map(Row::key).toList();
         reqs.sort(Comparator.comparingDouble((DutyRequirement r) -> (double) ctx.pool(r, busy).size() / Math.max(1, r.getNeeded()))
-                .thenComparingInt(r -> ParadeLayout.ROWS.indexOf(ParadeLayout.ROWS.stream().filter(x -> x.key().equals(r.getDutyKey())).findFirst().orElse(null))));
+                .thenComparingInt(r -> order.indexOf(r.getDutyKey())));
 
         int added = fixedResult[0];
         List<String> shortages = new ArrayList<>();

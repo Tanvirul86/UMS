@@ -202,6 +202,6 @@ public class ParadeStateService {
 
     private static String label(String rowKey, Map<String, String> custom) {
         if (custom.containsKey(rowKey)) return custom.get(rowKey);
-        return ParadeLayout.ROWS.stream().filter(r -> r.key().equals(rowKey)).findFirst().map(Row::label).orElse(rowKey);
+        return ParadeLayout.label(rowKey);
     }
 }

@@ -104,6 +104,44 @@ public final class ParadeLayout {
         ROWS = Collections.unmodifiableList(r);
     }
 
+    /** Duties added on the Duty Allot page (DutyTypeService), key "d_u<id>": shown at the end of the duty rows. */
+    private static volatile List<Row> addedDuties = List.of();
+    /** Names of every added duty, also deleted ones, for old records. */
+    private static volatile Map<String, String> addedLabels = Map.of();
+
+    /** Called by DutyTypeService whenever the added duties change. */
+    public static void setAddedDuties(Map<String, String> duties) {
+        List<Row> list = new ArrayList<>();
+        duties.forEach((key, label) -> list.add(new Row(key, label, Kind.INPUT, Section.DUTY)));
+        addedDuties = Collections.unmodifiableList(list);
+        Map<String, String> labels = new java.util.HashMap<>(addedLabels);
+        labels.putAll(duties);
+        addedLabels = Collections.unmodifiableMap(labels);
+    }
+
+    /** "d_u12": a duty added on the Duty Allot page. */
+    public static boolean isAddedDuty(String key) {
+        return key != null && key.matches("d_u[0-9]{1,9}");
+    }
+
+    /** The form's rows with the added duties at the end of the duty rows. */
+    public static List<Row> rows() {
+        List<Row> extra = addedDuties;
+        if (extra.isEmpty()) return ROWS;
+        List<Row> out = new ArrayList<>(ROWS.size() + extra.size());
+        for (Row row : ROWS) {
+            if (row.key().equals("employed")) out.addAll(extra);
+            out.add(row);
+        }
+        return Collections.unmodifiableList(out);
+    }
+
+    /** A row's name: a form row, an added duty (also one deleted since), else the key itself. */
+    public static String label(String key) {
+        for (Row r : rows()) if (r.key().equals(key)) return r.label();
+        return addedLabels.getOrDefault(key, key);
+    }
+
     private static void addUnit(List<Column> c, String unit, String unitLabel, String... ranks) {
         for (String rank : ranks) {
             c.add(new Column(unit + "_" + rank, unit, unitLabel, rank, rankLabel(rank)));
@@ -145,9 +183,9 @@ public final class ParadeLayout {
 
     /** The form's rows with the added rows (key -> label), each at the end of its section. */
     public static List<Row> rows(Map<String, String> custom) {
-        if (custom.isEmpty()) return ROWS;
+        if (custom.isEmpty()) return rows();
         List<Row> out = new ArrayList<>();
-        for (Row row : ROWS) {
+        for (Row row : rows()) {
             Section ends = switch (row.key()) {
                 case "total_parade" -> Section.PARADE;
                 case "employed" -> Section.DUTY;
@@ -163,6 +201,6 @@ public final class ParadeLayout {
     }
 
     public static boolean isInputRow(String key) {
-        return ROWS.stream().anyMatch(r -> r.key().equals(key) && r.isInput());
+        return rows().stream().anyMatch(r -> r.key().equals(key) && r.isInput());
     }
 }
