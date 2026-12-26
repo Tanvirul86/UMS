@@ -1,7 +1,8 @@
 package ums.config;
 
-import ums.model.auth.AuthUser;
-import ums.service.auth.AuthUserService;
+import ums.auth.model.AuthUser;
+import ums.auth.service.AuthUserService;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.security.authentication.BadCredentialsException;

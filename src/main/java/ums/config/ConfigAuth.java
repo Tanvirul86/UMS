@@ -1,8 +1,9 @@
 package ums.config;
 
-import ums.model.AuthRequestMap;
-import ums.service.auth.AuthRequestMapService;
-import ums.service.auth.AuthUserService;
+import ums.auth.model.AuthRequestMap;
+import ums.auth.service.AuthRequestMapService;
+import ums.auth.service.AuthUserService;
+
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

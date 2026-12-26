@@ -1,11 +1,11 @@
 package ums.config;
 
-import ums.model.auth.AuthRole;
-import ums.model.auth.AuthUser;
-import ums.repo.auth.AuthUserRepository;
+import ums.auth.model.AuthRole;
+import ums.auth.repo.AuthUserRepository;
+import ums.auth.service.AuthUserExt;
+
 import org.apache.catalina.session.StandardSession;
 import org.springframework.security.core.context.SecurityContextHolder;
-import ums.service.auth.AuthUserExt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.DefaultRedirectStrategy;

@@ -1,6 +1,6 @@
 package ums.config;
 
-/*import ums.supplemental.Collective;
+/*import ums.common.Collective;
 import edu.cmu.sphinx.api.Configuration;
 import edu.cmu.sphinx.api.LiveSpeechRecognizer;
 import edu.cmu.sphinx.api.SpeechResult;*/
@@ -20,9 +20,9 @@ import java.io.IOException;
 
 @SpringBootApplication
 //@EnableCaching
-@EntityScan("ums.model")
+@EntityScan("ums")
 //@EnableAutoConfiguration
-@EnableJpaRepositories(basePackages = {"ums.repo"})
+@EnableJpaRepositories(basePackages = {"ums"})
 @EnableTransactionManagement
 @ComponentScan("ums")
 public class Application extends SpringBootServletInitializer {

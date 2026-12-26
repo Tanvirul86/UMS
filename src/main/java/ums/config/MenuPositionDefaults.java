@@ -1,12 +1,13 @@
 package ums.config;
 
+import ums.auth.model.Menu;
+import ums.auth.repo.MenuRepository;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
-import ums.model.auth.Menu;
-import ums.repo.auth.MenuRepository;
 
 /**
  * Puts the two administration modules (Master Setup, Auth) under My Profile in the user menu the first time the
