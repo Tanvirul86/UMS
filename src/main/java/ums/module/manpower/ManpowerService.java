@@ -31,10 +31,11 @@ import java.util.*;
 public class ManpowerService {
 
     /**
-     * Member list order: senior rank first; officers of the same rank by BA no (lower number first), everyone else
-     * by name.
+     * Member list order: officers first, all of them by BA no (lower number first) whatever their rank; then everyone
+     * else by rank (senior first) and name.
      */
-    private static final Comparator<Member> LIST_ORDER = Comparator.comparingInt(Member::rankOrder)
+    private static final Comparator<Member> LIST_ORDER = Comparator
+            .comparingInt((Member m) -> m.category() == Category.OFFICER ? Integer.MIN_VALUE : m.rankOrder())
             .thenComparingLong(m -> m.category() == Category.OFFICER ? baNumber(m.armyNo()) : 0L)
             .thenComparing(Member::name, String.CASE_INSENSITIVE_ORDER);
 
