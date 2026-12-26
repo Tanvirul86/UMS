@@ -19,7 +19,7 @@
 						<div class="form-group col-md-4">
 							<label for="of-section">List</label>
 							<select id="of-section" name="section" class="form-control">
-								<option th:each="s : ${sections}" th:value="${s}" th:text="${titles[s]}" th:selected="${o.section == s}">নামীয় তালিকা</option>
+								<option th:each="s : ${sections}" th:value="${s}" th:text="${titles.get(s)}" th:selected="${o.section == s}">নামীয় তালিকা</option>
 							</select>
 						</div>
 						<div class="form-group col-md-3">

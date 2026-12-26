@@ -35,6 +35,7 @@ public class ManpowerController {
     private AuthUserRepository authUsers;
     @Autowired
     private ums.service.MemberBioService bioService;
+    @Autowired
     private MasterSheetSyncService sheet;
 
     @PreAuthorize("@userAuthorizationService.isAccess('manpower','VIEW')")

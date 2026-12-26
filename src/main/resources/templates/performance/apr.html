@@ -58,7 +58,7 @@
 						<td th:text="${r.rank}">Sgt</td>
 						<td th:text="${r.name}">MD RAHIM</td>
 						<td th:text="${r.coy}">OP</td>
-						<td th:each="y : ${table.years}" class="ums-col-center" th:with="g=${r.grades[y]}" th:attr="data-y=${y},data-v=${g != null ? g : '-'}">
+						<td th:each="y : ${table.years}" class="ums-col-center" th:with="g=${r.grades.get(y)}" th:attr="data-y=${y},data-v=${g != null ? g : '-'}">
 							<span th:if="${g != null}" class="badge apr-badge" th:classappend="'apr-' + ${#strings.replace(#strings.toLowerCase(g), ' ', '-')}" th:text="${g}">HIGH AVERAGE</span>
 							<span th:if="${g == null}" class="text-muted">—</span>
 						</td>
