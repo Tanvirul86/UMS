@@ -2,8 +2,6 @@ package ums.controller.master;
 
 import ums.model.Rank;
 import ums.service.RankService;
-import edu.cmu.sphinx.api.LiveSpeechRecognizer;
-import edu.cmu.sphinx.api.SpeechResult;
 import org.springframework.beans.factory.annotation.Autowired;
 //import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.Page;
@@ -18,7 +16,6 @@ import jakarta.persistence.Convert;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import edu.cmu.sphinx.api.Configuration;
 
 import java.io.IOException;
 
