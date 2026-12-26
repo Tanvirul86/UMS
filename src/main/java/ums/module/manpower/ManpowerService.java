@@ -30,6 +30,22 @@ import java.util.*;
 @Service
 public class ManpowerService {
 
+    /**
+     * Member list order: senior rank first; officers of the same rank by BA no (lower number first), everyone else
+     * by name.
+     */
+    private static final Comparator<Member> LIST_ORDER = Comparator.comparingInt(Member::rankOrder)
+            .thenComparingLong(m -> m.category() == Category.OFFICER ? baNumber(m.armyNo()) : 0L)
+            .thenComparing(Member::name, String.CASE_INSENSITIVE_ORDER);
+
+    /** The number in a BA no ("BA-10798" gives 10798), or Long.MAX_VALUE when there is none. */
+    static long baNumber(String armyNo) {
+        if (armyNo == null) return Long.MAX_VALUE;
+        String digits = armyNo.replaceAll("\\D", "");
+        if (digits.isEmpty() || digits.length() > 18) return Long.MAX_VALUE;
+        return Long.parseLong(digits);
+    }
+
     /** Coy key and label, in page order. */
     public static final List<String[]> COYS = List.of(
             new String[]{"BHQ", "BHQ"}, new String[]{"HQ", "HQ Coy"}, new String[]{"OP", "OP Coy"}, new String[]{"RDO", "Radio Coy"},
@@ -193,7 +209,7 @@ public class ManpowerService {
                     mi == null ? null : mi.getTrade(), u.getFullName() == null ? "" : u.getFullName(), coy,
                     mi == null ? null : mi.getSkill()));
         }
-        all.sort(Comparator.comparingInt(Member::rankOrder).thenComparing(Member::name, String.CASE_INSENSITIVE_ORDER));
+        all.sort(LIST_ORDER);
 
         List<CoyGroup> groups = new ArrayList<>();
         Map<String, Integer> totals = emptyCounts();
@@ -238,7 +254,7 @@ public class ManpowerService {
             out.add(new Member(u.getId(), u.getUsername(), label, order(r), cat, column(cat, label), null,
                     u.getFullName() == null ? "" : u.getFullName(), null, null));
         }
-        out.sort(Comparator.comparingInt(Member::rankOrder).thenComparing(Member::name, String.CASE_INSENSITIVE_ORDER));
+        out.sort(LIST_ORDER);
         return out;
     }
 
